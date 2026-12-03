@@ -9,7 +9,8 @@
 | 주인공 | 졸라맨: 팔다리는 코드가 붓선으로, 얼굴·머리·모자·소품은 스프라이트 | `tools/art/build_art.py` → `Resources/Art/` |
 | 배경·이펙트·소품 | 스프라이트 | `tools/art/build_art.py` → `Resources/Art/` |
 
-공개 저장소의 그림은 전부 `build_art.py`가 SVG로 그린 **임시 그림**이다 (원본 SVG: `art/src/`). AI(Claude)가 코드로 그렸으므로 출시 빌드에
+공개 저장소에는 이미지 파일을 두지 않는다. 임시 그림은 `build_art.py`가 코드로 그려서 만들고(SVG는 `art/src/`, PNG는 `Resources/Art/`,
+둘 다 git 제외), CI와 `tools/check_all.sh`도 실행할 때 만든다. AI(Claude)가 코드로 그렸으므로 출시 빌드에
 그대로 쓰면 스팀 AI 콘텐츠 공개 대상이다. 그녀 일러스트도 AI로 생성하면 같은 공개 대상이다.
 
 ## 1. 그녀 일러스트 (비공개 저장소)

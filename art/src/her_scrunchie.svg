@@ -1,3 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="400" height="520" viewBox="-200 -200 400 520">
-<defs><filter id="wob" filterUnits="userSpaceOnUse" x="-200" y="-200" width="400" height="520"><feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter></defs><g filter="url(#wob)"><g transform="scale(-1,1)"><ellipse cx="100" cy="-74" rx="17" ry="22" fill="#F5C34B" stroke="#2A2321" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" transform="rotate(-24 100 -74)"/><path d="M 92,-90 Q 102,-74 94,-58" fill="none" stroke="#D99E2B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /></g></g>
-</svg>

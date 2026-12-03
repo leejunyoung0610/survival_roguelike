@@ -12,7 +12,7 @@ highlight overlay ("angel ring").
 
 Usage:
   python3 tools/art/build_art.py            # writes art/src/*.svg, unity/Assets/Resources/Art/*.png, sprites.json
-  python3 tools/art/build_art.py --preview  # also writes docs/art_parts.png contact sheet
+  python3 tools/art/build_art.py --preview  # contact sheet (see tools/art/preview.py; previews go to /tmp or out/, never into git)
 Requires: rsvg-convert (librsvg), Pillow (preview only), fonts Pretendard/Jua installed for text in backgrounds.
 """
 import json

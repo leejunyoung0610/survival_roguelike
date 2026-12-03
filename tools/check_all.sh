@@ -4,6 +4,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+# Placeholder art is not in git: generate it once (needs rsvg-convert and the fonts in unity/Assets/Resources/Fonts).
+if [ ! -f unity/Assets/Resources/Art/sprites.json ]; then
+  echo "== placeholder art (tools/art/build_art.py)"
+  python3 tools/art/build_art.py | tail -1
+fi
+
 echo "== data validator (+ art coverage, font coverage)"
 python3 tools/validate.py
 

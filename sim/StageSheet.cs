@@ -108,7 +108,7 @@ namespace LoveSurvival.Sim
                 }
             }
 
-            // stage.png: everything. stage_week1 / stage_endings: the two excerpts the README shows.
+            // stage.png: everything. stage_week1 / stage_endings: first week and the endings only.
             Func<string, IList<int>, int> sheet = (name, idx) =>
             {
                 int cols = 3;

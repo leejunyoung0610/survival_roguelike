@@ -23,7 +23,8 @@
 | 그림 정렬 | 따로 생성한 표정 이미지를 기준 이미지에 자동 정렬, 합성 테스트에서 얼굴 위치 오차 0.5px 미만 | `import_private.py --selftest` |
 
 아직 아닌 것: 카드는 20장(출시 목표 250장), Unity 화면은 IMGUI 디버그 UI, 실기기 진동·원격 팩 서버는 미확인 (아래 [검증 상태](#검증-상태)).
-캐릭터 일러스트는 별도 비공개 저장소에 있고, 이 저장소에는 임시 그림만 있다 ([그림](#그림-주인공은-액자-밖-졸라맨-그녀는-카드-안-일러스트)).
+이 저장소에는 이미지 파일이 없다. 그녀 일러스트는 별도 비공개 저장소에 있고, 임시 그림은 코드(`tools/art/build_art.py`)로 생성한다
+([그림](#그림-주인공은-액자-밖-졸라맨-그녀는-카드-안-일러스트)).
 
 ## 폴더
 
@@ -56,7 +57,7 @@ unity/Assets/
     HerCard    그녀: 표정별 일러스트(비공개) 또는 임시 파츠 그림, 숨쉬기·깜빡임·말할 때 입 + 폰 채팅 + 커플 사진
     Figure     표정·외형 값 (Face, FigureLook, Palette)
     StageModel 게임 이벤트 → 동작·표정·하트/금 간 하트·장소 배경. 카드(위) · 액자 테두리 · 주인공(아래 왼쪽) 순서로 그림
-  Resources/Art/               ← 임시 그림 PNG 123장 + sprites.json (tools/art/build_art.py가 생성, 규격은 docs/ART_SPEC.md)
+  Resources/Art/               ← (git 제외) 임시 그림 PNG 123장 + sprites.json — tools/art/build_art.py가 생성, 규격은 docs/ART_SPEC.md
   Resources/ArtPrivate/        ← (git 제외) 그녀 일러스트, tools/art/import_private.py가 정렬해서 씀. 없으면 임시 그림으로 자동 대체
   Resources/Fonts/             ← Pretendard(본문·제목)·Jua(로고), SIL OFL, 한글 2,350자 서브셋
   Editor/ArtImportSettings     그림 임포트 설정 고정 (밉맵 없음·고화질 압축)
@@ -74,8 +75,7 @@ unity/Assets/
 sim/                           밸런스 시뮬레이터 + 자체 테스트 (dotnet)
   CoreCheck/                   Core를 netstandard2.1 + C# 9로 컴파일 (Unity 호환 확인)
   UnityCheck/                  Unity 연결부를 UnityEngine 참조 DLL로 타입 체크 (에디터 없이)
-art/src/                       무대 그림 원본 SVG (스크립트 출력, 편집용)
-tools/art/build_art.py         임시 그림 생성기: SVG 파츠 → PNG + sprites.json
+tools/art/build_art.py         임시 그림 생성기: 코드 → SVG(art/src, git 제외) → PNG + sprites.json
 tools/art/import_private.py    비공개 일러스트 가져오기: 배경 제거·표정 간 위치/크기 자동 정렬·깜빡임/입은 얼굴만 교체
 tools/art/preview.py           파츠 겹쳐보기 시트
 tools/fonts/subset_fonts.py    폰트 서브셋 + charset.txt (검사기가 문자열 글자 범위를 확인)
@@ -91,7 +91,9 @@ tools/requirements.txt         Python 도구 의존성
 
 ## 에디터 없이 바로 확인 (macOS · Linux · Windows)
 
-.NET 8 SDK와 Python 3만 있으면 된다 (`pip install -r tools/requirements.txt`, 그림 렌더링에는 `rsvg-convert`).
+.NET 8 SDK와 Python 3만 있으면 된다 (`pip install -r tools/requirements.txt`).
+임시 그림을 만들려면 `rsvg-convert`(macOS: `brew install librsvg`)와 `unity/Assets/Resources/Fonts`의 폰트 설치가 필요하다.
+`tools/check_all.sh`는 그림이 없으면 먼저 만든다.
 
 ```bash
 tools/check_all.sh                                   # 검사기 + 자체 테스트 + 시뮬레이션 + 컴파일 체크 전부
@@ -102,8 +104,8 @@ dotnet run -- --story 7 --policy casual              # 한 판을 대사·주사
 dotnet run -- --snapshots out                        # 포즈·표정·머리·옷 전부를 out/figures.png로
 dotnet run -- --places out                           # 장소 5곳 × 화면 비율 2종을 out/places.png로
 dotnet run -- --stage out --seed 7                   # 실제 한 판 + 엔딩 7종을 무대 그림으로 out/stage.png
-                                                     #   (이미지는 임시 그림으로 그림. --private-art를 붙이면 비공개 그림 — 커밋 금지)
-python3 ../tools/art/build_art.py                    # 그림 다시 만들기 (rsvg-convert 필요)
+                                                     #   (out/은 git 제외. --private-art를 붙이면 비공개 그림으로 그림)
+python3 ../tools/art/build_art.py                    # 임시 그림 만들기 (Unity에서 열기 전에 한 번)
 python3 ../tools/validate.py --verbose               # 데이터 검사 (오류가 있으면 종료 코드 1)
 ```
 
@@ -113,6 +115,8 @@ python3 ../tools/validate.py --verbose               # 데이터 검사 (오류�
 
 1. Unity Hub에서 **Unity 6000.0.53f1**을 설치한다. 다른 6000.0.x 버전으로도 열리지만 버전 변경 확인 창이 뜬다.
 2. `git clone https://github.com/leejunyoung0610/survival_roguelike.git`
+   → 저장소 폴더에서 `python3 tools/art/build_art.py`로 임시 그림을 만든다 (저장소에 그림이 없다. 위 "에디터 없이" 참고).
+   그녀 일러스트가 있으면 `art_private/her/`에 넣고 `python3 tools/art/import_private.py`.
 3. Unity Hub → **Add** → Add project from disk → 받은 저장소의 `unity/` 폴더를 고른다.
 4. 프로젝트를 열고 **Play**. 씬에 아무것도 놓지 않아도 `GameBootstrap`과 `DebugPlayUI`가 자동으로 생긴다.
    - Game 뷰를 세로 해상도(예: 1080×1920)로 두면 휴대폰과 같은 배치로 보인다. 가로 화면에서는 가운데에 폰 폭 칼럼으로 표시된다.
@@ -139,13 +143,8 @@ Package Manager → **+** → Install package by name… → `com.unity.nuget.ne
   `python3 tools/art/import_private.py`로 가져온다. 표정 이미지를 따로 생성하면 위치·크기가 조금씩 달라서 깜빡일 때 흔들리기 때문에,
   가져오기 도구가 실루엣으로 크기·위치를 맞춘 뒤 얼굴 부분을 위상 상관으로 소수점 픽셀까지 맞추고, 깜빡임·입 이미지는 얼굴 영역만
   기준 이미지에 덮는다. 비공개 그림이 없으면(이 저장소를 그대로 받은 경우, CI) 같은 자리에 임시 파츠 그림이 나온다.
-- 이 README의 이미지는 임시 그림으로 렌더링한 것이다 (`--snapshots`, `--places`, `--stage`). 같은 그리기 코드가 Unity(IMGUI)와
-  시뮬레이터(SVG → PNG)에서 돌아가서 에디터 없이 결과를 확인할 수 있다. 임시 그림은 AI가 생성했으므로 출시 시 스팀 AI 공개 대상이다.
-
-![1주차 무대](docs/stage_week1.png)
-![엔딩](docs/stage_endings.png)
-![장소 5곳 × 화면 비율 2종](docs/places.png)
-![주인공 포즈·머리, 그녀 임시 그림](docs/figures.png)
+- 같은 그리기 코드가 Unity(IMGUI)와 시뮬레이터(SVG → PNG)에서 돌아가서, 에디터 없이 `--snapshots`, `--places`, `--stage`로
+  화면을 이미지로 뽑아 확인할 수 있다 (로컬 `out/`, 저장소에는 올리지 않음). 임시 그림은 AI가 생성했으므로 출시 시 스팀 AI 공개 대상이다.
 
 - 그녀는 매 판 프리셋 5종 × 머리색·옷·액세서리가 랜덤 (`her_gen.json`의 `looks`). 일러스트가 있는 프리셋은 일러스트, 없으면 임시 그림.
 - 카드에 `"scene": "hangang"`처럼 장소를 적으면 그 카드 동안 배경이 바뀐다 (고백 카드).

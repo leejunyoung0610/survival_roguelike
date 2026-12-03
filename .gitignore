@@ -22,3 +22,9 @@ dist/
 art_private/
 unity/Assets/Resources/ArtPrivate/
 unity/Assets/Resources/ArtPrivate.meta
+# No images in this repo. Placeholder art is generated from code: python3 tools/art/build_art.py
+# (writes art/src/*.svg and unity/Assets/Resources/Art/*.png + sprites.json). Renders (--stage etc.) go to a local out/ folder.
+art/src/
+unity/Assets/Resources/Art/
+unity/Assets/Resources/Art.meta
+out/
