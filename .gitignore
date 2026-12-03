@@ -17,3 +17,8 @@ __pycache__/
 # content signing keys never go in the repo (tools/content/pack.py keygen writes them to ~/.lovesurvival)
 *.pem
 dist/
+# Character art is private (separate private repo cloned into art_private/); only placeholder art is public.
+# tools/art/import_private.py writes the game-ready copies to Resources/ArtPrivate — also never committed.
+art_private/
+unity/Assets/Resources/ArtPrivate/
+unity/Assets/Resources/ArtPrivate.meta

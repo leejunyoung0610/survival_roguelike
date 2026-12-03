@@ -7,7 +7,7 @@ slice,c04_what_to_eat,date,some,neutral,her,,,,community,any(flag:dated_this_wee
 slice,c05_whatever_again,memory,some,negative,her,,,,community,memory:said_whatever; week:2-4,16,,,,"또 '아무거나'예요? 저번에도 아무거나라고 했잖아요 ㅋㅋ
 저 {herFood} 좋아한다고 말했는데!",card.c05.text,,,
 slice,c06_which_outfit,daily,some,neutral,her,,,,community,"{""all"": [{""week"": [2, 4]}]}",8,,,,(사진 2장) 내일 뭐 입을지 모르겠어요ㅠ 1번? 2번?,card.c06.text,,,
-slice,c07_notice_change,date,some,neutral,her,,,,community,week:2-4; flag:first_date_done,10,,,,(만나자마자) 저 뭐 달라진 거 없어요?,card.c07.text,,"{""parts"": [""hair"", ""nails"", ""lip"", ""earring""], ""onCorrect"": {""affection"": 6, ""sense"": 1, ""remember"": ""noticed_change"", ""fx"": ""sparkle"", ""reply"": ""card.c07.correct""}, ""onWrong"": {""affection"": -4, ""fx"": ""heart_crack"", ""reply"": ""card.c07.wrong""}}",
+slice,c07_notice_change,date,some,neutral,her,,,,community,week:2-4; flag:first_date_done,10,,,,(만나자마자) 저 뭐 달라진 거 없어요?,card.c07.text,,"{""parts"": [""hair"", ""glasses"", ""lip"", ""earring""], ""onCorrect"": {""affection"": 6, ""sense"": 1, ""remember"": ""noticed_change"", ""fx"": ""sparkle"", ""reply"": ""card.c07.correct""}, ""onWrong"": {""affection"": -4, ""fx"": ""heart_crack"", ""reply"": ""card.c07.wrong""}}",
 slice,c08_night_call_hangup,contact,some,positive,her,,,,community,week:2-4; routine.night_call=daily|alt,9,,,,(새벽 1시 통화) 졸려요… 먼저 끊어요 ㅎㅎ,card.c08.text,,,
 slice,c09_fell_asleep_call,contact,some,negative,me,,,,community,stamina<=30; routine.night_call=daily|alt|weekly,11,,,stamina+10,"통화하다 나도 모르게 잠들었다. 눈 떠보니 통화 시간 3:12:44.
 카톡 하나: '…자요?'",card.c09.text,,,

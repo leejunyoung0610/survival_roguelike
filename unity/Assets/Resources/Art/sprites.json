@@ -3,59 +3,21 @@
   "ash_brown": "#7D6D63",
   "black": "#2A2220",
   "dark_brown": "#4E3226",
-  "hero": "#2A2220",
   "milk_brown": "#B98B66"
  },
- "outfits": {
-  "casual": {
-   "cuff": "#A996DE",
-   "legs": "#8DB0D6",
-   "shoe": "#FFFFFF",
-   "sleeve": "#C8B8F2",
-   "sleeveTo": 1.82,
-   "sole": "#D6D2CC"
-  },
-  "feminine": {
-   "cuff": "#FFFFFF",
-   "legs": "#FFE9DD",
-   "shoe": "#B4434F",
-   "sleeve": "#F8B9CB",
-   "sleeveTo": 0.55,
-   "sock": "#FFFFFF",
-   "sole": "#8A2F39"
-  },
-  "hero_hoodie": {
-   "cuff": "#8F98A8",
-   "legs": "#3E4250",
-   "shoe": "#FFFFFF",
-   "sleeve": "#AEB6C4",
-   "sleeveTo": 1.82,
-   "sole": "#D6D2CC"
-  },
-  "minimal": {
-   "cuff": "#C6AC84",
-   "legs": "#3B3B45",
-   "shoe": "#3A2A26",
-   "sleeve": "#DCC6A2",
-   "sleeveTo": 1.86,
-   "sole": "#241A18"
-  },
-  "street": {
-   "cuff": "#3C3D4A",
-   "legs": "#2F3039",
-   "shoe": "#F2F0EC",
-   "sleeve": "#4C4D5C",
-   "sleeveTo": 1.9,
-   "sole": "#C9C4BC"
-  }
- },
  "palette": {
-  "line": "#4A3230",
-  "lineWidth": 6,
+  "line": "#2A2321",
+  "lineWidth": 7,
   "skin": "#FFE9DD"
  },
  "ppu": 300,
  "schema": 1,
+ "sleeves": {
+  "casual": "#C8B8F2",
+  "feminine": null,
+  "minimal": "#DCC6A2",
+  "street": "#4C4D5C"
+ },
  "sprites": {
   "acc_earring": {
    "group": "head",
@@ -141,6 +103,70 @@
    "py": 200,
    "tint": false,
    "w": 400
+  },
+  "bust_casual": {
+   "group": "bust",
+   "h": 860,
+   "px": 450,
+   "py": 240,
+   "tint": false,
+   "w": 900
+  },
+  "bust_casual_crossed": {
+   "group": "bust",
+   "h": 860,
+   "px": 450,
+   "py": 240,
+   "tint": false,
+   "w": 900
+  },
+  "bust_feminine": {
+   "group": "bust",
+   "h": 860,
+   "px": 450,
+   "py": 240,
+   "tint": false,
+   "w": 900
+  },
+  "bust_feminine_crossed": {
+   "group": "bust",
+   "h": 860,
+   "px": 450,
+   "py": 240,
+   "tint": false,
+   "w": 900
+  },
+  "bust_minimal": {
+   "group": "bust",
+   "h": 860,
+   "px": 450,
+   "py": 240,
+   "tint": false,
+   "w": 900
+  },
+  "bust_minimal_crossed": {
+   "group": "bust",
+   "h": 860,
+   "px": 450,
+   "py": 240,
+   "tint": false,
+   "w": 900
+  },
+  "bust_street": {
+   "group": "bust",
+   "h": 860,
+   "px": 450,
+   "py": 240,
+   "tint": false,
+   "w": 900
+  },
+  "bust_street_crossed": {
+   "group": "bust",
+   "h": 860,
+   "px": 450,
+   "py": 240,
+   "tint": false,
+   "w": 900
   },
   "fx_anger": {
    "group": "fx",
@@ -598,6 +624,14 @@
    "tint": false,
    "w": 400
   },
+  "hero_blush": {
+   "group": "head",
+   "h": 520,
+   "px": 200,
+   "py": 200,
+   "tint": false,
+   "w": 400
+  },
   "hero_brows_angry": {
    "group": "head",
    "h": 520,
@@ -774,7 +808,7 @@
    "tint": false,
    "w": 400
   },
-  "hero_face": {
+  "hero_hair_basic": {
    "group": "head",
    "h": 520,
    "px": 200,
@@ -782,20 +816,12 @@
    "tint": false,
    "w": 400
   },
-  "hero_hair_basic": {
-   "group": "head",
-   "h": 520,
-   "px": 200,
-   "py": 200,
-   "tint": true,
-   "w": 400
-  },
   "hero_hair_dandy": {
    "group": "head",
    "h": 520,
    "px": 200,
    "py": 200,
-   "tint": true,
+   "tint": false,
    "w": 400
   },
   "hero_hair_disaster": {
@@ -803,7 +829,7 @@
    "h": 520,
    "px": 200,
    "py": 200,
-   "tint": true,
+   "tint": false,
    "w": 400
   },
   "hero_hair_perm": {
@@ -811,7 +837,7 @@
    "h": 520,
    "px": 200,
    "py": 200,
-   "tint": true,
+   "tint": false,
    "w": 400
   },
   "hero_hair_twoblock": {
@@ -819,7 +845,15 @@
    "h": 520,
    "px": 200,
    "py": 200,
-   "tint": true,
+   "tint": false,
+   "w": 400
+  },
+  "hero_head": {
+   "group": "head",
+   "h": 520,
+   "px": 200,
+   "py": 200,
+   "tint": false,
    "w": 400
   },
   "hero_mouth_bigsmile": {
@@ -885,14 +919,6 @@
    "py": 200,
    "tint": false,
    "w": 400
-  },
-  "neck": {
-   "group": "torso",
-   "h": 320,
-   "px": 130,
-   "py": 200,
-   "tint": false,
-   "w": 260
   },
   "prop_bag_a": {
    "group": "prop",
@@ -981,46 +1007,6 @@
    "py": 230,
    "tint": false,
    "w": 300
-  },
-  "torso_casual": {
-   "group": "torso",
-   "h": 320,
-   "px": 130,
-   "py": 200,
-   "tint": false,
-   "w": 260
-  },
-  "torso_feminine": {
-   "group": "torso",
-   "h": 320,
-   "px": 130,
-   "py": 200,
-   "tint": false,
-   "w": 260
-  },
-  "torso_hero_hoodie": {
-   "group": "torso",
-   "h": 320,
-   "px": 130,
-   "py": 200,
-   "tint": false,
-   "w": 260
-  },
-  "torso_minimal": {
-   "group": "torso",
-   "h": 320,
-   "px": 130,
-   "py": 200,
-   "tint": false,
-   "w": 260
-  },
-  "torso_street": {
-   "group": "torso",
-   "h": 320,
-   "px": 130,
-   "py": 200,
-   "tint": false,
-   "w": 260
   }
  }
 }

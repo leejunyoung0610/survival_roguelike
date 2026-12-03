@@ -164,15 +164,15 @@ namespace LoveSurvival.Sim
             Guard(c);
             if (sp == null) throw new InvalidOperationException("null sprite");
             if (float.IsNaN(sx) || float.IsNaN(sy) || float.IsNaN(a)) throw new InvalidOperationException("non-finite sprite transform: " + sp.Id);
-            Used.Add(sp.Id);
+            Used[sp.Id] = sp;
         }
         public void ImageRect(LoveSurvival.Stage.SpriteInfo sp, float x, float y, float w, float h, float u0, float v0, float u1, float v1, LoveSurvival.Stage.Rgba t)
         {
             if (sp == null) throw new InvalidOperationException("null sprite");
             if (u0 < -0.001f || v0 < -0.001f || u1 > 1.001f || v1 > 1.001f || u1 <= u0 || v1 <= v0) throw new InvalidOperationException("bad uv for " + sp.Id);
-            Used.Add(sp.Id);
+            Used[sp.Id] = sp;
         }
-        public static readonly HashSet<string> Used = new HashSet<string>();
+        public static readonly Dictionary<string, LoveSurvival.Stage.SpriteInfo> Used = new Dictionary<string, LoveSurvival.Stage.SpriteInfo>();
         static void Guard(LoveSurvival.Stage.V2 v)
         {
             if (float.IsNaN(v.X) || float.IsNaN(v.Y) || float.IsInfinity(v.X) || float.IsInfinity(v.Y))
@@ -198,6 +198,9 @@ namespace LoveSurvival.Sim
             Console.WriteLine("data: " + dataDir + "  cards=" + data.Cards.Count + " strings=" + data.Strings.Count);
 
             if (args.Contains("--selftest")) return SelfTest(data);
+            // Rendered images get committed (README, docs/), so they use placeholder art unless asked otherwise.
+            Art.PublicOnly = !args.Contains("--private-art");
+            if (!Art.PublicOnly) Console.WriteLine("WARNING: rendering with private art — do not commit these images.");
             string snapDir = Arg(args, "--snapshots");
             if (snapDir != null) return Snapshots.Run(snapDir);
             string stageDir = Arg(args, "--stage");
@@ -218,7 +221,8 @@ namespace LoveSurvival.Sim
                 var probe = new GameSession(data); probe.StartRun(sd);
                 var her = probe.State.Her;
                 Console.WriteLine("seed " + sd + " · " + pol.Name + " · 그녀: " + her.Name + " / " + string.Join(", ",
-                    new[] { "personality", "situation", "contact", "love", "mine" }.Select(c => probe.Text("her." + c + "." + her.First(c)))));
+                    new[] { "personality", "situation", "contact", "love", "mine" }.Select(c => probe.Text("her." + c + "." + her.First(c))))
+                    + " · look " + string.Join(" ", her.Look.OrderBy(kv => kv.Key).Select(kv => kv.Key + "=" + kv.Value)));
                 foreach (var line in r.Log) Console.WriteLine(line);
                 foreach (var w in r.Warnings) Console.WriteLine("WARN " + w);
                 return r.Warnings.Count == 0 ? 0 : 1;
@@ -417,7 +421,7 @@ namespace LoveSurvival.Sim
                     {
                         foreach (var e in g.DrainEvents()) st.OnEvent(e);
                         st.Tick(0.2f);
-                        st.Paint(np, 0, 0, 400, 200);
+                        st.Paint(np, 0, 0, 400, 300);
                         paints++;
                         if (g.IsEnded) break;
                         if (g.AwaitingMinigame)
@@ -435,7 +439,7 @@ namespace LoveSurvival.Sim
                         }
                         g.Choose(rp.PickChoice(g));
                     }
-                    for (int k = 0; k < 30; k++) { st.Tick(0.1f); st.Paint(np, 0, 0, 400, 200); }
+                    for (int k = 0; k < 30; k++) { st.Tick(0.1f); st.Paint(np, 0, 0, 400, 300); }
                 }
                 catch (Exception ex)
                 {
@@ -447,7 +451,7 @@ namespace LoveSurvival.Sim
 
             // 8. Every sprite the stage asked for exists in the manifest (and its PNG is on disk).
             var missingArt = Art.Atlas.Missing.ToList();
-            var noPng = NullPainter.Used.Where(id => !File.Exists(Path.Combine(Art.Dir, id + ".png"))).ToList();
+            var noPng = NullPainter.Used.Values.Where(sp => !File.Exists(Art.PngPath(sp))).Select(sp => sp.Id).ToList();
             check(missingArt.Count == 0 && noPng.Count == 0, "art: " + NullPainter.Used.Count + " sprites used, missing ids=" + missingArt.Count
                   + (missingArt.Count > 0 ? " (" + string.Join(", ", missingArt.Take(8)) + ")" : "") + ", missing png=" + noPng.Count);
 

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace LoveSurvival.UnityView
 {
     /// <summary>
-    /// The IMGUI look: Korean UI fonts (Pretendard for text, Jua for titles — both SIL OFL, Resources/Fonts) and
+    /// The IMGUI look: Korean UI fonts (Pretendard for text, Jua for the logo — both SIL OFL, Resources/Fonts) and
     /// soft rounded pastel surfaces generated at runtime (no texture assets to import). One place to restyle.
     /// </summary>
     public sealed class UiSkin
@@ -25,7 +25,7 @@ namespace LoveSurvival.UnityView
         public static readonly Color Looks = Hex("#7FA7F0");
 
         public Font Text, TextBold, Display;
-        public GUIStyle Title, Body, Small, Button, Primary, Choice, Bubble, BubbleSide, Chip, Tag, Tab, TabOn, Frame, Card, Money;
+        public GUIStyle Logo, Title, Body, Small, Button, Primary, Choice, Bubble, BubbleSide, Chip, Tag, Tab, TabOn, Frame, Card, Money;
 
         public static Color Hex(string hex)
         {
@@ -49,7 +49,9 @@ namespace LoveSurvival.UnityView
             var pinkHover = Rounded(Hex("#FF9DB6"), PinkDark, 18, 2f);
             var pinkDown = Rounded(Hex("#F27A98"), Hex("#D9607E"), 18, 2f);
 
-            k.Title = Label(k.Display, 22, Ink);
+            // Jua is only for fixed text (the logo): its subset has no '·', '→', '…', which titles built from strings use.
+            k.Title = Label(k.TextBold, 22, Ink);
+            k.Logo = Label(k.Display, 40, Ink);
             k.Body = Label(k.Text, 17, Ink);
             k.Body.richText = true;
             k.Small = Label(k.Text, 13, Muted);

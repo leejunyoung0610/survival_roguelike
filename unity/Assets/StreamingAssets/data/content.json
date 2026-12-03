@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "version": 2,
+ "version": 4,
  "minApp": "0.1.0",
- "created": "2026-12-03T16:36:18Z",
+ "created": "2026-12-03T17:41:50Z",
  "files": [
   {
    "path": "manifest.json",
@@ -16,8 +16,8 @@
   },
   {
    "path": "her_gen.json",
-   "sha256": "4a0e9f5d219bd966b8007193606d6bc2ad31d03e34b98257d682b54ca11d05fa",
-   "bytes": 3080
+   "sha256": "8ffdd100f6773ab1a80c47dd5fa9c237ca6c2e5f5ea8552f61108e67ae645f18",
+   "bytes": 3123
   },
   {
    "path": "actions.json",
@@ -56,13 +56,13 @@
   },
   {
    "path": "cards/slice.json",
-   "sha256": "3219a43041067df8aa5a1e3760072cffda3cb0c32d81793225999f161bb23818",
-   "bytes": 35645
+   "sha256": "6b4be7afc1ccc794fd9864a9ac60844314d46935b98040eea27d9ff87f80d929",
+   "bytes": 35649
   },
   {
    "path": "strings/ko.json",
-   "sha256": "7756b61c0fe3e73cce31cee46fa6f1245576e2a2db27c6efc95f011d8a1994ed",
-   "bytes": 21048
+   "sha256": "f9594833727ce6f7934a7d5884aadd9c264ed54de337ed598169f6a4a08221e1",
+   "bytes": 21054
   }
  ]
 }

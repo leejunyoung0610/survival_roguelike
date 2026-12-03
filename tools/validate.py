@@ -590,9 +590,9 @@ def main():
         for h in looks.get("hair", []):
             need += [f"her_hair_{h}_front", f"her_hair_{h}_back"]
         for st in looks.get("style", []):
-            need.append(f"torso_{st}")
-            if st not in art.get("outfits", {}):
-                rep.err("art", f"outfit colors missing for style '{st}'")
+            need += [f"bust_{st}", f"bust_{st}_crossed"]
+            if st not in art.get("sleeves", {}):
+                rep.err("art", f"sleeve color missing for style '{st}'")
         for acc in looks.get("accessory", []):
             if acc != "none":
                 need.append(f"acc_{acc}")
@@ -602,6 +602,14 @@ def main():
         for p in d.places:
             need.append(f"bg_{p['id']}")
         need.append("bg_default")
+        # The hero: every hairstyle the shop sells, plus the cap and the face layers (StickHero.cs)
+        # StageModel: "basic" before any haircut, "disaster" after a failed one, else the haircut option id
+        hero_hair = {"basic", "disaster"}
+        for a in d.actions:
+            if a["id"] == "haircut":
+                hero_hair |= {o["id"] for o in a.get("options", [])}
+        need += [f"hero_hair_{h}" for h in sorted(hero_hair)]
+        need += ["hero_head", "hero_cap", "hero_cap_brim", "hero_blush"]
         for sid in need:
             if sid not in sprites:
                 rep.err("art", f"missing sprite '{sid}'")

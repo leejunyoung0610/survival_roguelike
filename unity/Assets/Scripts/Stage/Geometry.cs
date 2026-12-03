@@ -73,10 +73,21 @@ namespace LoveSurvival.Stage
         static int Clamp255(float f) { int v = (int)Math.Round(f * 255); return v < 0 ? 0 : v > 255 ? 255 : v; }
     }
 
+    /// <summary>Axis-aligned screen rectangle.</summary>
+    public struct RectF
+    {
+        public float X, Y, W, H;
+        public RectF(float x, float y, float w, float h) { X = x; Y = y; W = w; H = h; }
+        public float Right { get { return X + W; } }
+        public float Bottom { get { return Y + H; } }
+    }
+
     /// <summary>One sprite from the art manifest: canvas size and pivot in art pixels (see tools/art/build_art.py).</summary>
     public sealed class SpriteInfo
     {
         public string Id;
+        /// <summary>Resources folder the PNG lives in: "Art" (placeholder, public) or "ArtPrivate" (real art, private repo).</summary>
+        public string Folder = "Art";
         public float W, H, Px, Py;
         /// <summary>Authored in white/grey to be multiplied by a runtime color (hair).</summary>
         public bool Tint;
@@ -167,6 +178,34 @@ namespace LoveSurvival.Stage
             Arc(p, c + new V2(s * 0.5f, -s * 0.5f), s * 0.45f, 90, 180, w, color, 4);
             Arc(p, c + new V2(s * 0.5f, s * 0.5f), s * 0.45f, 180, 270, w, color, 4);
             Arc(p, c + new V2(-s * 0.5f, s * 0.5f), s * 0.45f, 270, 360, w, color, 4);
+        }
+
+        /// <summary>
+        /// Unrotated sprite at uniform scale <paramref name="k"/> (screen px per art px), clipped to a rectangle by
+        /// drawing only the visible part of the texture (no clip stack needed, works in IMGUI and SVG alike).
+        /// </summary>
+        public static void ImageClipped(IPainter p, SpriteInfo s, V2 pivot, float k, RectF clip, Rgba tint, float stretchY = 1f)
+        {
+            if (s == null) return;
+            float rw = s.W * k, rh = s.H * k * stretchY;
+            float rx = pivot.X - s.Px * k, ry = pivot.Y - s.Py * k * stretchY;
+            float x0 = Math.Max(rx, clip.X), y0 = Math.Max(ry, clip.Y);
+            float x1 = Math.Min(rx + rw, clip.Right), y1 = Math.Min(ry + rh, clip.Bottom);
+            if (x1 - x0 < 0.5f || y1 - y0 < 0.5f) return;
+            p.ImageRect(s, x0, y0, x1 - x0, y1 - y0, (x0 - rx) / rw, (y0 - ry) / rh, (x1 - rx) / rw, (y1 - ry) / rh, tint);
+        }
+
+        /// <summary>A pen stroke that thins toward its end (w0 → w1): a few overlapping round-capped segments.</summary>
+        public static void Taper(IPainter p, V2 a, V2 b, float w0, float w1, Rgba c, int steps = 4)
+        {
+            V2 prev = a;
+            for (int i = 1; i <= steps; i++)
+            {
+                float t = i / (float)steps;
+                V2 cur = V2.Lerp(a, b, t);
+                p.Line(prev, cur, Lerp(w0, w1, t - 0.5f / steps), c);
+                prev = cur;
+            }
         }
 
         public static float Clamp01(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }

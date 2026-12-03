@@ -9,9 +9,8 @@ namespace LoveSurvival.Sim
     /// <summary>Plays real runs through GameSession + StageModel and renders stage frames at key moments.</summary>
     public static class StageSheet
     {
-        const float W = 400, H = 210, Pad = 14, Label = 34;
+        const float W = 400, H = 300, Pad = 14, Label = 34;
 
-        sealed class Frame { public string Label; public string Svg; }
 
         public static int Run(GameData data, string outDir, int seed)
         {
@@ -22,7 +21,7 @@ namespace LoveSurvival.Sim
             {
                 // Freeze a copy of the draw call at this moment by rendering immediately into a recorder.
                 var rec = new Recorder();
-                st.Paint(rec, 0, 0, W, H);
+                st.Paint(rec, 0, 0, W, H, CardFrame(rec));
                 frames.Add((p, ox, oy) => rec.Replay(p, ox, oy));
                 labels.Add(label);
             }
@@ -109,23 +108,33 @@ namespace LoveSurvival.Sim
                 }
             }
 
-            int cols = 3;
-            int rows = (frames.Count + cols - 1) / cols;
-            var svg = new SvgPainter(cols * (W + Pad) + Pad, rows * (H + Label + Pad) + Pad, "#FFFFFF", Art.Dir);
-            for (int i = 0; i < frames.Count; i++)
+            // stage.png: everything. stage_week1 / stage_endings: the two excerpts the README shows.
+            Func<string, IList<int>, int> sheet = (name, idx) =>
             {
-                float ox = Pad + (i % cols) * (W + Pad), oy = Pad + (i / cols) * (H + Label + Pad);
-                frames[i](svg, ox, oy);
-                svg.Text(new V2(ox + W / 2, oy + H + 16), labels[i], 13, Rgba.Hex("#4A4540"));
-            }
-            return Snapshots.Write(outDir, "stage", svg.Finish());
+                int cols = 3;
+                int rows = (idx.Count + cols - 1) / cols;
+                var svg = new SvgPainter(cols * (W + Pad) + Pad, rows * (H + Label + Pad) + Pad, "#FFFFFF", Art.Root);
+                for (int n = 0; n < idx.Count; n++)
+                {
+                    int i = idx[n];
+                    float ox = Pad + (n % cols) * (W + Pad), oy = Pad + (n / cols) * (H + Label + Pad);
+                    frames[i](svg, ox, oy);
+                    svg.Text(new V2(ox + W / 2, oy + H + 16), labels[i], 13, Rgba.Hex("#4A4540"));
+                }
+                return Snapshots.Write(outDir, name, svg.Finish());
+            };
+            var all = Enumerable.Range(0, frames.Count).ToList();
+            int rc = sheet("stage", all);
+            rc |= sheet("stage_week1", all.Take(6).ToList());
+            rc |= sheet("stage_endings", all.Where(i => labels[i].StartsWith("엔딩")).ToList());
+            return rc;
         }
 
         /// <summary>Every place with the same couple, at two stage aspect ratios (phone portrait band, landscape band).</summary>
         public static int Places(GameData data, string outDir)
         {
             var places = new[] { "default", "cafe", "restaurant", "movie", "hangang" };
-            var sizes = new[] { new V2(400, 210), new V2(400, 150) };
+            var sizes = new[] { new V2(400, 300), new V2(400, 220) };
             var labels = new List<string>();
             var ops = new List<Action<IPainter, float, float>>();
             int seedFound = 3;
@@ -140,14 +149,14 @@ namespace LoveSurvival.Sim
                     if (place != "default") st.OnEvent(new GameEvent { Type = GameEventType.Date, Id = place, Extra = "liked" });
                     for (int k = 0; k < 75; k++) st.Tick(1f / 30f);
                     var rec = new Recorder();
-                    st.Paint(rec, 0, 0, size.X, size.Y);
+                    st.Paint(rec, 0, 0, size.X, size.Y, CardFrame(rec));
                     ops.Add((p, ox, oy) => rec.Replay(p, ox, oy));
                     labels.Add(place + "  " + size.X + "×" + size.Y + "  (그녀: " + g.Her.Name + ")");
                 }
             }
             int cols = 5;
-            float cw = 400, rowH0 = 210, rowH1 = 150;
-            var svg = new SvgPainter(cols * (cw + Pad) + Pad, Pad + (rowH0 + Label + Pad) + (rowH1 + Label + Pad), "#FFFFFF", Art.Dir);
+            float cw = 400, rowH0 = 300, rowH1 = 220;
+            var svg = new SvgPainter(cols * (cw + Pad) + Pad, Pad + (rowH0 + Label + Pad) + (rowH1 + Label + Pad), "#FFFFFF", Art.Root);
             for (int i = 0; i < ops.Count; i++)
             {
                 int row = i / cols;
@@ -158,6 +167,19 @@ namespace LoveSurvival.Sim
                 svg.Text(new V2(ox + cw / 2, oy + hh + 16), labels[i], 13, Rgba.Hex("#4A4540"));
             }
             return Snapshots.Write(outDir, "places", svg.Finish());
+        }
+
+        /// <summary>The card frame the Unity view draws (here: page-colored margin + border lines).</summary>
+        public static Action<RectF> CardFrame(IPainter p)
+        {
+            return r =>
+            {
+                var line = Rgba.Hex("#F0D4CB");
+                p.Line(new V2(r.X, r.Y), new V2(r.Right, r.Y), 3, line);
+                p.Line(new V2(r.X, r.Bottom), new V2(r.Right, r.Bottom), 3, line);
+                p.Line(new V2(r.X, r.Y), new V2(r.X, r.Bottom), 3, line);
+                p.Line(new V2(r.Right, r.Y), new V2(r.Right, r.Bottom), 3, line);
+            };
         }
 
         /// <summary>Records painter calls so a frame can be replayed at an offset later.</summary>

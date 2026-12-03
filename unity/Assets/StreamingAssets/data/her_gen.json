@@ -46,7 +46,8 @@
     "hair": ["long_straight", "long_wave", "bob", "ponytail", "short_cut"],
     "hairColor": ["black", "dark_brown", "ash_brown", "milk_brown"],
     "style": ["casual", "feminine", "street", "minimal"],
-    "accessory": ["none", "earring", "glasses", "hairpin"]
+    "accessory": ["none", "earring", "glasses", "hairpin"],
+    "preset": ["a", "b", "c", "d", "e"]
   },
-  "observeParts": ["hair", "nails", "lip", "earring"]
+  "observeParts": ["hair", "glasses", "lip", "earring"]
 }

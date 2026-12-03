@@ -12,30 +12,47 @@ namespace LoveSurvival.Sim
         sealed class Cell
         {
             public string Label;
-            public Action<IPainter, V2, float> Paint;
+            public Action<IPainter, RectF> Paint;
         }
 
-        const float CellW = 170, CellH = 215, FigScale = 112;
+        const float CellW = 170, CellH = 215;
 
         static FigureLook Hero(string hair = "basic", bool cap = true, float build = 0.3f)
         {
             return new FigureLook { Her = false, Hair = hair, Cap = cap, Build = build, HairColor = Palette.HeroHair };
         }
 
-        static FigureLook Her(string hair, string color, string style, string acc = "none", string changed = null, bool hint = false)
+        static FigureLook Her(string hair, string color, string style, string acc = "none", string changed = null, bool hint = false, string preset = null)
         {
-            return new FigureLook { Her = true, Hair = hair, HairColor = Palette.HairColor(color), Style = style, Accessory = acc, Changed = changed, Hint = hint };
+            return new FigureLook { Her = true, Hair = hair, HairColor = Art.Atlas.HairColor(color), Style = style, Accessory = acc, Changed = changed, Hint = hint, Preset = preset };
         }
 
         static Cell C(string label, Pose pose, FigureLook look, Face face, Prop prop = Prop.None, int facing = 1, float t = 0.4f, float build = 0.3f)
         {
+            if (look.Her)
+            {
+                string act = face.Eyes == Eyes.Angry ? "angry" : face.Mouth == Mouth.Pout ? "pout" : "";
+                return new Cell
+                {
+                    Label = label,
+                    Paint = (p, r) =>
+                    {
+                        var card = new RectF(r.X + 6, r.Y + 6, r.W - 12, r.H - 40);
+                        p.Box(new V2(card.X + card.W / 2, card.Y + card.H / 2), card.W, card.H, 8, 0, Rgba.Hex("#F3E6DA"));
+                        HerCard.Paint(p, Art.Atlas, card, look, face, act, t, 1f, 0.5f);
+                    }
+                };
+            }
             return new Cell
             {
                 Label = label,
-                Paint = (p, ground, s) =>
+                Paint = (p, r) =>
                 {
-                    var j = Rig.Solve(pose, look.Her ? 0.15f : look.Build);
-                    SpriteFigure.Paint(p, Art.Atlas, j, ground, s, facing, look, face, prop, t);
+                    var ground = new V2(r.X + r.W * 0.5f, r.Y + r.H - 34);
+                    p.Line(new V2(r.X + 18, ground.Y), new V2(r.Right - 18, ground.Y), 1.5f, Rgba.Hex("#CFC6B8"));
+                    float s = (r.H - 50) / Rig.StandingHeight;
+                    var j = Rig.Solve(pose, look.Build);
+                    StickHero.Paint(p, Art.Atlas, j, ground, s, facing, look, face, prop, t);
                 }
             };
         }
@@ -62,7 +79,9 @@ namespace LoveSurvival.Sim
                 C("rest (lying)", Poses.LieDown(0), Hero(), Face.Make(Eyes.Closed, Mouth.O)),
                 C("drink", Poses.Toast(0.3f), Hero(), Face.Make(Eyes.Happy, Mouth.BigSmile, 0.8f), Prop.Glass),
                 C("broke", Poses.Pockets(0), Hero(), new Face { Eyes = Eyes.Sad, Mouth = Mouth.Frown, Tear = true }, Prop.Pockets),
-                C("build 1.0", Poses.Idle(0.4f, 0), Hero("basic", true, 1f), Face.Make(Eyes.Dot, Mouth.Smile)),
+                C("body stage 1", Poses.Idle(0.4f, 0), Hero("basic", true, 0f), Face.Make(Eyes.Dot, Mouth.Smile)),
+                C("body stage 3", Poses.Idle(0.4f, 0), Hero("basic", true, 0.45f), Face.Make(Eyes.Dot, Mouth.Smile)),
+                C("body stage 5", Poses.Cheer(0.17f), Hero("basic", true, 1f), Face.Make(Eyes.Happy, Mouth.BigSmile)),
 
                 C("cap off: basic", Poses.Idle(0.4f, 0), Hero("basic", false), Face.Make(Eyes.Dot, Mouth.Smile)),
                 C("dandy", Poses.Idle(0.4f, 0), Hero("dandy", false), Face.Make(Eyes.Dot, Mouth.Smile)),
@@ -93,20 +112,18 @@ namespace LoveSurvival.Sim
                 C("on the phone", Poses.Phone(0), Her("long_wave", "black", "minimal"), Face.Make(Eyes.Dot, Mouth.Talk), Prop.Phone, -1),
 
                 C("changed: hair (hint)", Poses.Idle(0.4f, 1), Her("long_straight", "dark_brown", "casual", "none", "hair", true), Face.Make(Eyes.Dot, Mouth.Smile), Prop.None, -1),
-                C("changed: nails (hint)", Poses.Idle(0.4f, 1), Her("bob", "black", "feminine", "none", "nails", true), Face.Make(Eyes.Dot, Mouth.Smile), Prop.None, -1),
+                C("changed: glasses (hint)", Poses.Idle(0.4f, 1), Her("bob", "black", "feminine", "none", "glasses", true), Face.Make(Eyes.Dot, Mouth.Smile), Prop.None, -1),
                 C("changed: lip (hint)", Poses.Idle(0.4f, 1), Her("ponytail", "dark_brown", "minimal", "none", "lip", true), Face.Make(Eyes.Dot, Mouth.Smile), Prop.None, -1),
                 C("changed: earring", Poses.Idle(0.4f, 1), Her("short_cut", "black", "casual", "none", "earring", false), Face.Make(Eyes.Dot, Mouth.Smile), Prop.None, -1),
             };
 
             int cols = 8;
             int rows = (cells.Count + cols - 1) / cols;
-            var svg = new SvgPainter(cols * CellW, rows * CellH, "#FFF6EF", Art.Dir);
+            var svg = new SvgPainter(cols * CellW, rows * CellH, "#FFF6EF", Art.Root);
             for (int i = 0; i < cells.Count; i++)
             {
                 float x = (i % cols) * CellW, y = (i / cols) * CellH;
-                var ground = new V2(x + CellW / 2, y + CellH - 34);
-                svg.Line(new V2(x + 18, ground.Y), new V2(x + CellW - 18, ground.Y), 1.5f, Rgba.Hex("#CFC6B8"));
-                cells[i].Paint(svg, ground, FigScale);
+                cells[i].Paint(svg, new RectF(x, y, CellW, CellH));
                 svg.Text(new V2(x + CellW / 2, y + CellH - 14), cells[i].Label, 12, Rgba.Hex("#6B6460"));
             }
             return Write(outDir, "figures", svg.Finish());

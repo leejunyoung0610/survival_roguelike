@@ -37,14 +37,16 @@ namespace LoveSurvival.UnityView
 
         static Color C(Rgba c) { return new Color(c.R, c.G, c.B, c.A); }
 
-        Texture2D Tex(string id)
+        /// <summary>Resources/&lt;folder&gt;/&lt;id&gt; — "Art" (placeholder, public) or "ArtPrivate" (git-ignored).</summary>
+        Texture2D Tex(SpriteInfo s)
         {
+            string path = (s.Folder ?? "Art") + "/" + s.Id;
             Texture2D t;
-            if (_textures.TryGetValue(id, out t)) return t;
-            t = Resources.Load<Texture2D>("Art/" + id);
-            if (t == null && _missing.Add(id)) Debug.LogWarning("[Stage] missing sprite texture Art/" + id);
+            if (_textures.TryGetValue(path, out t)) return t;
+            t = Resources.Load<Texture2D>(path);
+            if (t == null && _missing.Add(path)) Debug.LogWarning("[Stage] missing sprite texture " + path);
             if (t != null) t.wrapMode = TextureWrapMode.Clamp;
-            _textures[id] = t;
+            _textures[path] = t;
             return t;
         }
 
@@ -100,7 +102,7 @@ namespace LoveSurvival.UnityView
         public void Image(SpriteInfo s, V2 pivot, float sx, float sy, float angleDeg, Rgba tint)
         {
             if (s == null || tint.A <= 0.001f) return;
-            var tex = Tex(s.Id);
+            var tex = Tex(s);
             if (tex == null) return;
             // Art pixels → screen: translate to the pivot, rotate, scale (negative sx mirrors), then draw the canvas
             // offset so the pivot lands on the origin.
@@ -112,7 +114,7 @@ namespace LoveSurvival.UnityView
         public void ImageRect(SpriteInfo s, float x, float y, float w, float h, float u0, float v0, float u1, float v1, Rgba tint)
         {
             if (s == null) return;
-            var tex = Tex(s.Id);
+            var tex = Tex(s);
             if (tex == null) return;
             var old = GUI.color;
             GUI.color = C(tint);

@@ -22,7 +22,7 @@ c06_which_outfit,2,roll,2번이요,card.c06.b,,,11,,,,affection+3; reply:card.c0
 c06_which_outfit,3,safe,둘 다 예쁜데 내일 추우니까 1번에 그 코트 조합이요,card.c06.c,sense>=2,affection+5,,,,,,,,,,,,헐 날씨까지 봐줬어요? 센스 뭐야,card.c06.c.reply,,,,
 c06_which_outfit,4,safe,(게임하면서) 둘 다 예뻐요,card.c06.d,,affection-2,,,,,,,,,personality.tsundere-2; personality.social+1,,phone,…성의 0점.,card.c06.d.reply,,,,
 c07_notice_change,1,observe,머리 했어요?,card.c07.a,,,,,,,,,,,,,,,,,hair,,
-c07_notice_change,2,observe,네일 바꿨네요!,card.c07.b,,,,,,,,,,,,,,,,,nails,,
+c07_notice_change,2,observe,안경 새로 했어요?,card.c07.b,,,,,,,,,,,,,,,,,glasses,,
 c07_notice_change,3,observe,립 색 바뀐 거 같은데요,card.c07.c,,,,,,,,,,,,,,,,,lip,,
 c07_notice_change,4,observe,귀걸이 새로 샀어요?,card.c07.d,,,,,,,,,,,,,,,,,earring,,
 c08_night_call_hangup,1,minigame,"""아니 먼저 끊어요~"" (버티기)",card.c08.a,,,,,,,,,,,,time,,,,"{""kind"": ""hold"", ""params"": {""zone"": [0.6, 0.85], ""seconds"": 3}, ""threshold"": 0.5, ""onSuccess"": {""affection"": 4, ""stamina"": -5, ""reply"": ""card.c08.a.ok""}, ""onFail"": {""affection"": -1, ""stamina"": -8, ""reply"": ""card.c08.a.fail""}}",,,

@@ -5,53 +5,49 @@ using Newtonsoft.Json.Linq;
 namespace LoveSurvival.Stage
 {
     /// <summary>
-    /// The sprite manifest (Resources/Art/sprites.json, written by tools/art/build_art.py): sprite canvases and pivots,
-    /// per-outfit limb colors, and the art scale. Swapping a PNG for commissioned art keeps the same id and pivot,
-    /// so nothing here or in the stage code changes.
+    /// Sprite manifests: Resources/Art/sprites.json (placeholder art made by tools/art/build_art.py, public repo) and,
+    /// when present, Resources/ArtPrivate/sprites.json (real art from the private art repo, imported by
+    /// tools/art/import_private.py). Private sprites extend or replace placeholder ones with the same id, so the game
+    /// runs either way and swapping art never touches code.
     /// </summary>
     public sealed class ArtAtlas
     {
-        public sealed class OutfitColors
-        {
-            public Rgba Sleeve, Cuff, Legs, Shoe, Sole;
-            public Rgba? Sock;
-            /// <summary>Sleeve coverage along the arm: 0..1 = part of the upper arm, 1..2 = elbow to wrist.</summary>
-            public float SleeveTo = 1.85f;
-        }
-
         readonly Dictionary<string, SpriteInfo> _sprites = new Dictionary<string, SpriteInfo>();
-        readonly Dictionary<string, OutfitColors> _outfits = new Dictionary<string, OutfitColors>();
         readonly Dictionary<string, Rgba> _hairColors = new Dictionary<string, Rgba>();
+        readonly Dictionary<string, Rgba> _sleeves = new Dictionary<string, Rgba>();
+        readonly HashSet<string> _missing = new HashSet<string>();
 
-        /// <summary>Art pixels per rig unit.</summary>
+        /// <summary>Art pixels per rig unit (placeholder art).</summary>
         public float Ppu { get; private set; } = 300f;
-        public Rgba Line { get; private set; } = Rgba.Hex("#4A3230");
-        public Rgba Skin { get; private set; } = Rgba.Hex("#FFE9DD");
-        /// <summary>Outline width in art pixels (code-drawn limbs match the sprites).</summary>
-        public float LineWidth { get; private set; } = 6f;
+        public Rgba Line { get; private set; } = Rgba.Hex("#2A2321");
         public int Count { get { return _sprites.Count; } }
+        public IEnumerable<string> Ids { get { return _sprites.Keys; } }
+        /// <summary>Ids the stage asked for that no manifest has (checked by the simulator self-test).</summary>
+        public IEnumerable<string> Missing { get { return _missing; } }
 
-        public static ArtAtlas FromJson(string json)
+        public static ArtAtlas FromJson(string json, string privateJson = null)
         {
             var a = new ArtAtlas();
-            var root = JObject.Parse(json);
-            a.Ppu = (float?)root["ppu"] ?? 300f;
+            a.Merge(json, "Art");
+            if (!string.IsNullOrEmpty(privateJson)) a.Merge(privateJson, "ArtPrivate");
+            return a;
+        }
+
+        public void Merge(string json, string folder)
+        {
+            var root = JObject.Parse(string.IsNullOrEmpty(json) ? "{}" : json);
+            if (root["ppu"] != null && folder == "Art") Ppu = (float)root["ppu"];
             var pal = root["palette"] as JObject;
-            if (pal != null)
-            {
-                if (pal["line"] != null) a.Line = Rgba.Hex((string)pal["line"]);
-                if (pal["skin"] != null) a.Skin = Rgba.Hex((string)pal["skin"]);
-                if (pal["lineWidth"] != null) a.LineWidth = (float)pal["lineWidth"];
-            }
+            if (pal != null && pal["line"] != null) Line = Rgba.Hex((string)pal["line"]);
             var sprites = root["sprites"] as JObject;
             if (sprites != null)
             {
                 foreach (var kv in sprites)
                 {
                     var o = (JObject)kv.Value;
-                    a._sprites[kv.Key] = new SpriteInfo
+                    _sprites[kv.Key] = new SpriteInfo
                     {
-                        Id = kv.Key,
+                        Id = kv.Key, Folder = folder,
                         W = (float)o["w"], H = (float)o["h"], Px = (float)o["px"], Py = (float)o["py"],
                         Tint = (bool?)o["tint"] ?? false,
                         Ground = (float?)o["ground"] ?? 0.86f,
@@ -59,24 +55,10 @@ namespace LoveSurvival.Stage
                 }
             }
             var hair = root["hairColors"] as JObject;
-            if (hair != null)
-                foreach (var kv in hair) a._hairColors[kv.Key] = Rgba.Hex((string)kv.Value);
-            var outfits = root["outfits"] as JObject;
-            if (outfits != null)
-            {
-                foreach (var kv in outfits)
-                {
-                    var o = (JObject)kv.Value;
-                    a._outfits[kv.Key] = new OutfitColors
-                    {
-                        Sleeve = Rgba.Hex((string)o["sleeve"]), Cuff = Rgba.Hex((string)o["cuff"]),
-                        Legs = Rgba.Hex((string)o["legs"]), Shoe = Rgba.Hex((string)o["shoe"]), Sole = Rgba.Hex((string)o["sole"]),
-                        Sock = o["sock"] != null ? Rgba.Hex((string)o["sock"]) : (Rgba?)null,
-                        SleeveTo = (float?)o["sleeveTo"] ?? 1.85f,
-                    };
-                }
-            }
-            return a;
+            if (hair != null) foreach (var kv in hair) _hairColors[kv.Key] = Rgba.Hex((string)kv.Value);
+            var sleeves = root["sleeves"] as JObject;
+            // "style": null means bare arms (no sleeve tint); the key is still listed so coverage checks see it.
+            if (sleeves != null) foreach (var kv in sleeves) if (kv.Value.Type == JTokenType.String) _sleeves[kv.Key] = Rgba.Hex((string)kv.Value);
         }
 
         public SpriteInfo Get(string id)
@@ -87,31 +69,27 @@ namespace LoveSurvival.Stage
             return null;
         }
 
-        readonly HashSet<string> _missing = new HashSet<string>();
-        /// <summary>Ids the stage asked for that the manifest lacks (art gaps; checked by the simulator self-test).</summary>
-        public IEnumerable<string> Missing { get { return _missing; } }
+        /// <summary>Like Get, but a miss is expected (optional art such as preset images) and is not recorded.</summary>
+        public SpriteInfo Find(string id)
+        {
+            SpriteInfo s;
+            return id != null && _sprites.TryGetValue(id, out s) ? s : null;
+        }
 
         public bool Has(string id) { return id != null && _sprites.ContainsKey(id); }
 
-        public OutfitColors Outfit(string id)
-        {
-            OutfitColors o;
-            if (id != null && _outfits.TryGetValue(id, out o)) return o;
-            return _outfits.TryGetValue("casual", out o) ? o : new OutfitColors
-            {
-                Sleeve = Rgba.Hex("#C8B8F2"), Cuff = Rgba.Hex("#A996DE"), Legs = Rgba.Hex("#8DB0D6"),
-                Shoe = Rgba.White, Sole = Rgba.Hex("#D6D2CC"),
-            };
-        }
-
-        public IEnumerable<string> Ids { get { return _sprites.Keys; } }
-
-        /// <summary>Hair color for a her_gen hairColor id (art data, so new colors need no code).</summary>
         public Rgba HairColor(string id)
         {
             Rgba c;
             if (id != null && _hairColors.TryGetValue(id, out c)) return c;
             return Palette.HairColor(id);
+        }
+
+        /// <summary>Sleeve color of an outfit (tints the crossed-arms layer); null = bare arms.</summary>
+        public Rgba? Sleeve(string style)
+        {
+            Rgba c;
+            return style != null && _sleeves.TryGetValue(style, out c) ? c : (Rgba?)null;
         }
     }
 }

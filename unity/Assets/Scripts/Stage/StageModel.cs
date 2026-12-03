@@ -5,9 +5,12 @@ using LoveSurvival.Core;
 namespace LoveSurvival.Stage
 {
     /// <summary>
-    /// The "theatre" above the cards: the hero, her, the place, and their reactions to what the rules decide.
+    /// The "theatre" above the choices. Layout (art guide): the CARD is her world — the place illustration with her
+    /// standing in it (HerCard: illustrated presets or placeholder parts); the HERO is the player, a pen stick figure
+    /// standing outside the frame in front of it (StickHero). The gap in drawing quality is the joke: in his eyes she
+    /// is a photo shoot and he is a doodle. Side characters appear as a phone chat inside the card; dating endings
+    /// become a couple photo.
     /// Engine-free: Unity calls OnEvent/Tick/Paint with an IMGUI painter; the simulator renders it to SVG.
-    /// Characters are SD sprite parts on a rig (SpriteFigure); places are illustrated backgrounds (bg_*).
     ///
     /// Reads game state only (never mutates the session). Reactions come from GameEvents:
     ///   affection deltas → her mood (pout / angry / smile / cheer, hearts or a cracked heart)
@@ -52,9 +55,12 @@ namespace LoveSurvival.Stage
             public Rgba Color;
         }
 
-        public const float HeroX = 0.30f;
-        public const float HerFarX = 0.86f;
-        public const float HerNearX = 0.56f;
+        /// <summary>Hero's feet, as a fraction of the stage width (he stands in front of the card's lower-left corner).</summary>
+        public const float HeroX = 0.17f;
+        /// <summary>Card height as a fraction of the stage; the rest is the hero's ground below the frame.</summary>
+        public const float CardFrac = 0.86f;
+        /// <summary>Hero height (feet to cap) as a fraction of the stage height.</summary>
+        public const float HeroFill = 0.56f;
         const float FigureFill = 0.74f;    // standing figure height as a fraction of the stage height
         const float GroundAt = 0.90f;      // preferred floor line (fraction of stage height)
 
@@ -71,6 +77,7 @@ namespace LoveSurvival.Stage
         string _ending;
         bool _settling;
         bool _sideCard;
+        string _sideName;
         string _observed;
         bool _observeHint;
 
@@ -87,9 +94,8 @@ namespace LoveSurvival.Stage
             _s = session;
             _art = art ?? throw new ArgumentNullException(nameof(art));
             _hero.X = _hero.TargetX = HeroX;
-            _her.X = 1.15f; // walks in
-            _her.TargetX = HerTargetX();
-            _her.Do("walk", 1.4f);
+            _her.Alpha = 0f;   // fades in with the first card
+            _her.TargetAlpha = 1f;
         }
 
         public string Place { get { return _cardScene ?? _place; } }
@@ -137,7 +143,8 @@ namespace LoveSurvival.Stage
                     if (_sideCard)
                     {
                         _hero.Do("phone", -1);
-                        _her.TargetAlpha = 0.3f;
+                        _her.TargetAlpha = 0f;
+                        _sideName = _s.SpeakerName(c.Speaker);
                     }
                     else if (c.Speaker == "her")
                     {
@@ -260,8 +267,9 @@ namespace LoveSurvival.Stage
             {
                 case "dating_start":
                 case "dating_perfect":
-                    _hero.Do("holdhands", -1);
-                    _her.Do("holdhands", -1);
+                    _hero.Do("cheer", -1);
+                    _hero.Mood(Face.Make(Eyes.Happy, Mouth.BigSmile, 0.6f), 999); // a leftover card mood must not override the win
+                    _her.Do("photo", -1);
                     Burst("heart", (HeroHead() + HerHead()) * 0.5f, id == "dating_perfect" ? 8 : 5, Palette.Heart);
                     break;
                 case "maybe_later":
@@ -332,8 +340,6 @@ namespace LoveSurvival.Stage
                 if (_herAwayLeft <= 0 && !_sideCard) _her.TargetAlpha = 1f;
             }
 
-            _her.TargetX = _her.Act == "holdhands" ? HeroX + HoldHandsGap() : HerTargetX();
-            _her.X += (_her.TargetX - _her.X) * Math.Min(1f, dt * 2.2f);
             _her.Alpha += (_her.TargetAlpha - _her.Alpha) * Math.Min(1f, dt * 4f);
             _hero.Alpha += (_hero.TargetAlpha - _hero.Alpha) * Math.Min(1f, dt * 4f);
 
@@ -443,24 +449,12 @@ namespace LoveSurvival.Stage
 
         // ------------------------------------------------------------------ layout helpers (stage units: fractions of the stage rect)
 
-        float HerTargetX()
-        {
-            float aff = _s.State != null ? _s.State.Stat("affection") : 30;
-            return Draw.Lerp(HerFarX, HerNearX, Draw.Clamp01(aff / 100f));
-        }
-
-        float HoldHandsGap()
-        {
-            // Two reaching arms (shoulder + arm ≈ 0.36 units each) at the current scale, as a fraction of the stage width.
-            return _lastScale > 0 && _lastW > 0 ? 0.74f * _lastScale / _lastW : 0.2f;
-        }
-
         float _lastScale, _lastW = 0, _lastH = 0;
         // Last painted head centers, as stage fractions (particles spawn there).
         V2? _heroHeadAt, _herHeadAt;
 
-        V2 HeroHead() { return _heroHeadAt ?? new V2(_hero.X, 0.36f); }
-        V2 HerHead() { return _herHeadAt ?? new V2(_her.X, 0.36f); }
+        V2 HeroHead() { return _heroHeadAt ?? new V2(HeroX, 0.62f); }
+        V2 HerHead() { return _herHeadAt ?? new V2(0.60f, 0.25f); }
 
         float Rnd(float a, float b) { return a + (float)_rand.NextDouble() * (b - a); }
 
@@ -502,6 +496,7 @@ namespace LoveSurvival.Stage
             return new FigureLook
             {
                 Her = true,
+                Preset = L("preset", null),
                 Hair = L("hair", "long_straight"),
                 HairColor = _art.HairColor(L("hairColor", "black")),
                 Style = L("style", "casual"),
@@ -583,47 +578,70 @@ namespace LoveSurvival.Stage
 
         // ------------------------------------------------------------------ draw
 
-        public void Paint(IPainter p, float x, float y, float w, float h)
+        /// <summary>
+        /// Paints the stage into (x, y, w, h): the card (top <see cref="CardFrac"/>), then <paramref name="frame"/> (the view
+        /// draws the card's frame over its edges), then the hero in front of the frame and the particles.
+        /// </summary>
+        public void Paint(IPainter p, float x, float y, float w, float h, Action<RectF> frame = null)
         {
             _lastW = w; _lastH = h;
-            float scale = h * FigureFill / Rig.StandingHeight;
+            var card = new RectF(x, y, w, h * CardFrac);
+            float scale = h * HeroFill / Rig.StandingHeight;
             _lastScale = scale;
-            float groundY = Background(p, x, y, w, h);
 
-            // Furniture between the two (behind the figures)
-            string place = Place;
-            float mid = x + w * 0.5f * (_hero.X + _her.X);
-            if (place == "cafe") Furniture(p, "prop_table_cafe", new V2(mid, groundY), scale);
-            else if (place == "restaurant") Furniture(p, "prop_table_grill", new V2(mid, groundY), scale);
+            // ---- the card: place + her (or a phone / the couple photo)
+            Background(p, card);
+            var st = _s.State;
+            var herLook = HerLook();
+            if (st.Her != null)
+            {
+                if (_her.Act == "photo")
+                {
+                    string expr = _ending == "dating_perfect" ? "shy" : "happy";
+                    HerCard.CouplePhoto(p, _art, card, herLook, expr, _ending == "dating_perfect" ? "D+1 ♥ 완벽한 고백" : "D+1 ♥", Time, _art.Line);
+                    _herHeadAt = Frac(new V2(card.X + card.W * 0.6f, card.Y + card.H * 0.3f), x, y, w, h);
+                }
+                else if (_ending == "ghosted")
+                {
+                    HerCard.PhoneChat(p, card, st.Her.Name, true, Time, _art.Line);
+                }
+                else
+                {
+                    if (_her.Alpha > 0.02f)
+                    {
+                        var herFace = HerBaseFace();
+                        Pose unused; Prop uprop;
+                        HerPose(out unused, out uprop, ref herFace);
+                        if (_her.FaceOverride != null) herFace = _her.FaceOverride.Clone();
+                        float close = Draw.Clamp01(st.Stat("affection") / 100f);
+                        var head = HerCard.Paint(p, _art, card, herLook, herFace, _her.Act, Time + 0.7f, _her.Alpha, close);
+                        _herHeadAt = Frac(head, x, y, w, h);
+                    }
+                    if (_sideCard) HerCard.PhoneChat(p, card, _sideName ?? "", false, Time, _art.Line);
+                }
+            }
+            if (frame != null) frame(card);
 
-            // Hero
+            // ---- the hero, in front of the frame
             var heroFace = HeroBaseFace();
             Pose hp; Prop hprop;
             HeroPose(out hp, out hprop, ref heroFace);
             if (_hero.FaceOverride != null) heroFace = _hero.FaceOverride.Clone();
             var heroLook = HeroLook();
             var hj = Rig.Solve(Smooth(_hero, hp), heroLook.Build);
-            var heroOrigin = new V2(x + _hero.X * w, groundY);
-            SpriteFigure.Paint(p, _art, hj, heroOrigin, scale, +1, heroLook, heroFace, hprop, Time, _hero.Alpha);
+            var heroOrigin = new V2(x + HeroX * w, y + h * 0.985f);
+            // Lying down (rest, burnout) the body extends sideways from the feet: keep the whole figure on screen.
+            float minX = Math.Min(Math.Min(Math.Min(hj.FootL.X, hj.FootR.X), Math.Min(hj.HandL.X, hj.HandR.X)), hj.Head.X - hj.HeadR * 1.6f);
+            float left = heroOrigin.X + minX * scale;
+            if (left < x + w * 0.03f) heroOrigin = new V2(heroOrigin.X + (x + w * 0.03f - left), heroOrigin.Y);
+            StickHero.Paint(p, _art, hj, heroOrigin, scale, +1, heroLook, heroFace, hprop, Time, _hero.Alpha);
             _heroHeadAt = Frac(heroOrigin + new V2(hj.Head.X * scale, -hj.Head.Y * scale), x, y, w, h);
             if (_hero.Act == "haircut")
             {
-                var at = heroOrigin + new V2((hj.Head.X + hj.HeadR * 1.15f) * scale, -(hj.Head.Y + hj.HeadR * 0.55f) * scale);
+                var at = heroOrigin + new V2((hj.Head.X + hj.HeadR * 1.3f) * scale, -(hj.Head.Y + hj.HeadR * 0.6f) * scale);
                 var sc = _art.Get("prop_scissors");
-                if (sc != null) p.Image(sc, at, scale / _art.Ppu, scale / _art.Ppu, -20f + 14f * (float)Math.Sin(Time * 9f), Rgba.White);
-            }
-
-            // Her
-            if (_her.Alpha > 0.02f && _s.State.Her != null)
-            {
-                var herFace = HerBaseFace();
-                Pose sp; Prop sprop;
-                HerPose(out sp, out sprop, ref herFace);
-                if (_her.FaceOverride != null) herFace = _her.FaceOverride.Clone();
-                var sj = Rig.Solve(Smooth(_her, sp), 0.15f);
-                var herOrigin = new V2(x + _her.X * w, groundY);
-                SpriteFigure.Paint(p, _art, sj, herOrigin, scale, -1, HerLook(), herFace, sprop, Time + 0.7f, _her.Alpha);
-                _herHeadAt = Frac(herOrigin + new V2(sj.Head.X * scale, -sj.Head.Y * scale), x, y, w, h);
+                float k = scale / _art.Ppu;
+                if (sc != null) p.Image(sc, at, k, k, -20f + 14f * (float)Math.Sin(Time * 9f), Rgba.White);
             }
 
             Particles(p, x, y, w, h, scale);
@@ -634,29 +652,20 @@ namespace LoveSurvival.Stage
             return new V2((screen.X - x) / w, (screen.Y - y) / h);
         }
 
-        void Furniture(IPainter p, string id, V2 at, float scale)
+        /// <summary>Cover-fits the place illustration into the card (anchored low: floors and tables stay in view).</summary>
+        void Background(IPainter p, RectF card)
         {
-            var s = _art.Get(id);
-            if (s != null) p.Image(s, at, scale / _art.Ppu, scale / _art.Ppu, 0, Rgba.White);
-        }
-
-        /// <summary>Cover-fits the place illustration and returns the screen y of its floor line.</summary>
-        float Background(IPainter p, float x, float y, float w, float h)
-        {
-            var bg = _art.Get("bg_" + (Place ?? "default")) ?? _art.Get("bg_default");
+            var bg = _art.Find("bg_" + (Place ?? "default")) ?? _art.Get("bg_default");
             if (bg == null)
             {
-                p.Box(new V2(x + w / 2, y + h / 2), w, h, 0, 0, Rgba.Hex("#F6F1E7"));
-                return y + h * GroundAt;
+                p.Box(new V2(card.X + card.W / 2, card.Y + card.H / 2), card.W, card.H, 0, 0, Rgba.Hex("#F6F1E7"));
+                return;
             }
-            float s = Math.Max(w / bg.W, h / bg.H);
-            float vw = w / s, vh = h / s;
+            float s = Math.Max(card.W / bg.W, card.H / bg.H);
+            float vw = card.W / s, vh = card.H / s;
             float left = (bg.W - vw) * 0.5f;
-            float groundImg = bg.Ground * bg.H;
-            float top = groundImg - h * GroundAt / s;
-            top = Math.Max(0, Math.Min(bg.H - vh, top));
-            p.ImageRect(bg, x, y, w, h, left / bg.W, top / bg.H, (left + vw) / bg.W, (top + vh) / bg.H, Rgba.White);
-            return y + (groundImg - top) * s;
+            float top = (bg.H - vh) * 0.85f;
+            p.ImageRect(bg, card.X, card.Y, card.W, card.H, left / bg.W, top / bg.H, (left + vw) / bg.W, (top + vh) / bg.H, Rgba.White);
         }
 
         static Pose Smooth(Actor a, Pose target)

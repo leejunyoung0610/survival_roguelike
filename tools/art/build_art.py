@@ -31,7 +31,7 @@ MANIFEST = os.path.join(OUT_DIR, "sprites.json")
 PPU = 300  # art pixels per rig unit (head radius 0.33u ≈ 100px)
 
 # ---------------------------------------------------------------- palette
-LINE = "#4A3230"
+LINE = "#2A2321"   # one line color for both characters (art guide: same pen for him and her)
 SKIN = "#FFE9DD"
 SKIN_SH = "#F6CFC0"
 BLUSH = "#FF9CA0"
@@ -39,20 +39,31 @@ EYE = "#3A2422"
 MOUTH_IN = "#A8404A"
 TONGUE = "#FF8E8E"
 WHITE = "#FFFFFF"
-SW = 6  # outline width in art px
+SW = 7  # contour width in art px; inner details use 3–4.5 (line-weight variation)
 
 PARTS = []
 
 
-def part(pid, w, h, px, py, body, tint=False, group="", note=""):
-    """Register a sprite. (px, py) = pivot inside the w×h canvas; body is drawn with the pivot at (0, 0)."""
-    PARTS.append(dict(id=pid, w=w, h=h, px=px, py=py, body=body, tint=tint, group=group, note=note))
+def part(pid, w, h, px, py, body, tint=False, group="", note="", wobble=2.4):
+    """Register a sprite. (px, py) = pivot inside the w×h canvas; body is drawn with the pivot at (0, 0).
+    wobble = hand-drawn jitter in px (0 = exact geometry). Same noise field for every layer of a canvas, so layers
+    that must line up (eyes in a face) stay aligned."""
+    PARTS.append(dict(id=pid, w=w, h=h, px=px, py=py, body=body, tint=tint, group=group, note=note, wobble=wobble))
 
 
 def svg_doc(p, scale=1.0):
     W, H = p["w"], p["h"]
+    body = p["body"]
+    defs = ""
+    if p.get("wobble"):
+        x0, y0 = -p["px"], -p["py"]
+        defs = (f'<defs><filter id="wob" filterUnits="userSpaceOnUse" x="{x0}" y="{y0}" width="{W}" height="{H}">'
+                f'<feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="11" result="n"/>'
+                f'<feDisplacementMap in="SourceGraphic" in2="n" scale="{p["wobble"]}" xChannelSelector="R" yChannelSelector="G"/>'
+                f'</filter></defs>')
+        body = f'<g filter="url(#wob)">{body}</g>'
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W*scale:.0f}" height="{H*scale:.0f}" '
-            f'viewBox="{-p["px"]} {-p["py"]} {W} {H}">\n{p["body"]}\n</svg>\n')
+            f'viewBox="{-p["px"]} {-p["py"]} {W} {H}">\n{defs}{body}\n</svg>\n')
 
 
 def stroke(c=LINE, w=SW):
@@ -202,25 +213,6 @@ def eyes_set(prefix, eye_fn, brows_fn, extra_lash=True):
         head_part(f"{prefix}_brows_{k}", B[k])
 
 
-# ---------------------------------------------------------------- hero eyes (졸라맨 DNA: simple dots)
-def hero_eye_open(x, y, s=1.0, look=0.0):
-    ix = x + look * 5
-    return (f'<ellipse cx="{ix}" cy="{y}" rx="{8*s}" ry="{11*s}" fill="{EYE}"/>'
-            f'<circle cx="{ix-2.5}" cy="{y-4*s}" r="{2.8*s}" fill="{WHITE}"/>')
-
-
-def hero_brows(kind="soft"):
-    if kind == "angry":
-        d = "M -52,-22 L -26,-12"
-    elif kind == "sad":
-        d = "M -52,-12 L -26,-22"
-    elif kind == "up":
-        d = "M -52,-28 L -26,-28"
-    else:
-        d = "M -52,-20 L -26,-20"
-    return both(d, "none", stroke(LINE, 7))
-
-
 # ---------------------------------------------------------------- mouths (shared)
 def mouths(prefix, lip=None):
     ink = lip or LINE
@@ -248,6 +240,9 @@ def blush_part(pid):
             s += path(f"M {x+k-3},{43} L {x+k+3},{33}", "none", stroke("#F2707E", 2.6))
     head_part(pid, s)
 
+
+# Hair is tinted at runtime: color ids used by her_gen.json → multiply color (white art × color = color).
+HAIR_COLORS = {"black": "#2A2220", "dark_brown": "#4E3226", "ash_brown": "#7D6D63", "milk_brown": "#B98B66"}
 
 # ================================================================ HER HAIR (tintable: white/grey + dark line)
 HAIR = "#FFFFFF"
@@ -448,206 +443,272 @@ def acc_hairpin():
             f'<circle cx="80" cy="-70" r="7" fill="#FFE07A" {stroke(LINE, 3.5)}/>')
 
 
-# ================================================================ HERO HAIR + BACKWARDS CAP
-def hero_hair(style):
-    """Hero hair (tintable). Drawn under the cap; the fringe and sides show below it."""
-    if style == "perm":
-        bumps = ""
-        pts = [(-118, 6), (-124, -40), (-108, -86), (-70, -118), (-24, -132), (24, -132), (70, -118), (108, -86), (124, -40), (118, 6)]
-        d = f"M {pts[0][0]},{pts[0][1]}"
-        for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
-            mx, my = (xa + xb) / 2, (ya + yb) / 2
-            nx, ny = mx * 0.16, my * 0.16   # push the midpoint outward → bumps
-            d += f" Q {mx+nx:.0f},{my+ny:.0f} {xb},{yb}"
-        d += " C 100,-30 70,-44 50,-40 Q 40,-20 24,-34 Q 10,-18 -6,-34 Q -22,-18 -36,-34 Q -52,-20 -60,-40 C -80,-44 -104,-30 -118,6 Z"
-        bumps += path(d, HAIR, hst())
-        for (x, y) in [(-60, -80), (-10, -96), (40, -84), (80, -60), (-84, -40)]:
-            bumps += path(f"M {x-10},{y} q 10,-12 20,0", "none", stroke(HAIR_STR, 3))
-        return bumps
-    if style == "disaster":
-        d = "M -112,10 L -136,-20 L -114,-40 L -146,-74 L -104,-84 L -118,-128 L -70,-112 L -54,-156 L -20,-120 L 4,-164 L 26,-122 L 64,-150 L 70,-108 L 116,-118 L 104,-80 L 142,-60 L 112,-36 L 132,-4 L 108,6 C 96,-26 70,-40 44,-34 L 30,-12 L 14,-34 L -6,-8 L -20,-36 L -40,-14 L -50,-40 C -80,-44 -100,-20 -112,10 Z"
-        return path(d, HAIR, hst())
-    base = "M -114,8 C -124,-80 -70,-132 0,-132 C 70,-132 124,-80 114,8 C 108,-20 96,-36 84,-42 "
-    if style == "dandy":   # side-swept fringe covering the brows
-        d = base + "C 66,-30 40,-22 10,-16 C -20,-12 -50,-20 -70,-30 C -88,-36 -104,-20 -114,8 Z"
-        s2 = path(d, HAIR, hst())
-        s2 += path("M -70,-96 C -30,-70 20,-50 60,-40", "none", stroke(HAIR_STR, 3.2))
-        s2 += path("M -30,-118 C 10,-90 50,-72 90,-60", "none", stroke(HAIR_STR, 3.2))
-        return s2
-    if style == "twoblock":  # volume on top, buzzed sides (lighter)
-        sides = both("M -112,8 C -118,-24 -114,-48 -104,-64 L -86,-56 C -92,-34 -94,-10 -96,14 Z", "#DCD7D4", hst(4))
-        d = ("M -108,-50 C -116,-104 -64,-140 0,-140 C 64,-140 116,-104 108,-50 C 100,-40 84,-34 70,-38 "
-             "Q 58,-22 46,-34 Q 30,-18 18,-32 Q 2,-16 -10,-32 Q -26,-18 -38,-34 Q -54,-22 -64,-38 C -82,-34 -100,-40 -108,-50 Z")
-        return sides + path(d, HAIR, hst()) + path("M -40,-120 C -20,-100 10,-90 40,-84", "none", stroke(HAIR_STR, 3.2))
-    # basic: short, a few pointed tufts on the forehead
-    d = base + "L 64,-26 L 50,-40 L 34,-20 L 22,-40 L 4,-18 L -10,-40 L -28,-22 L -40,-42 L -60,-28 C -84,-40 -104,-22 -114,8 Z"
-    return path(d, HAIR, hst())
-
-
+# ================================================================ HERO (졸라맨: pen line, white round head, red snapback)
+# Head canvas, head radius 100 px (the game scales it to Rig.HeadRadius). Black pen + one accent (red cap).
+HERO_HAIR = "#2A2321"
+HERO_SHAVE = "#B3ACA8"
 CAP = "#E5483B"
-CAP_SH = "#C53A30"
+CAP_SH = "#B93429"
+
+
+def hero_head():
+    """White round head; the outline is thicker at the bottom (a pen pressing down), not a perfect ring."""
+    return (f'<circle cx="0" cy="0" r="101" fill="{LINE}"/>'
+            f'<circle cx="0.6" cy="-2.6" r="95" fill="#FFFFFF"/>')
+
+
+def hero_eyes():
+    E, B = {}, {}
+    dot = lambda x, y=6, rx=7.5, ry=10.5: f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="{LINE}"/>'
+    E["dot"] = dot(-34) + dot(34)
+    E["away"] = dot(-42) + dot(26)
+    E["happy"] = both("M -46,12 Q -34,-6 -22,12", "none", stroke(LINE, 6.5))
+    E["closed"] = both("M -46,4 Q -34,16 -22,4", "none", stroke(LINE, 6.5))
+    E["half"] = (dot(-34, 10, 7.5, 6) + dot(34, 10, 7.5, 6)) + both("M -46,4 L -22,4", "none", stroke(LINE, 6))
+    E["angry"] = dot(-34, 8) + dot(34, 8)
+    E["sad"] = dot(-34, 8) + dot(34, 8) + both("M -40,26 Q -34,30 -28,26", "none", stroke("#7EC8F2", 3.5))
+    E["wide"] = "".join(f'<circle cx="{x}" cy="4" r="14" fill="#FFFFFF" {stroke(LINE, 4.5)}/><circle cx="{x}" cy="5" r="4" fill="{LINE}"/>' for x in (-34, 34))
+    E["dizzy"] = "".join(path(f"M {x},6 m -2,0 a 2,2 0 1,1 4,0 a 5,5 0 1,1 -10,0 a 8,8 0 1,1 16,0 a 11,11 0 1,1 -22,0", "none", stroke(LINE, 3.8)) for x in (-34, 34))
+    E["love"] = "".join(path(f"M {x},20 C {x-20},6 {x-12},-10 {x},0 C {x+12},-10 {x+20},6 {x},20 Z", CAP, stroke(LINE, 3.5)) for x in (-34, 34))
+    B["angry"] = both("M -50,-18 L -22,-6", "none", stroke(LINE, 7))
+    B["sad"] = both("M -48,-8 L -22,-18", "none", stroke(LINE, 7))
+    B["wide"] = both("M -48,-24 Q -36,-30 -22,-24", "none", stroke(LINE, 6))
+    B["half"] = both("M -48,-10 L -22,-12", "none", stroke(LINE, 6))
+    for k, v in E.items():
+        head_part(f"hero_eyes_{k}", v)
+        head_part(f"hero_brows_{k}", B.get(k, ""))
+
+
+def hero_mouths():
+    M = {}
+    M["smile"] = path("M -12,44 Q 0,54 12,44", "none", stroke(LINE, 5.5))
+    M["bigsmile"] = (path("M -18,40 Q 0,43 18,40 Q 16,64 0,64 Q -16,64 -18,40 Z", LINE, stroke(LINE, 4))
+                     + path("M -8,58 Q 0,52 8,58 Q 5,62 0,62 Q -5,62 -8,58 Z", CAP, 'stroke="none"'))
+    M["flat"] = path("M -10,48 L 10,48", "none", stroke(LINE, 5.5))
+    M["frown"] = path("M -12,54 Q 0,44 12,54", "none", stroke(LINE, 5.5))
+    M["o"] = f'<ellipse cx="0" cy="50" rx="7" ry="9" fill="{LINE}"/>'
+    M["wavy"] = path("M -16,50 Q -10,44 -5,50 Q 0,56 5,50 Q 10,44 16,50", "none", stroke(LINE, 4.5))
+    M["grit"] = (f'<rect x="-15" y="41" width="30" height="16" rx="5" fill="#FFFFFF" {stroke(LINE, 4.5)}/>'
+                 + path("M -13,49 L 13,49 M -5,42 L -5,56 M 5,42 L 5,56", "none", stroke(LINE, 2.6)))
+    M["pout"] = path("M -6,44 Q 4,47 -2,50 Q 5,53 -6,56", "none", stroke(LINE, 4.5))
+    for k, v in M.items():
+        head_part(f"hero_mouth_{k}", v)
+    s = ""
+    for x in (-58, 58):
+        for k in (-8, 0, 8):
+            s += path(f"M {x+k-4},{36} L {x+k+4},{24}", "none", stroke(CAP, 3.2))
+    head_part("hero_blush", s)
+
+
+def hero_hair(style):
+    """Hair is read OUTSIDE the cap (art guide): each style has its own silhouette at the temples, on the forehead
+    and through the snapback hole. Full tops are drawn too, for the moments the cap is off."""
+    ink = stroke(LINE, 5)
+    top = "M -102,-20 C -110,-96 -60,-134 0,-134 C 60,-134 110,-96 102,-20 Z"
+    if style == "dandy":
+        # neat sides hugging the head + one heavy fringe down to the brows
+        s = path(top, HERO_HAIR, ink)
+        s += both("M -104,-44 C -116,-10 -114,24 -106,44 C -100,52 -92,50 -90,42 C -94,20 -94,-10 -90,-44 Z", HERO_HAIR, ink)
+        s += path("M -88,-46 C -60,-62 50,-66 92,-44 C 88,-26 74,-16 56,-18 C 34,-20 12,-14 -10,-14 "
+                  "C -36,-14 -64,-22 -88,-30 Z", HERO_HAIR, ink)
+        s += path("M -60,-40 C -30,-30 10,-26 50,-28", "none", stroke("#5B514D", 2.6))
+        return s
+    if style == "twoblock":
+        # shaved sides (grey, stubble) under a heavy top; short fringe through the strap
+        s = both("M -104,-40 C -110,-10 -106,14 -98,26 L -90,22 C -94,4 -94,-18 -90,-42 Z", HERO_SHAVE, stroke(LINE, 4))
+        for y in (-24, -10, 4, 16):
+            s += both(f"M -100,{y} l 3,1", "none", stroke("#8B837F", 2.4))
+        s += path("M -96,-38 C -104,-100 -58,-140 0,-140 C 58,-140 104,-100 96,-38 C 70,-46 40,-50 0,-50 C -40,-50 -70,-46 -96,-38 Z", HERO_HAIR, ink)
+        s += path("M -26,-56 L -18,-30 L -6,-48 L 4,-28 L 14,-48 L 26,-34 L 30,-56 Z", HERO_HAIR, ink)
+        return s
+    if style == "perm":
+        # 가르마펌: volume bursting out of the snapback hole + wavy parted fringe + curls at the temples
+        s = path(top, HERO_HAIR, ink)
+        s += path("M -24,-60 C -40,-90 -30,-126 0,-128 C 34,-130 48,-104 36,-84 C 30,-74 18,-72 12,-80 "
+                  "C 22,-88 20,-104 6,-106 C -10,-106 -16,-88 -6,-74 C 0,-64 -10,-56 -24,-60 Z", HERO_HAIR, ink)
+        s += path("M -10,-52 C 10,-60 50,-58 82,-40 C 96,-30 98,-12 86,-4 C 82,-18 70,-26 54,-24 "
+                  "C 40,-22 30,-30 22,-36 C 10,-44 0,-44 -10,-40 Z", HERO_HAIR, ink)
+        for (x, y, r) in ((-108, -30, 17), (-110, -2, 16), (-100, 22, 13), (108, -30, 17), (110, -2, 16), (100, 22, 13)):
+            s += f'<circle cx="{x}" cy="{y}" r="{r}" fill="{HERO_HAIR}" {ink}/>'
+            s += path(f"M {x-6},{y-2} q 6,-7 12,0", "none", stroke("#5B514D", 2.4))
+        s += path("M 40,-40 C 52,-38 62,-32 66,-24", "none", stroke("#5B514D", 2.6))
+        return s
+    if style == "disaster":
+        # 망한 버섯머리: a wide flat bowl rim sticking out all around, blunt bangs straight across
+        s = path(top, HERO_HAIR, ink)
+        s += path("M -128,-6 C -134,-40 -118,-62 -96,-66 L 96,-66 C 118,-62 134,-40 128,-6 "
+                  "C 120,-2 108,-2 100,-6 L 100,-10 L -100,-10 L -100,-6 C -108,-2 -120,-2 -128,-6 Z", HERO_HAIR, ink)
+        s += path("M -92,-12 L 92,-12", "none", stroke("#5B514D", 2.6))
+        return s
+    # basic (덥수룩): messy tufts poking out at the temples + a few strands on the forehead
+    s = path(top, HERO_HAIR, ink)
+    s += both("M -100,-44 L -128,-40 L -108,-26 L -132,-14 L -104,-6 L -116,8 L -96,6 Z", HERO_HAIR, ink)
+    s += path("M -40,-58 L -34,-30 L -20,-52 L -10,-26 L 2,-52 L 14,-30 L 22,-54 L 36,-34 L 40,-58 Z", HERO_HAIR, ink)
+    return s
 
 
 def cap_front():
-    """Backwards snapback, seen from the front: the strap opening sits on the forehead."""
-    dome = "M -118,-36 C -124,-104 -70,-142 0,-142 C 70,-142 124,-104 118,-36 C 80,-52 40,-60 0,-60 C -40,-60 -80,-52 -118,-36 Z"
-    s = path(dome, CAP, stroke())
-    # panel seams + shading on one side
-    s += path("M 118,-36 C 124,-104 70,-142 0,-142 C 50,-120 84,-90 92,-46 Z", CAP_SH, 'stroke="none" opacity="0.6"')
-    s += path("M 0,-142 C -40,-120 -60,-90 -64,-54", "none", stroke(CAP_SH, 4))
-    s += path("M 0,-142 C 40,-120 60,-90 64,-54", "none", stroke(CAP_SH, 4))
-    # snapback opening (arch) with hair showing, and the strap across it
-    s += path("M -26,-60 C -26,-82 -14,-92 0,-92 C 14,-92 26,-82 26,-60 Z", "#2B2522", stroke(LINE, 5))
-    s += f'<rect x="-34" y="-66" width="68" height="12" rx="5" fill="#3A3A44" {stroke(LINE, 4)}/>'
-    for x in (-18, -4, 10):
-        s += f'<circle cx="{x}" cy="-60" r="2.6" fill="#B9BCC8"/>'
+    """Backwards snapback seen from the front: red dome, the strap opening (a real hole: hair shows through) on the
+    forehead, seams, top button."""
+    dome = ("M -108,-34 C -114,-100 -64,-142 0,-142 C 64,-142 114,-100 108,-34 C 74,-48 36,-56 0,-56 "
+            "C -36,-56 -74,-48 -108,-34 Z")
+    hole = "M -24,-56 C -24,-80 -12,-90 0,-90 C 12,-90 24,-80 24,-56 Z"
+    s = f'<path d="{dome} {hole}" fill="{CAP}" fill-rule="evenodd" {stroke(LINE, 7)}/>'
+    s += path("M 108,-34 C 114,-100 64,-142 0,-142 C 50,-120 84,-90 90,-46 Z", CAP_SH, 'stroke="none" opacity="0.55"')
+    s += path("M 0,-142 C -36,-120 -56,-90 -60,-52", "none", stroke(CAP_SH, 3.5))
+    s += path("M 0,-142 C 36,-120 56,-90 60,-52", "none", stroke(CAP_SH, 3.5))
+    s += f'<rect x="-34" y="-66" width="68" height="12" rx="4" fill="#33333B" {stroke(LINE, 3.5)}/>'
+    for x in (-18, -5, 8):
+        s += f'<circle cx="{x}" cy="-60" r="2.4" fill="#C9CBD3"/>'
     s += f'<circle cx="0" cy="-142" r="8" fill="{CAP}" {stroke(LINE, 4.5)}/>'
-    s += path(dome, "none", stroke())
     return s
 
 
 def cap_brim():
-    """The brim points backward: drawn behind the head, sticking out on the side away from the partner."""
-    d = "M -70,-116 C -110,-130 -160,-128 -184,-112 C -176,-96 -150,-90 -120,-92 C -100,-94 -84,-98 -72,-100 Z"
-    return path(d, CAP_SH, stroke()) + path("M -170,-108 C -150,-102 -120,-102 -96,-106", "none", stroke("#A83228", 3.5))
+    """The bill sits at the cap's bottom rim at the back of the head, so behind a front-facing head it pokes out on
+    the side away from the partner at rim height, pointing back and a little down. Thick at the root, rounded tip,
+    with its darker underside: a bill, not a ribbon."""
+    top = "M -84,-74 C -112,-84 -146,-82 -168,-70 C -178,-64 -176,-52 -164,-50 C -140,-52 -110,-56 -86,-52 Z"
+    under = "M -164,-50 C -140,-52 -110,-56 -86,-52 L -86,-42 C -112,-44 -140,-40 -160,-40 C -170,-41 -172,-46 -164,-50 Z"
+    return path(under, "#8E261E", stroke(LINE, 5)) + path(top, CAP_SH, stroke(LINE, 6.5))
 
 
-# ================================================================ BODY (torso sprites; limbs are drawn by code)
-# Torso canvas: pivot at the hip joint (0,0); neck joint at (0,-108) = 0.36u; shoulders ≈ (±36,-93).
-TW, TH, TPX, TPY = 260, 320, 130, 200
+# ================================================================ HER BUST (card standing, visual-novel style)
+# Same pivot as the head canvas (head center), so head layers and the bust line up without offsets.
+# Adult proportions: shoulders ≈ 2.3 face widths, long neck, sloped shoulders, waist, arms apart from the torso
+# (background shows between arm and waist). The card frame crops the bust around y ≈ +420.
+BUW, BUH, BUPX, BUPY = 900, 860, 450, 240
 
 
-def torso_part(pid, body, note=""):
-    part(pid, TW, TH, TPX, TPY, body, group="torso", note=note)
+def bust_part(pid, body, tint=False):
+    part(pid, BUW, BUH, BUPX, BUPY, body, tint=tint, group="bust")
 
 
-def neck_part():
-    return path("M -17,-140 L -16,-96 C -8,-90 8,-90 16,-96 L 17,-140 Z", SKIN, stroke())
-
-
-def rib(y, x0, x1, color):
-    s = ""
-    n = int((x1 - x0) / 7)
-    for i in range(1, n):
-        x = x0 + i * (x1 - x0) / n
-        s += path(f"M {x:.1f},{y} L {x:.1f},{y+9}", "none", stroke(color, 2))
+def bust_neck():
+    s = path("M -22,58 C -22,90 -26,118 -30,140 L 30,140 C 26,118 22,90 22,58 Z", SKIN, stroke(LINE, 5))
+    s += path("M -22,70 Q 0,96 22,70 L 22,88 Q 0,110 -22,88 Z", SKIN_SH, 'stroke="none"')
     return s
 
 
-def tshirt_body(col, shade, hem=8, width=50):
-    w = width
-    d = (f"M -38,-104 C -50,-100 -{w},-86 -{w},-62 L -{w+3},{hem} C -24,{hem+8} 24,{hem+8} {w+3},{hem} "
-         f"L {w},-62 C {w},-86 50,-100 38,-104 C 20,-110 -20,-110 -38,-104 Z")
-    s = path(d, col, stroke())
-    s += path(f"M {w-12},-60 L {w-4},{hem-4} C 30,{hem+2} 40,{hem+2} {w+1},{hem}", shade, 'stroke="none" opacity="0.55"')
+TORSO_R = "C 70,142 140,150 178,176 C 196,190 198,214 192,236 C 176,300 160,380 150,440 C 152,500 160,560 168,640"
+
+
+def torso_path():
+    """Collar line to the shoulders, down the sides to the waist and hips (mirrored)."""
+    right = "M 0,138 C 20,138 40,138 " + TORSO_R.split("C", 1)[1].strip() if False else None
+    return ("M -30,132 C -60,146 -110,164 -152,186 C -172,198 -180,220 -176,244 C -164,300 -150,380 -140,440 "
+            "C -142,500 -150,560 -158,640 L 158,640 C 150,560 142,500 140,440 C 150,380 164,300 176,244 "
+            "C 180,220 172,198 152,186 C 110,164 60,146 30,132 Z")
+
+
+def arm_path(side, crossed=False):
+    """Hanging arm from the shoulder; crossed = upper arm only (ends at the elbow, forearm drawn by the overlay)."""
+    sx = side
+    if crossed:
+        return (f"M {sx*146},184 C {sx*178},190 {sx*196},218 {sx*198},256 C {sx*200},300 {sx*198},350 {sx*192},398 "
+                f"C {sx*184},424 {sx*152},428 {sx*146},402 C {sx*146},350 {sx*150},300 {sx*156},252 Z")
+    return (f"M {sx*146},184 C {sx*178},190 {sx*196},218 {sx*198},256 C {sx*202},330 {sx*202},400 {sx*196},460 "
+            f"C {sx*192},520 {sx*190},580 {sx*188},640 L {sx*152},640 C {sx*154},580 {sx*156},520 {sx*158},460 "
+            f"C {sx*154},400 {sx*152},330 {sx*156},252 Z")
+
+
+def forearms_crossed(fill, sh):
+    """Two forearms crossing under the chest, elbows at the sides, hands tucked at the opposite upper arm."""
+    back = (f'<path d="M 176,380 C 110,366 0,356 -130,340 C -156,336 -166,368 -142,374 C 0,392 110,408 176,424 Z" '
+            f'fill="{fill}" {stroke()}/>')
+    front = (f'<path d="M -176,392 C -110,380 0,378 130,358 C 156,352 168,384 144,392 C 0,418 -110,430 -176,436 Z" '
+             f'fill="{fill}" {stroke()}/>')
+    fold = path("M -140,420 C -40,410 60,396 124,382", "none", stroke(sh, 3.5))
+    hands = (f'<path d="M 130,358 C 150,344 180,348 182,368 C 183,384 162,390 146,390 Z" fill="{SKIN}" {stroke(LINE, 5)}/>'
+             f'<path d="M -130,340 C -152,330 -180,336 -180,354 C -180,368 -162,374 -144,372 Z" fill="{SKIN}" {stroke(LINE, 5)}/>')
+    return back + front + fold + hands
+
+
+def bust_body(col, sh, line_in, crossed=False, sleeve=None, skin_arms=False):
+    """Torso + both arms in one outfit color (sleeves), shading on the far side, inner lines thin."""
+    s = bust_neck()
+    s += path(torso_path(), col, stroke())
+    s += path("M 150,440 C 152,500 160,560 168,640 L 120,640 C 118,560 118,500 124,440 C 130,360 150,280 170,220 "
+              "C 190,236 176,300 150,440 Z", sh, 'stroke="none" opacity="0.45"')
+    arm_col = SKIN if skin_arms else (sleeve or col)
+    for side in (-1, 1):
+        s += path(arm_path(side, crossed), arm_col, stroke())
+    if not crossed:
+        s += both("M -172,470 C -172,520 -170,580 -168,640", "none", stroke(line_in, 3.5))
+    else:
+        s += forearms_crossed(arm_col, SKIN_SH if skin_arms else sh)
     return s
 
 
-def outfit_hero_hoodie():
-    col, sh, dk = "#AEB6C4", "#8F98A8", "#7A8394"
-    s = path("M -40,-108 C -46,-126 46,-126 40,-108 C 30,-96 -30,-96 -40,-108 Z", sh, stroke())   # hood behind neck
-    s += tshirt_body(col, sh, hem=10, width=52)
-    s += path("M -30,-104 C -20,-92 20,-92 30,-104", "none", stroke(dk, 4))
-    for x in (-10, 10):   # drawstrings
-        s += path(f"M {x},-98 L {x*1.1:.0f},-70", "none", stroke("#FFFFFF", 4))
-        s += f'<rect x="{x*1.1-3:.0f}" y="-72" width="6" height="9" rx="2" fill="#5D6575"/>'
-    s += path("M -30,-34 L 30,-34 L 38,-4 L -38,-4 Z", sh, stroke(dk, 4))   # kangaroo pocket
-    s += f'<rect x="-53" y="2" width="106" height="13" rx="5" fill="{sh}" {stroke()}/>' + rib(4, -50, 50, dk)
+def bust_casual(crossed=False):
+    col, sh, dk = "#C8B8F2", "#A996DE", "#8A76C6"
+    s = bust_body(col, sh, dk, crossed)
+    s += path("M -42,136 C -26,160 26,160 42,136", "none", stroke(dk, 5))
+    s += path("M -36,142 C -22,164 22,164 36,142", "none", stroke(dk, 2.6))
+    if not crossed:
+        s += path("M 0,330 C -26,306 -22,276 0,292 C 22,276 26,306 0,330 Z", "#FF7C9C", stroke(LINE, 4))
+    else:
+        s += path("M 0,320 C -22,300 -18,274 0,288 C 18,274 22,300 0,320 Z", "#FF7C9C", stroke(LINE, 4))
+    s += both("M -150,200 C -160,222 -164,244 -164,262", "none", stroke(dk, 3))
     return s
 
 
-def outfit_casual():
-    col, sh = "#C8B8F2", "#A996DE"
-    s = tshirt_body(col, sh, hem=6, width=48)
-    s += path("M -26,-104 C -16,-94 16,-94 26,-104", "none", stroke("#9883D2", 4))
-    # small heart print
-    s += path("M 0,-46 C -14,-56 -12,-72 0,-64 C 12,-72 14,-56 0,-46 Z", "#FF7C9C", stroke(LINE, 3.5))
-    s += f'<rect x="-50" y="0" width="100" height="13" rx="5" fill="{sh}" {stroke()}/>' + rib(2, -48, 48, "#8A76C6")
-    # jeans waist peeking under the hem
-    s += path("M -44,13 L -46,30 L 46,30 L 44,13 Z", "#8DB0D6", stroke())
-    return s
-
-
-def outfit_feminine():
+def bust_feminine(crossed=False):
     col, sh = "#F8B9CB", "#EE97B0"
-    skirt = "M -40,-30 C -60,10 -78,50 -86,84 C -40,96 40,96 86,84 C 78,50 60,10 40,-30 Z"
-    s = path(skirt, col, stroke())
-    s += path("M 40,-30 C 60,10 78,50 86,84 C 70,88 60,90 50,90 C 52,50 44,10 30,-28 Z", sh, 'stroke="none" opacity="0.6"')
-    for x in (-40, 0, 40):   # pleats
-        s += path(f"M {x*0.4:.0f},-20 L {x:.0f},86", "none", stroke(sh, 3))
-    bod = "M -36,-104 C -46,-100 -46,-84 -44,-64 C -42,-48 -40,-36 -40,-28 L 40,-28 C 40,-36 42,-48 44,-64 C 46,-84 46,-100 36,-104 C 18,-110 -18,-110 -36,-104 Z"
-    s += path(bod, col, stroke())
-    # round white collar
-    s += path("M -30,-104 C -34,-88 -16,-82 0,-94 C 16,-82 34,-88 30,-104 C 14,-98 -14,-98 -30,-104 Z", "#FFFFFF", stroke(LINE, 4.5))
-    s += f'<rect x="-42" y="-36" width="84" height="10" rx="4" fill="{sh}" {stroke(LINE, 4.5)}/>'
-    for y in (-76, -60):
-        s += f'<circle cx="0" cy="{y}" r="3.2" fill="#FFFFFF" {stroke(LINE, 2.5)}/>'
-    # tiny floral dots on the skirt
-    for (x, y) in [(-50, 40), (-20, 60), (14, 30), (44, 58), (-30, 8), (30, 4), (0, 74)]:
-        s += f'<circle cx="{x}" cy="{y}" r="3.5" fill="#FFFFFF" opacity="0.85"/>'
+    s = bust_body(col, sh, sh, crossed, skin_arms=True)
+    for side in (-1, 1):            # puff sleeves over the shoulders
+        x = side * 168
+        s += f'<ellipse cx="{x}" cy="222" rx="40" ry="36" fill="{col}" {stroke()}/>'
+        s += path(f"M {x-30},236 Q {x},250 {x+30},236", "none", stroke(sh, 3.5))
+    s += path("M -42,134 C -50,166 -20,178 0,154 C 20,178 50,166 42,134 C 20,144 -20,144 -42,134 Z", "#FFFFFF", stroke(LINE, 5))
+    for y in (214, 262, 310):
+        s += f'<circle cx="0" cy="{y}" r="5" fill="#FFFFFF" {stroke(LINE, 3)}/>'
+    if not crossed:
+        s += path("M -150,436 C -60,452 60,452 150,436 L 152,462 C 60,476 -60,476 -152,462 Z", "#FFFFFF", stroke(LINE, 4.5))
     return s
 
 
-def outfit_street():
+def bust_street(crossed=False):
     col, sh, dk = "#4C4D5C", "#3C3D4A", "#2E2F3A"
-    s = path("M -42,-108 C -50,-130 50,-130 42,-108 C 30,-94 -30,-94 -42,-108 Z", sh, stroke())
-    d = ("M -40,-104 C -56,-100 -58,-84 -58,-60 L -60,22 C -28,30 28,30 60,22 L 58,-60 C 58,-84 56,-100 40,-104 "
-         "C 20,-110 -20,-110 -40,-104 Z")
-    s += path(d, col, stroke())
-    s += path("M -30,-104 C -20,-92 20,-92 30,-104", "none", stroke(dk, 4))
-    for x in (-10, 10):
-        s += path(f"M {x},-98 L {x*1.1:.0f},-66", "none", stroke("#E8E8EE", 4))
-    # chest logo badge
-    s += f'<rect x="-24" y="-62" width="48" height="16" rx="4" fill="#F5C34B" {stroke(LINE, 3.5)}/>'
-    s += path("M -16,-54 L 16,-54", "none", stroke(LINE, 3))
-    s += f'<rect x="-61" y="16" width="122" height="13" rx="5" fill="{sh}" {stroke()}/>' + rib(18, -58, 58, dk)
+    s = path("M -92,104 C -108,150 -64,186 0,186 C 64,186 108,150 92,104 C 64,124 -64,124 -92,104 Z", sh, stroke())
+    s += bust_body(col, sh, "#6A6B7A", crossed)
+    s += path("M -92,104 C -108,150 -64,186 0,186 C 64,186 108,150 92,104 C 74,140 42,160 0,160 C -42,160 -74,140 -92,104 Z", sh, stroke(LINE, 5))
+    for x in (-18, 18):
+        s += path(f"M {x},164 L {x*1.12:.0f},254", "none", stroke("#ECECF2", 5))
+        s += f'<rect x="{x*1.12-4:.0f}" y="250" width="8" height="14" rx="3" fill="#9EA0AE"/>'
+    if not crossed:
+        s += f'<rect x="-40" y="300" width="80" height="26" rx="6" fill="#F5C34B" {stroke(LINE, 4)}/>'
+        s += path("M -26,313 L 26,313", "none", stroke(LINE, 3))
     return s
 
 
-def outfit_minimal():
+def bust_minimal(crossed=False):
     col, sh, dk = "#DCC6A2", "#C6AC84", "#9E8360"
-    coat = ("M -38,-106 C -52,-100 -52,-84 -52,-62 L -62,84 C -30,92 30,92 62,84 L 52,-62 C 52,-84 52,-100 38,-106 "
-            "C 20,-112 -20,-112 -38,-106 Z")
-    s = path(coat, col, stroke())
-    # inner knit (V) + lapels
-    s += path("M -16,-106 L 0,-64 L 16,-106 Z", "#F6EFE4", stroke(LINE, 4))
-    s += both("M -38,-106 C -30,-90 -22,-76 -10,-60 L -26,-56 L -34,-80 Z", sh, stroke(LINE, 4))
-    s += path("M 0,-60 L 4,84", "none", stroke(dk, 3.5))
-    for y in (-40, -10, 20):
-        s += f'<circle cx="-10" cy="{y}" r="3.6" fill="{dk}"/><circle cx="14" cy="{y}" r="3.6" fill="{dk}"/>'
-    # belt
-    s += f'<rect x="-54" y="-30" width="108" height="11" rx="4" fill="{sh}" {stroke(LINE, 4.5)}/>'
-    s += f'<rect x="18" y="-32" width="14" height="15" rx="2" fill="none" {stroke(dk, 3)}/>'
-    s += path("M 26,-20 C 30,-4 24,10 30,22", "none", stroke(LINE, 4))
+    s = bust_body(col, sh, dk, crossed)
+    s += path("M -32,134 L 0,262 L 32,134 C 14,128 -14,128 -32,134 Z", "#F7F1E6", stroke(LINE, 4.5))
+    s += path("M -24,140 L 0,236 L 24,140", "none", stroke("#E3D8C6", 2.6))
+    s += both("M -32,134 C -48,170 -66,210 -78,250 L -44,268 L -2,266 C -10,214 -20,170 -32,134 Z", sh, stroke(LINE, 4.5))
+    for y in (300, 356):
+        s += f'<circle cx="-40" cy="{y}" r="6" fill="{dk}"/><circle cx="40" cy="{y}" r="6" fill="{dk}"/>'
+    s += both("M -150,188 L -104,170 L -98,186 L -144,206 Z", sh, stroke(LINE, 4))
+    if not crossed:
+        s += path("M -152,440 L 152,440 L 152,464 L -152,464 Z", sh, stroke(LINE, 4.5))
+        s += f'<rect x="44" y="436" width="26" height="32" rx="3" fill="none" {stroke(dk, 3.5)}/>'
     return s
 
 
-# Hair is tinted at runtime: color ids used by her_gen.json → multiply color (white art × color = color).
-HAIR_COLORS = {"black": "#2A2220", "dark_brown": "#4E3226", "ash_brown": "#7D6D63", "milk_brown": "#B98B66",
-               "hero": "#2A2220"}
-
-# limb colors per outfit, used by code (SpriteFigure) — exported in the manifest
-OUTFITS = {
-    "hero_hoodie": dict(sleeve="#AEB6C4", sleeveTo=1.82, cuff="#8F98A8", legs="#3E4250", shoe="#FFFFFF", sole="#D6D2CC"),
-    "casual": dict(sleeve="#C8B8F2", sleeveTo=1.82, cuff="#A996DE", legs="#8DB0D6", shoe="#FFFFFF", sole="#D6D2CC"),
-    "feminine": dict(sleeve="#F8B9CB", sleeveTo=0.55, cuff="#FFFFFF", legs=SKIN, shoe="#B4434F", sole="#8A2F39", sock="#FFFFFF"),
-    "street": dict(sleeve="#4C4D5C", sleeveTo=1.9, cuff="#3C3D4A", legs="#2F3039", shoe="#F2F0EC", sole="#C9C4BC"),
-    "minimal": dict(sleeve="#DCC6A2", sleeveTo=1.86, cuff="#C6AC84", legs="#3B3B45", shoe="#3A2A26", sole="#241A18"),
-}
+BUST_SLEEVES = {"casual": "#C8B8F2", "feminine": None, "street": "#4C4D5C", "minimal": "#DCC6A2"}
 
 
-def build_bodies():
-    part("neck", TW, TH, TPX, TPY, neck_part(), group="torso")
-    torso_part("torso_hero_hoodie", outfit_hero_hoodie())
-    torso_part("torso_casual", outfit_casual())
-    torso_part("torso_feminine", outfit_feminine())
-    torso_part("torso_street", outfit_street())
-    torso_part("torso_minimal", outfit_minimal())
+def build_bust():
+    for name, fn in (("casual", bust_casual), ("feminine", bust_feminine), ("street", bust_street), ("minimal", bust_minimal)):
+        bust_part(f"bust_{name}", fn(False))
+        bust_part(f"bust_{name}_crossed", fn(True))
 
 
 # ================================================================ FX + PROPS
 def fx_part(pid, size, body):
-    part(pid, size, size, size / 2, size / 2, body, group="fx")
+    part(pid, size, size, size / 2, size / 2, body, group="fx", wobble=1.2)
 
 
 HEART = "M 0,26 C -30,4 -34,-20 -18,-28 C -8,-33 0,-26 0,-16 C 0,-26 8,-33 18,-28 C 34,-20 30,4 0,26 Z"
@@ -675,7 +736,7 @@ def build_fx():
 
 
 def prop_part(pid, w, h, px, py, body):
-    part(pid, w, h, px, py, body, group="prop")
+    part(pid, w, h, px, py, body, group="prop", wobble=1.6)
 
 
 def build_props():
@@ -756,7 +817,7 @@ def text(x, y, t, size, fill, font="Jua", anchor="middle", weight="400", extra="
 
 
 def bg_part(pid, body, ground=BG_GROUND):
-    part(pid, BW, BH, 0, 0, body, group="bg")
+    part(pid, BW, BH, 0, 0, body, group="bg", wobble=0)
     PARTS[-1]["ground"] = ground / BH
 
 
@@ -1006,11 +1067,11 @@ def build_her_head():
 
 
 def build_hero_head():
-    head_part("hero_face", face_base(neck=False))
-    eyes_set("hero", hero_eye_open, hero_brows, extra_lash=False)
-    mouths("hero")
+    head_part("hero_head", hero_head())
+    hero_eyes()
+    hero_mouths()
     for st in ("basic", "dandy", "twoblock", "perm", "disaster"):
-        head_part(f"hero_hair_{st}", hero_hair(st), tint=True)
+        head_part(f"hero_hair_{st}", hero_hair(st))
     head_part("hero_cap", cap_front())
     head_part("hero_cap_brim", cap_brim())
 
@@ -1044,7 +1105,7 @@ def main():
         }
         if "ground" in p:
             manifest["sprites"][p["id"]]["ground"] = round(p["ground"], 4)
-    manifest["outfits"] = OUTFITS
+    manifest["sleeves"] = dict(BUST_SLEEVES)  # None → null = bare arms
     manifest["hairColors"] = HAIR_COLORS
     manifest["palette"] = {"line": LINE, "skin": SKIN, "lineWidth": SW}
     if not only:
@@ -1053,7 +1114,7 @@ def main():
     print(f"{len(manifest['sprites'])} sprites -> {OUT_DIR}")
 
 
-BUILDERS = [build_her_head, build_hero_head, build_bodies, build_fx, build_props, build_backgrounds]
+BUILDERS = [build_her_head, build_hero_head, build_bust, build_fx, build_props, build_backgrounds]
 
 if __name__ == "__main__":
     main()

@@ -61,6 +61,34 @@ def her_head(hair="bob", color="dark_brown", eyes="dot", mouth="smile", blush=Tr
     return stack(layers)
 
 
+def her_bust(hair="long_straight", color="black", style="casual", eyes="dot", mouth="smile", blush=0.6, acc=None, crossed=False):
+    """Bust canvas is 760×820 with the head center at (380, 240); head layers are 400×520 centered at (200, 200)."""
+    c = HAIR_COLORS.get(color, color)
+    canvas = Image.new("RGBA", (900, 860), (0, 0, 0, 0))
+    def put(pid, tint_col=None, alpha=1.0, head=True):
+        im = load(pid)
+        if tint_col:
+            im = tint(im, tint_col)
+        if alpha < 1:
+            a = im.getchannel("A").point(lambda v: int(v * alpha))
+            im = im.copy(); im.putalpha(a)
+        canvas.alpha_composite(im, (450 - 200, 240 - 200) if head else (0, 0))
+    put(f"her_hair_{hair}_back", c)
+    put(f"bust_{style}{'_crossed' if crossed else ''}", head=False)
+    put("her_face"); put(f"her_eyes_{eyes}"); put(f"her_mouth_{mouth}")
+    if blush:
+        put("blush", alpha=blush)
+    if acc == "glasses":
+        put("acc_glasses")
+    put(f"her_hair_{hair}_front", c); put("her_hair_highlight", alpha=0.85)
+    if hair == "ponytail":
+        put("her_scrunchie")
+    if acc in ("earring", "hairpin"):
+        put(f"acc_{acc}")
+    put(f"her_brows_{eyes}")
+    return canvas.crop((150, 0, 750, 680))
+
+
 def sheet(images, labels, cols, out, bg=(255, 246, 240), cell_scale=0.5):
     w, h = images[0].size
     w2, h2 = int(w * cell_scale), int(h * cell_scale)
@@ -84,14 +112,21 @@ def hero_head(hair="basic", cap=True, eyes="dot", mouth="smile", blush=False):
     layers = []
     if cap:
         layers.append(("hero_cap_brim", None))
-    layers += [("hero_face", None), (f"hero_eyes_{eyes}", None), (f"hero_mouth_{mouth}", None)]
+    layers += [("hero_head", None), (f"hero_eyes_{eyes}", None), (f"hero_mouth_{mouth}", None)]
     if blush:
-        layers.append(("blush", None))
-    layers.append((f"hero_hair_{hair}", "#2A2220"))
+        layers.append(("hero_blush", None))
+    layers.append((f"hero_hair_{hair}", None))
     if cap:
         layers.append(("hero_cap", None))
     layers.append((f"hero_brows_{eyes}", None))
     return stack(layers)
+
+
+def silhouette(im, color=(30, 26, 25)):
+    a = im.getchannel("A")
+    out = Image.new("RGBA", im.size, color + (0,))
+    out.putalpha(a.point(lambda v: 255 if v > 40 else 0))
+    return out
 
 
 if __name__ == "__main__":
@@ -103,6 +138,26 @@ if __name__ == "__main__":
                           ("ponytail", "ash_brown"), ("short_cut", "black")]:
             ims.append(her_head(hair, col)); labs.append(hair)
         sheet(ims, labs, 5, out)
+    elif what == "bust":
+        ims, labs = [], []
+        for hair, col, st, e, m, acc, cr in [("long_straight", "black", "casual", "dot", "smile", None, False),
+                                            ("long_wave", "milk_brown", "feminine", "happy", "bigsmile", "earring", False),
+                                            ("bob", "dark_brown", "street", "angry", "frown", None, True),
+                                            ("ponytail", "ash_brown", "minimal", "love", "bigsmile", "hairpin", False),
+                                            ("short_cut", "black", "casual", "away", "pout", "glasses", True),
+                                            ("long_straight", "dark_brown", "feminine", "sad", "wavy", None, True)]:
+            ims.append(her_bust(hair, col, st, e, m, 0.7, acc, cr)); labs.append(f"{hair}·{st}·{e}")
+        sheet(ims, labs, 3, out, cell_scale=0.6)
+    elif what == "hero_sil":
+        ims, labs = [], []
+        styles = ("basic", "dandy", "twoblock", "perm", "disaster")
+        for hair in styles:
+            ims.append(hero_head(hair, True)); labs.append(hair + " +cap")
+        for hair in styles:
+            ims.append(silhouette(hero_head(hair, True))); labs.append(hair + " (실루엣)")
+        for hair in styles:
+            ims.append(hero_head(hair, False)); labs.append(hair + " 모자 벗음")
+        sheet(ims, labs, 5, out, cell_scale=0.55)
     elif what == "hero":
         ims, labs = [], []
         for hair in ("basic", "dandy", "twoblock", "perm", "disaster"):

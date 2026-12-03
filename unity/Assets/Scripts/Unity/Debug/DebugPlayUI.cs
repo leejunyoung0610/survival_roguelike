@@ -53,7 +53,10 @@ namespace LoveSurvival.UnityView
 
         static ArtAtlas _art;
 
-        /// <summary>Sprite manifest (Resources/Art/sprites.json), loaded once.</summary>
+        /// <summary>
+        /// Sprite manifests, loaded once: Resources/Art/sprites.json (placeholder art, in the public repo) and, when
+        /// present, Resources/ArtPrivate/sprites.json (the real character art, git-ignored — tools/art/import_private.py).
+        /// </summary>
         static ArtAtlas Art
         {
             get
@@ -61,7 +64,8 @@ namespace LoveSurvival.UnityView
                 if (_art != null) return _art;
                 var json = Resources.Load<TextAsset>("Art/sprites");
                 if (json == null) Debug.LogError("[Stage] Resources/Art/sprites.json missing — run tools/art/build_art.py");
-                _art = ArtAtlas.FromJson(json != null ? json.text : "{}");
+                var priv = Resources.Load<TextAsset>("ArtPrivate/sprites");
+                _art = ArtAtlas.FromJson(json != null ? json.text : "{}", priv != null ? priv.text : null);
                 return _art;
             }
         }
@@ -302,7 +306,7 @@ namespace LoveSurvival.UnityView
             _choice = _skin.Choice;
             _bubble = _skin.Bubble;
             _tag = _skin.Tag;
-            _painter.Font = _skin.Display;
+            _painter.Font = _skin.TextBold;   // stage text comes from strings (names, captions) → needs the full subset
         }
 
         void OnGUI()
@@ -336,7 +340,7 @@ namespace LoveSurvival.UnityView
             {
                 GUILayout.BeginArea(area);
                 GUILayout.Space(40);
-                GUILayout.Label("연애 생존기", new GUIStyle(_title) { fontSize = 40, alignment = TextAnchor.MiddleCenter });
+                GUILayout.Label("연애 생존기", new GUIStyle(_skin.Logo) { alignment = TextAnchor.MiddleCenter });
                 GUILayout.Label("썸에서 고백까지, 4주를 버텨라", new GUIStyle(_small) { fontSize = 15, alignment = TextAnchor.MiddleCenter });
                 GUILayout.Space(40);
                 if (GUILayout.Button("새 게임", _skin.Primary, GUILayout.Height(60))) _boot.NewRun();
@@ -346,7 +350,8 @@ namespace LoveSurvival.UnityView
             }
 
             const float headerH = 112f;
-            float stageH = Mathf.Clamp(area.height * 0.30f, 140f, 240f);
+            // The card (place + her) needs height for her to read; the hero stands outside it, below-left.
+            float stageH = Mathf.Clamp(area.height * 0.40f, 200f, 380f);
             var headerRect = new Rect(area.x, area.y, area.width, headerH);
             var stageRect = new Rect(area.x, headerRect.yMax + 2f, area.width, stageH);
             var contentRect = new Rect(area.x, stageRect.yMax + 8f, area.width, area.yMax - stageRect.yMax - 8f);
@@ -359,9 +364,10 @@ namespace LoveSurvival.UnityView
             if (_stage != null && Event.current.type == EventType.Repaint)
             {
                 _painter.Begin();
-                _stage.Paint(_painter, stageRect.x, stageRect.y, stageRect.width, stageRect.height);
+                // The frame is drawn between the card and the hero, so the hero steps over its edge.
+                _stage.Paint(_painter, stageRect.x, stageRect.y, stageRect.width, stageRect.height,
+                             r => _skin.Frame.Draw(new Rect(r.X, r.Y, r.W, r.H), false, false, false, false));
                 _painter.End();
-                _skin.Frame.Draw(stageRect, false, false, false, false);   // rounded corners + hairline border
             }
 
             GUILayout.BeginArea(contentRect);

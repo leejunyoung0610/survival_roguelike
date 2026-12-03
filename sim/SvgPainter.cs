@@ -18,12 +18,12 @@ namespace LoveSurvival.Sim
         readonly StringBuilder _defs = new StringBuilder();
         readonly HashSet<string> _defined = new HashSet<string>();
         readonly HashSet<string> _filters = new HashSet<string>();
-        readonly string _artDir;
+        readonly string _artRoot;   // unity/Assets/Resources — sprites live in <root>/<SpriteInfo.Folder>/<id>.png
         int _clip;
 
-        public SvgPainter(float width, float height, string background = "#FFFFFF", string artDir = null)
+        public SvgPainter(float width, float height, string background = "#FFFFFF", string artRoot = null)
         {
-            _artDir = artDir;
+            _artRoot = artRoot;
             _sb.Append("<rect width=\"100%\" height=\"100%\" fill=\"").Append(background).Append("\"/>\n");
             Width = width; Height = height;
         }
@@ -72,8 +72,8 @@ namespace LoveSurvival.Sim
         bool Define(SpriteInfo s)
         {
             if (_defined.Contains(s.Id)) return true;
-            if (_artDir == null) return false;
-            string png = Path.Combine(_artDir, s.Id + ".png");
+            if (_artRoot == null) return false;
+            string png = Path.Combine(_artRoot, s.Folder ?? "Art", s.Id + ".png");
             if (!File.Exists(png)) return false;
             string b64 = Convert.ToBase64String(File.ReadAllBytes(png));
             _defs.Append("<image id=\"s_").Append(s.Id).Append("\" x=\"").Append(F(-s.Px)).Append("\" y=\"").Append(F(-s.Py))
@@ -108,7 +108,8 @@ namespace LoveSurvival.Sim
 
         public void ImageRect(SpriteInfo s, float x, float y, float w, float h, float u0, float v0, float u1, float v1, Rgba tint)
         {
-            if (s == null || !Define(s)) return;
+            if (s == null || tint.A <= 0.001f || !Define(s)) return;
+            string f = Filter(tint);
             // Clip to the target rect and place the whole image so that (u0,v0)-(u1,v1) fills it.
             float sx = w / ((u1 - u0) * s.W), sy = h / ((v1 - v0) * s.H);
             float ix = x - u0 * s.W * sx, iy = y - v0 * s.H * sy;
@@ -117,7 +118,10 @@ namespace LoveSurvival.Sim
                  .Append("\" height=\"").Append(F(h)).Append("\"/></clipPath>\n");
             _sb.Append("<g clip-path=\"url(#").Append(cid).Append(")\"><use href=\"#s_").Append(s.Id).Append("\" transform=\"translate(")
                .Append(F(ix + s.Px * sx)).Append(' ').Append(F(iy + s.Py * sy)).Append(") scale(").Append(sx.ToString("0.####", CultureInfo.InvariantCulture))
-               .Append(' ').Append(sy.ToString("0.####", CultureInfo.InvariantCulture)).Append(")\"/></g>\n");
+               .Append(' ').Append(sy.ToString("0.####", CultureInfo.InvariantCulture)).Append(")\"");
+            if (tint.A < 0.999f) _sb.Append(" opacity=\"").Append(F(tint.A)).Append('"');
+            if (f != null) _sb.Append(" filter=\"url(#").Append(f).Append(")\"");
+            _sb.Append("/></g>\n");
         }
 
         public string Finish()

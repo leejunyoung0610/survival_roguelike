@@ -519,7 +519,7 @@
         {
           "label": "card.c07.b",
           "type": "observe",
-          "answer": "nails"
+          "answer": "glasses"
         },
         {
           "label": "card.c07.c",
@@ -535,7 +535,7 @@
       "observe": {
         "parts": [
           "hair",
-          "nails",
+          "glasses",
           "lip",
           "earring"
         ],
