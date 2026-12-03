@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "beats": [
+    {
+      "id": "after_blind_date",
+      "card": "c01_thanks_reply",
+      "weeks": [
+        1,
+        1
+      ],
+      "required": true
+    },
+    {
+      "id": "first_date",
+      "card": "c03_first_date",
+      "weeks": [
+        1,
+        2
+      ],
+      "required": true,
+      "doneFlag": "first_date_done"
+    },
+    {
+      "id": "confession",
+      "card": "c19_confession",
+      "weeks": [
+        4,
+        4
+      ],
+      "required": true,
+      "position": "last"
+    }
+  ]
+}

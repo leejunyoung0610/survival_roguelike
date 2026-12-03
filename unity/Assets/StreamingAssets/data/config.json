@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "mode": "vertical_slice",
+  "weeks": 4,
+  "actionsPerWeek": 2,
+  "cardsPerWeek": 3,
+  "startStage": "some",
+  "stages": [
+    {
+      "id": "some",
+      "weeks": [
+        1,
+        4
+      ]
+    }
+  ],
+  "startStats": {
+    "affection": 30,
+    "stress": 20,
+    "money": 350000,
+    "stamina": 70,
+    "looks": 40,
+    "career": 20,
+    "sense": 0
+  },
+  "statBounds": {
+    "affection": [
+      0,
+      100
+    ],
+    "stress": [
+      0,
+      100
+    ],
+    "stamina": [
+      0,
+      100
+    ],
+    "looks": [
+      0,
+      100
+    ],
+    "career": [
+      0,
+      100
+    ],
+    "sense": [
+      0,
+      10
+    ]
+  },
+  "statPolarity": {
+    "stress": -1
+  },
+  "maxDeltaPerEffect": {
+    "affection": 20,
+    "stress": 20,
+    "stamina": 30,
+    "looks": 15,
+    "career": 15,
+    "sense": 2
+  },
+  "weekly": {
+    "allowance": 150000,
+    "fixedCost": -200000,
+    "staminaRecovery": 15,
+    "effects": {
+      "stress": 9,
+      "affection": -3
+    }
+  },
+  "stageAffectionMultiplier": {
+    "some": 1.5,
+    "dating_early": 1.0,
+    "stable": 1.0,
+    "boredom": 1.0,
+    "marriage": 1.0
+  },
+  "dice": {
+    "sides": 20,
+    "critMargin": 7,
+    "critMultiplier": 2.0,
+    "critFailMultiplier": 1.5
+  },
+  "stressPenalty": [
+    [
+      60,
+      1
+    ],
+    [
+      80,
+      3
+    ]
+  ],
+  "loveMultiplier": 1.5,
+  "mineMultiplier": 2.0,
+  "observeSenseHint": 3,
+  "memory": {
+    "recent": 10,
+    "permanent": 3
+  },
+  "tension": {
+    "start": 30,
+    "negative": 15,
+    "positive": -10,
+    "high": 60,
+    "low": 20,
+    "highPositiveWeight": 2.0,
+    "lowNegativeWeight": 1.5
+  },
+  "director": {
+    "maxSameCategoryInRow": 2,
+    "earlyBeatChance": 0.6,
+    "sideSpacingWeeks": 4,
+    "defaultWeight": 10,
+    "nonSideSpeakers": [
+      "her",
+      "me"
+    ]
+  }
+}

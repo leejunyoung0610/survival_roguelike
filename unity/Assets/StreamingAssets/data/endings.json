@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "endings": [
+    { "id": "ghosted", "kind": "instant", "priority": 100, "tone": "bad",
+      "when": { "stat": "affection", "lte": 0 }, "title": "ending.ghosted.title", "text": "ending.ghosted.text" },
+    { "id": "burnout", "kind": "instant", "priority": 90, "tone": "bad",
+      "when": { "stat": "stress", "gte": 100 }, "title": "ending.burnout.title", "text": "ending.burnout.text" },
+    { "id": "broke", "kind": "instant", "priority": 80, "tone": "bad",
+      "when": { "counter": "broke_weeks", "gte": 2 }, "title": "ending.broke.title", "text": "ending.broke.text" },
+    { "id": "dating_perfect", "kind": "triggered", "priority": 0, "tone": "best",
+      "title": "ending.dating_perfect.title", "text": "ending.dating_perfect.text" },
+    { "id": "dating_start", "kind": "triggered", "priority": 0, "tone": "good",
+      "title": "ending.dating_start.title", "text": "ending.dating_start.text" },
+    { "id": "maybe_later", "kind": "final", "priority": 20, "tone": "meh",
+      "when": { "stat": "affection", "gte": 25 }, "title": "ending.maybe_later.title", "text": "ending.maybe_later.text" },
+    { "id": "friend_zone", "kind": "final", "priority": 10, "tone": "bad",
+      "title": "ending.friend_zone.title", "text": "ending.friend_zone.text" }
+  ]
+}

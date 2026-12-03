@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "names": ["지은", "수아", "하린", "서연", "민지", "유나", "예린", "다은", "채원", "소희", "가은", "나연", "윤서", "지민", "혜원", "보람"],
+  "elements": {
+    "personality": [
+      { "id": "planner", "name": "her.personality.planner", "desc": "her.personality.planner.desc" },
+      { "id": "spontaneous", "name": "her.personality.spontaneous", "desc": "her.personality.spontaneous.desc" },
+      { "id": "homebody", "name": "her.personality.homebody", "desc": "her.personality.homebody.desc" },
+      { "id": "social", "name": "her.personality.social", "desc": "her.personality.social.desc" },
+      { "id": "tsundere", "name": "her.personality.tsundere", "desc": "her.personality.tsundere.desc" }
+    ],
+    "situation": [
+      { "id": "jobseeker", "name": "her.situation.jobseeker", "desc": "her.situation.jobseeker.desc" },
+      { "id": "newbie", "name": "her.situation.newbie", "desc": "her.situation.newbie.desc" },
+      { "id": "grad", "name": "her.situation.grad", "desc": "her.situation.grad.desc" },
+      { "id": "shift", "name": "her.situation.shift", "desc": "her.situation.shift.desc" }
+    ],
+    "contact": [
+      { "id": "caller", "name": "her.contact.caller", "desc": "her.contact.caller.desc" },
+      { "id": "texter", "name": "her.contact.texter", "desc": "her.contact.texter.desc" },
+      { "id": "frequent", "name": "her.contact.frequent", "desc": "her.contact.frequent.desc" },
+      { "id": "batch", "name": "her.contact.batch", "desc": "her.contact.batch.desc" }
+    ],
+    "love": [
+      { "id": "words", "name": "her.love.words", "desc": "her.love.words.desc" },
+      { "id": "gifts", "name": "her.love.gifts", "desc": "her.love.gifts.desc" },
+      { "id": "time", "name": "her.love.time", "desc": "her.love.time.desc" },
+      { "id": "care", "name": "her.love.care", "desc": "her.love.care.desc" }
+    ],
+    "mine": [
+      { "id": "late", "name": "her.mine.late", "desc": "her.mine.late.desc" },
+      { "id": "phone", "name": "her.mine.phone", "desc": "her.mine.phone.desc" },
+      { "id": "compare", "name": "her.mine.compare", "desc": "her.mine.compare.desc" },
+      { "id": "cancel", "name": "her.mine.cancel", "desc": "her.mine.cancel.desc" },
+      { "id": "forget", "name": "her.mine.forget", "desc": "her.mine.forget.desc" },
+      { "id": "lie", "name": "her.mine.lie", "desc": "her.mine.lie.desc" }
+    ]
+  },
+  "pick": { "personality": 1, "situation": 1, "contact": 1, "love": 1, "mine": 1 },
+  "hidden": ["love", "mine"],
+  "taste": {
+    "places": { "like": 2, "dislike": 1, "pool": ["cafe", "restaurant", "movie", "hangang"] },
+    "food": { "like": 1, "dislike": 0, "pool": ["korean", "japanese", "western", "spicy", "dessert"] }
+  },
+  "looks": {
+    "hair": ["long_straight", "long_wave", "bob", "ponytail", "short_cut"],
+    "hairColor": ["black", "dark_brown", "ash_brown", "milk_brown"],
+    "style": ["casual", "feminine", "street", "minimal"],
+    "accessory": ["none", "earring", "glasses", "hairpin"]
+  },
+  "observeParts": ["hair", "nails", "lip", "earring"]
+}

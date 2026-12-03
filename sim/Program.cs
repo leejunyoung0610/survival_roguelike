@@ -1,0 +1,391 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using LoveSurvival.Core;
+using Newtonsoft.Json;
+
+namespace LoveSurvival.Sim
+{
+    public sealed class RunResult
+    {
+        public int Seed;
+        public string Ending;
+        public int EndWeek;
+        public Dictionary<string, int> Stats;
+        public string Personality, Situation, Contact, Love, Mine;
+        public List<string> Cards = new List<string>();
+        public List<string> Choices = new List<string>();      // "cardId#index"
+        public List<string> Rolls = new List<string>();        // "cardId#index:Outcome"
+        public List<string> Warnings = new List<string>();
+        public int MineHits, LoveHits, Minigames, Haptics;
+        public List<string> Log = new List<string>();
+    }
+
+    public static class Runner
+    {
+        public static RunResult Play(GameData data, int seed, IPolicy policy, bool log = false, Func<GameSession, bool> stopAt = null, GameSession resume = null)
+        {
+            var s = resume ?? new GameSession(data);
+            if (resume == null) s.StartRun(seed);
+            var res = new RunResult { Seed = seed };
+            int lastWeekStarted = -1;
+            int guard = 0;
+            string pendingChoice = null;
+
+            while (!s.IsEnded && guard++ < 2000)
+            {
+                Collect(s, res, log, ref pendingChoice);
+                if (stopAt != null && stopAt(s)) return res;
+
+                if (s.AwaitingMinigame)
+                {
+                    s.SubmitMinigame(policy.MinigameScore(s, s.PendingMinigameSpec));
+                    continue;
+                }
+                if (s.State.Phase == Phase.Actions)
+                {
+                    if (lastWeekStarted != s.State.Week)
+                    {
+                        lastWeekStarted = s.State.Week;
+                        policy.OnWeekStart(s);
+                        Collect(s, res, log, ref pendingChoice);
+                    }
+                    var a = policy.PickAction(s);
+                    if (a == null || !s.DoAction(a.ActionId, a.OptionId)) s.EndActions();
+                    continue;
+                }
+                if (s.State.Phase == Phase.Cards)
+                {
+                    int i = policy.PickChoice(s);
+                    pendingChoice = s.State.Current.CardId + "#" + i;
+                    res.Choices.Add(pendingChoice);
+                    if (log) res.Log.Add("    ▶ " + s.Text(s.CurrentCard.Choices[i].Label));
+                    s.Choose(i);
+                    continue;
+                }
+            }
+            Collect(s, res, log, ref pendingChoice);
+            if (!s.IsEnded) res.Warnings.Add("run did not end (guard)");
+
+            var st = s.State;
+            res.Ending = st.EndingId;
+            res.EndWeek = st.Week;
+            res.Stats = new Dictionary<string, int>(st.Stats);
+            res.Personality = st.Her.First("personality");
+            res.Situation = st.Her.First("situation");
+            res.Contact = st.Her.First("contact");
+            res.Love = st.Her.First("love");
+            res.Mine = st.Her.First("mine");
+            return res;
+        }
+
+        static void Collect(GameSession s, RunResult res, bool log, ref string pendingChoice)
+        {
+            foreach (var e in s.DrainEvents())
+            {
+                switch (e.Type)
+                {
+                    case GameEventType.CardShown:
+                        res.Cards.Add(e.Id);
+                        if (log)
+                        {
+                            var c = s.Data.CardMap[e.Id];
+                            res.Log.Add("  [" + c.Id + "] " + s.SpeakerName(c.Speaker) + ": " + e.Text.Replace("\n", " / "));
+                        }
+                        break;
+                    case GameEventType.Roll:
+                        if (pendingChoice != null) res.Rolls.Add(pendingChoice + ":" + e.Roll.Outcome);
+                        if (log) res.Log.Add("      🎲 d20 " + e.Roll.Natural + " + " + e.Roll.Modifier + " = " + e.Roll.Total + " vs " + e.Roll.Dc + " → " + e.Roll.Outcome
+                                             + (e.Roll.Terms.Count > 0 ? "  (" + string.Join(", ", e.Roll.Terms.Select(t => t.Key + (t.Value >= 0 ? "+" : "") + t.Value)) + ")" : ""));
+                        break;
+                    case GameEventType.Reply:
+                        if (log) res.Log.Add("      💬 " + e.Text);
+                        break;
+                    case GameEventType.StatChanged:
+                        if (log) res.Log.Add("        " + e.Id + " " + (e.Delta >= 0 ? "+" : "") + e.Delta + " → " + e.New + "   (" + e.Extra + ")");
+                        break;
+                    case GameEventType.MineHit:
+                        res.MineHits++;
+                        if (log) res.Log.Add("      💥 " + e.Text);
+                        break;
+                    case GameEventType.LoveHit:
+                        res.LoveHits++;
+                        if (log) res.Log.Add("      💘 " + e.Text);
+                        break;
+                    case GameEventType.MinigameRequested:
+                        res.Minigames++;
+                        break;
+                    case GameEventType.MinigameResult:
+                        if (log) res.Log.Add("      🎮 " + e.Id + " score " + e.Score.ToString("0.00") + " → " + e.Extra);
+                        break;
+                    case GameEventType.Haptic:
+                        res.Haptics++;
+                        break;
+                    case GameEventType.Warning:
+                        res.Warnings.Add(e.Extra);
+                        break;
+                    case GameEventType.WeekStarted:
+                        if (log) res.Log.Add("── " + e.New + "주차 ──  호감 " + s.State.Stat("affection") + " · 스트레스 " + s.State.Stat("stress")
+                                             + " · 돈 " + s.State.Stat("money").ToString("N0") + " · 체력 " + s.State.Stat("stamina") + " · 외모 " + s.State.Stat("looks"));
+                        break;
+                    case GameEventType.ActionDone:
+                        if (log) res.Log.Add("  ▷ 행동: " + s.Text(s.Data.Actions[e.Id].Name) + (e.Extra != null ? " (" + OptionName(s, e.Id, e.Extra) + ")" : ""));
+                        break;
+                    case GameEventType.WeekEnding:
+                        if (log) res.Log.Add("  · 주간 정산");
+                        break;
+                    case GameEventType.Ending:
+                        if (log) res.Log.Add("★ 엔딩: " + e.Text);
+                        break;
+                }
+            }
+        }
+
+        static string OptionName(GameSession s, string actionId, string optionId)
+        {
+            var a = s.Data.Actions[actionId];
+            if (a.OptionsFrom == "places") return s.PlaceName(optionId);
+            var o = s.FindOption(a, optionId);
+            return o != null ? s.Text(o.Name) : optionId;
+        }
+    }
+
+    public static class Program
+    {
+        static int Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            string dataDir = Arg(args, "--data") ?? FindDataDir();
+            int runs = int.Parse(Arg(args, "--runs") ?? "5000");
+            int seed0 = int.Parse(Arg(args, "--seed") ?? "1");
+            string policyArg = Arg(args, "--policy") ?? "all";
+            string jsonOut = Arg(args, "--json");
+            string story = Arg(args, "--story");
+
+            GameData data;
+            try { data = GameData.Load(new FolderSource(dataDir), "ko"); }
+            catch (GameDataException e) { Console.Error.WriteLine("DATA ERROR: " + e.Message); return 2; }
+            Console.WriteLine("data: " + dataDir + "  cards=" + data.Cards.Count + " strings=" + data.Strings.Count);
+
+            if (args.Contains("--selftest")) return SelfTest(data);
+
+            if (story != null)
+            {
+                int sd = int.Parse(story);
+                var pol = MakePolicy(Arg(args, "--policy") ?? "smart", sd);
+                var r = Runner.Play(data, sd, pol, log: true);
+                var probe = new GameSession(data); probe.StartRun(sd);
+                var her = probe.State.Her;
+                Console.WriteLine("seed " + sd + " · " + pol.Name + " · 그녀: " + her.Name + " / " + string.Join(", ",
+                    new[] { "personality", "situation", "contact", "love", "mine" }.Select(c => probe.Text("her." + c + "." + her.First(c)))));
+                foreach (var line in r.Log) Console.WriteLine(line);
+                foreach (var w in r.Warnings) Console.WriteLine("WARN " + w);
+                return r.Warnings.Count == 0 ? 0 : 1;
+            }
+
+            var policies = policyArg == "all" ? new[] { "random", "casual", "smart" } : policyArg.Split(',');
+            var report = new Dictionary<string, object>();
+            int warnings = 0;
+            foreach (var p in policies)
+            {
+                var results = new List<RunResult>(runs);
+                for (int i = 0; i < runs; i++)
+                {
+                    int sd = seed0 + i;
+                    results.Add(Runner.Play(data, sd, MakePolicy(p, sd)));
+                }
+                warnings += results.Sum(r => r.Warnings.Count);
+                report[p] = Report(data, p, results);
+            }
+            if (jsonOut != null)
+            {
+                File.WriteAllText(jsonOut, JsonConvert.SerializeObject(report, Formatting.Indented));
+                Console.WriteLine("\nreport → " + jsonOut);
+            }
+            Console.WriteLine(warnings == 0 ? "\nwarnings: 0" : "\nWARNINGS: " + warnings);
+            return warnings == 0 ? 0 : 1;
+        }
+
+        static IPolicy MakePolicy(string name, int seed)
+        {
+            switch (name)
+            {
+                case "random": return new RandomPolicy(seed);
+                case "casual": return new SmartPolicy(seed, "casual", skill: 0.4, noise: 0.3, shops: false);
+                case "smart": return new SmartPolicy(seed);
+                default: throw new ArgumentException("unknown policy " + name);
+            }
+        }
+
+        static Dictionary<string, object> Report(GameData data, string policy, List<RunResult> rs)
+        {
+            int n = rs.Count;
+            Console.WriteLine();
+            Console.WriteLine("════════ policy: " + policy + "  (" + n + " runs) ════════");
+
+            var endings = rs.GroupBy(r => r.Ending ?? "(none)").OrderByDescending(g => g.Count()).ToDictionary(g => g.Key, g => (double)g.Count() / n);
+            Console.WriteLine("엔딩 분포");
+            foreach (var kv in endings) Console.WriteLine("  " + kv.Key.PadRight(16) + Pct(kv.Value) + "  " + Bar(kv.Value));
+
+            Console.WriteLine("최종 수치 (평균 / p10 / p90)");
+            var statSummary = new Dictionary<string, object>();
+            foreach (var stat in data.Config.StartStats.Keys)
+            {
+                var vals = rs.Select(r => (double)r.Stats[stat]).OrderBy(x => x).ToList();
+                double avg = vals.Average(), p10 = vals[(int)(n * 0.1)], p90 = vals[Math.Min(n - 1, (int)(n * 0.9))];
+                statSummary[stat] = new { avg, p10, p90 };
+                Console.WriteLine("  " + stat.PadRight(10) + avg.ToString("0.0").PadLeft(10) + p10.ToString("0").PadLeft(10) + p90.ToString("0").PadLeft(10));
+            }
+
+            Console.WriteLine("카드 등장률 (런 대비)");
+            var cardRate = new Dictionary<string, double>();
+            foreach (var c in data.Cards)
+            {
+                double rate = (double)rs.Count(r => r.Cards.Contains(c.Id)) / n;
+                cardRate[c.Id] = rate;
+                Console.WriteLine("  " + c.Id.PadRight(26) + Pct(rate) + "  " + Bar(rate) + (rate == 0 ? "  ← 미등장" : ""));
+            }
+
+            Console.WriteLine("판정 결과 (선택지별 성공률, 표본 ≥ 30)");
+            var rolls = rs.SelectMany(r => r.Rolls).Select(x => x.Split(':')).GroupBy(x => x[0]).OrderBy(g => g.Key);
+            var rollSummary = new Dictionary<string, object>();
+            foreach (var g in rolls)
+            {
+                int total = g.Count();
+                if (total < 30) continue;
+                double ok = (double)g.Count(x => x[1] == "Success" || x[1] == "Crit") / total;
+                double crit = (double)g.Count(x => x[1] == "Crit") / total;
+                rollSummary[g.Key] = new { total, success = ok, crit };
+                Console.WriteLine("  " + g.Key.PadRight(28) + " n=" + total.ToString().PadLeft(6) + "  성공 " + Pct(ok) + "  대성공 " + Pct(crit));
+            }
+
+            Console.WriteLine("성격별 연애 성사율 (dating_start + dating_perfect)");
+            var byPers = new Dictionary<string, double>();
+            foreach (var g in rs.GroupBy(r => r.Personality).OrderBy(g => g.Key))
+            {
+                double rate = (double)g.Count(r => r.Ending == "dating_start" || r.Ending == "dating_perfect") / g.Count();
+                byPers[g.Key] = rate;
+                Console.WriteLine("  " + g.Key.PadRight(14) + Pct(rate) + "  " + Bar(rate));
+            }
+
+            double mine = rs.Average(r => r.MineHits), love = rs.Average(r => r.LoveHits), mg = rs.Average(r => r.Minigames), hp = rs.Average(r => r.Haptics);
+            Console.WriteLine("런당 평균: 지뢰 " + mine.ToString("0.00") + " · 사랑의 언어 적중 " + love.ToString("0.00") + " · 미니게임 " + mg.ToString("0.00") + " · 진동 " + hp.ToString("0.0")
+                              + " · 카드 " + rs.Average(r => r.Cards.Count).ToString("0.0"));
+
+            return new Dictionary<string, object>
+            {
+                { "runs", n }, { "endings", endings }, { "stats", statSummary }, { "cardRate", cardRate },
+                { "rolls", rollSummary }, { "datingByPersonality", byPers },
+                { "avgMineHits", mine }, { "avgLoveHits", love }, { "avgMinigames", mg }, { "avgHaptics", hp },
+            };
+        }
+
+        // ------------------------------------------------------------ self test
+
+        static int SelfTest(GameData data)
+        {
+            int fails = 0;
+            Action<bool, string> check = (ok, name) =>
+            {
+                Console.WriteLine((ok ? "  PASS " : "  FAIL ") + name);
+                if (!ok) fails++;
+            };
+
+            // 1. Determinism: same seed + same policy → identical runs.
+            for (int sd = 1; sd <= 50; sd++)
+            {
+                var a = Runner.Play(data, sd, new SmartPolicy(sd), log: true);
+                var b = Runner.Play(data, sd, new SmartPolicy(sd), log: true);
+                if (!a.Log.SequenceEqual(b.Log)) { check(false, "determinism seed " + sd); break; }
+                if (sd == 50) check(true, "determinism (50 seeds, full event logs identical)");
+            }
+
+            // 2. Save/load mid-run continues identically.
+            bool saveOk = true;
+            for (int sd = 100; sd < 140 && saveOk; sd++)
+            {
+                var straight = Runner.Play(data, sd, new SmartPolicy(sd), log: true);
+
+                var polA = new SmartPolicy(sd);
+                var s1 = new GameSession(data);
+                s1.StartRun(sd);
+                var head = Runner.Play(data, sd, polA, log: true, stopAt: x => x.State.Week == 3 && x.State.Phase == Phase.Cards, resume: s1);
+                if (s1.IsEnded) continue; // ended before week 3: nothing to resume
+                string json = s1.SaveJson();
+                var s2 = new GameSession(data);
+                s2.LoadJson(json);
+                var tail = Runner.Play(data, sd, polA, log: true, resume: s2);
+                var joined = head.Log.Concat(tail.Log).ToList();
+                if (!joined.SequenceEqual(straight.Log) || tail.Ending != straight.Ending) saveOk = false;
+            }
+            check(saveOk, "save/load at week 3 card phase reproduces the uninterrupted run");
+
+            // 3. Korean particles.
+            check(Strings.Particle("지은", "이가") == "이" && Strings.Particle("수아", "이가") == "가"
+                  && Strings.Particle("윤서", "을를") == "를" && Strings.Particle("혜원", "과와") == "과", "josa (이/가, 을/를, 과/와)");
+
+            // 4. Every string key referenced by cards exists (runtime view of the validator rule).
+            var missing = new List<string>();
+            foreach (var c in data.Cards)
+            {
+                foreach (var k in new[] { c.Text }.Concat(c.Variants?.Select(v => v.Text) ?? new string[0]))
+                    if (!data.Strings.Has(k)) missing.Add(k);
+                foreach (var ch in c.Choices)
+                {
+                    if (!data.Strings.Has(ch.Label)) missing.Add(ch.Label);
+                    if (ch.Reply != null && !data.Strings.Has(ch.Reply)) missing.Add(ch.Reply);
+                }
+            }
+            check(missing.Count == 0, "card strings present" + (missing.Count > 0 ? " — missing: " + string.Join(", ", missing.Take(5)) : ""));
+
+            // 5. 3000 random runs: no warnings, no stuck runs, every run ends.
+            int warn = 0, stuck = 0;
+            for (int sd = 1; sd <= 3000; sd++)
+            {
+                var r = Runner.Play(data, sd, new RandomPolicy(sd));
+                warn += r.Warnings.Count;
+                if (r.Ending == null) stuck++;
+            }
+            check(warn == 0 && stuck == 0, "3000 random runs: warnings=" + warn + " stuck=" + stuck);
+
+            // 6. Her generation covers all 1,920 trait combinations eventually (sample 20k seeds).
+            var combos = new HashSet<string>();
+            for (int sd = 1; sd <= 20000; sd++)
+            {
+                var g = new GameSession(data);
+                g.StartRun(sd);
+                var h = g.State.Her;
+                combos.Add(string.Join("|", new[] { "personality", "situation", "contact", "love", "mine" }.Select(c => h.First(c))));
+            }
+            check(combos.Count == 1920, "her combinations reached: " + combos.Count + " / 1920");
+
+            Console.WriteLine(fails == 0 ? "selftest OK" : "selftest FAILED: " + fails);
+            return fails == 0 ? 0 : 1;
+        }
+
+        // ------------------------------------------------------------ util
+
+        static string Arg(string[] args, string name)
+        {
+            int i = Array.IndexOf(args, name);
+            return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+        }
+
+        static string FindDataDir()
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null)
+            {
+                var p = Path.Combine(dir.FullName, "unity", "Assets", "StreamingAssets", "data");
+                if (Directory.Exists(p)) return p;
+                dir = dir.Parent;
+            }
+            return Path.Combine("..", "unity", "Assets", "StreamingAssets", "data");
+        }
+
+        static string Pct(double v) { return (v * 100).ToString("0.0").PadLeft(6) + "%"; }
+        static string Bar(double v) { return new string('█', (int)Math.Round(v * 30)); }
+    }
+}

@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "routines": [
+    {
+      "id": "night_call", "name": "routine.night_call", "default": "daily",
+      "options": [
+        { "id": "daily", "name": "routine.night_call.daily", "weekly": { "stamina": -10, "affection": 1 },
+          "herMods": { "contact": { "caller": { "affection": 2 }, "batch": { "affection": -1 } } } },
+        { "id": "alt", "name": "routine.night_call.alt", "weekly": { "stamina": -6 },
+          "herMods": { "contact": { "caller": { "affection": 1 } } } },
+        { "id": "weekly", "name": "routine.night_call.weekly", "weekly": { "stamina": -3, "affection": -1 },
+          "herMods": { "contact": { "caller": { "affection": -2 }, "texter": { "affection": 1 } } } },
+        { "id": "none", "name": "routine.night_call.none", "weekly": { "affection": -4 },
+          "herMods": { "contact": { "caller": { "affection": -3 }, "texter": { "affection": 3 } } } }
+      ]
+    },
+    {
+      "id": "reply", "name": "routine.reply", "default": "normal",
+      "options": [
+        { "id": "fast", "name": "routine.reply.fast", "weekly": { "stress": 4, "affection": 1 },
+          "herMods": { "contact": { "frequent": { "affection": 2 }, "batch": { "affection": -1 } } } },
+        { "id": "normal", "name": "routine.reply.normal", "weekly": { "stress": 2 } },
+        { "id": "batch", "name": "routine.reply.batch", "weekly": { "affection": -2 },
+          "herMods": { "contact": { "frequent": { "affection": -3 }, "batch": { "affection": 2 } } } }
+      ]
+    },
+    {
+      "id": "report", "name": "routine.report", "default": "careful",
+      "options": [
+        { "id": "careful", "name": "routine.report.careful", "weekly": { "stress": 2 },
+          "herMods": { "personality": { "planner": { "affection": 1 } } } },
+        { "id": "loose", "name": "routine.report.loose", "weekly": {},
+          "herMods": { "personality": { "planner": { "affection": -1 }, "spontaneous": { "affection": 1 } } } }
+      ]
+    },
+    {
+      "id": "payment", "name": "routine.payment", "default": "alternate",
+      "options": [
+        { "id": "me", "name": "routine.payment.me", "costMult": 1.8, "dateEffects": { "affection": 1 },
+          "herMods": { "personality": { "planner": { "affection": -1 } } } },
+        { "id": "alternate", "name": "routine.payment.alternate", "costMult": 1.0 },
+        { "id": "split", "name": "routine.payment.split", "costMult": 0.5, "dateEffects": { "affection": -1 },
+          "herMods": { "personality": { "planner": { "affection": 1 } }, "situation": { "jobseeker": { "affection": 1 } } } }
+      ]
+    }
+  ]
+}

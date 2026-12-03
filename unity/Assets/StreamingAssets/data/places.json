@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "tasteBonus": {
+    "like": 2,
+    "dislike": -2
+  },
+  "places": [
+    {
+      "id": "cafe",
+      "name": "place.cafe",
+      "cost": 15000,
+      "affection": 1,
+      "effects": {
+        "stamina": -2,
+        "stress": 1
+      }
+    },
+    {
+      "id": "restaurant",
+      "name": "place.restaurant",
+      "cost": 50000,
+      "affection": 3,
+      "effects": {
+        "stamina": -5,
+        "stress": 3
+      }
+    },
+    {
+      "id": "movie",
+      "name": "place.movie",
+      "cost": 40000,
+      "affection": 2,
+      "effects": {
+        "stamina": -4,
+        "stress": 2
+      }
+    },
+    {
+      "id": "hangang",
+      "name": "place.hangang",
+      "cost": 30000,
+      "affection": 3,
+      "effects": {
+        "stamina": -6,
+        "stress": 1
+      }
+    }
+  ]
+}

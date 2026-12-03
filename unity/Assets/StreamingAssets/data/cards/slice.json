@@ -1,0 +1,1641 @@
+{
+  "schema": 1,
+  "pack": "slice",
+  "cards": [
+    {
+      "id": "c01_thanks_reply",
+      "schema": 1,
+      "category": "beat",
+      "stage": [
+        "some"
+      ],
+      "tone": "neutral",
+      "trigger": {
+        "all": [
+          {
+            "week": [
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      "speaker": "her",
+      "text": "card.c01.text",
+      "source": "community",
+      "choices": [
+        {
+          "label": "card.c01.a",
+          "type": "safe",
+          "effects": {
+            "affection": 2,
+            "stress": 1
+          },
+          "affectionBy": {
+            "contact": {
+              "frequent": 2,
+              "batch": -1
+            },
+            "personality": {
+              "tsundere": -1
+            }
+          },
+          "reply": "card.c01.a.reply"
+        },
+        {
+          "label": "card.c01.b",
+          "type": "safe",
+          "effects": {
+            "affection": 1
+          },
+          "affectionBy": {
+            "personality": {
+              "tsundere": 2
+            },
+            "contact": {
+              "frequent": -1
+            }
+          },
+          "reply": "card.c01.b.reply"
+        },
+        {
+          "label": "card.c01.c",
+          "type": "safe",
+          "effects": {
+            "affection": -3,
+            "stamina": 5
+          },
+          "mine": "late",
+          "affectionBy": {
+            "contact": {
+              "batch": 3
+            },
+            "personality": {
+              "homebody": 1
+            }
+          },
+          "reply": "card.c01.c.reply"
+        }
+      ],
+      "pool": false
+    },
+    {
+      "id": "c02_seen_no_reply",
+      "schema": 1,
+      "category": "contact",
+      "stage": [
+        "some"
+      ],
+      "tone": "negative",
+      "trigger": {
+        "all": [
+          {
+            "week": [
+              1,
+              3
+            ]
+          }
+        ],
+        "weight": 10
+      },
+      "speaker": "me",
+      "text": "card.c02.text",
+      "source": "community",
+      "choices": [
+        {
+          "label": "card.c02.a",
+          "type": "safe",
+          "effects": {
+            "stress": 6
+          },
+          "affectionBy": {
+            "contact": {
+              "batch": 2
+            }
+          },
+          "reply": "card.c02.a.reply"
+        },
+        {
+          "label": "card.c02.b",
+          "type": "roll",
+          "dc": 10,
+          "mods": {
+            "contact": {
+              "batch": -3,
+              "frequent": 2
+            },
+            "personality": {
+              "tsundere": -2
+            }
+          },
+          "onSuccess": {
+            "affection": 2,
+            "reply": "card.c02.b.ok"
+          },
+          "onFail": {
+            "affection": -3,
+            "stress": 3,
+            "reply": "card.c02.b.fail"
+          }
+        },
+        {
+          "label": "card.c02.c",
+          "type": "roll",
+          "dc": 12,
+          "mods": {
+            "personality": {
+              "tsundere": 3,
+              "planner": -2,
+              "social": -1
+            }
+          },
+          "onSuccess": {
+            "affection": 3,
+            "reply": "card.c02.c.ok"
+          },
+          "onFail": {
+            "affection": -6,
+            "remember": "mirror_ignore",
+            "reply": "card.c02.c.fail"
+          },
+          "mine": "late"
+        }
+      ]
+    },
+    {
+      "id": "c03_first_date",
+      "schema": 1,
+      "category": "beat",
+      "stage": [
+        "some"
+      ],
+      "tone": "positive",
+      "pool": false,
+      "trigger": {
+        "all": [
+          {
+            "week": [
+              1,
+              2
+            ]
+          }
+        ]
+      },
+      "speaker": "her",
+      "text": "card.c03.text",
+      "source": "original",
+      "choices": [
+        {
+          "label": "card.c03.a",
+          "type": "safe",
+          "effects": {
+            "date": "cafe"
+          }
+        },
+        {
+          "label": "card.c03.b",
+          "type": "safe",
+          "effects": {
+            "date": "restaurant"
+          }
+        },
+        {
+          "label": "card.c03.c",
+          "type": "safe",
+          "effects": {
+            "date": "movie"
+          }
+        },
+        {
+          "label": "card.c03.d",
+          "type": "safe",
+          "effects": {
+            "date": "hangang"
+          }
+        },
+        {
+          "label": "card.c03.e",
+          "type": "safe",
+          "requires": {
+            "flag": "knows_date_taste"
+          },
+          "effects": {
+            "date": "her_favorite",
+            "affection": 2
+          },
+          "reply": "card.c03.e.reply"
+        }
+      ]
+    },
+    {
+      "id": "c04_what_to_eat",
+      "schema": 1,
+      "category": "date",
+      "stage": [
+        "some"
+      ],
+      "tone": "neutral",
+      "trigger": {
+        "any": [
+          {
+            "flag": "dated_this_week"
+          },
+          {
+            "week": [
+              2,
+              4
+            ]
+          }
+        ],
+        "weight": 9
+      },
+      "speaker": "her",
+      "text": "card.c04.text",
+      "source": "community",
+      "choices": [
+        {
+          "label": "card.c04.a",
+          "type": "roll",
+          "dc": 10,
+          "mods": {
+            "personality": {
+              "planner": 2
+            },
+            "flags": {
+              "knows_food": 10
+            }
+          },
+          "onSuccess": {
+            "affection": 3,
+            "setFlag": "knows_food",
+            "reply": "card.c04.a.ok"
+          },
+          "onFail": {
+            "affection": -2,
+            "reply": "card.c04.a.fail"
+          }
+        },
+        {
+          "label": "card.c04.b",
+          "type": "safe",
+          "effects": {
+            "affection": -2,
+            "stress": -2,
+            "remember": "said_whatever"
+          },
+          "affectionBy": {
+            "personality": {
+              "spontaneous": 2,
+              "planner": -1
+            }
+          },
+          "reply": "card.c04.b.reply"
+        },
+        {
+          "label": "card.c04.c",
+          "type": "roll",
+          "dc": 13,
+          "mods": {
+            "personality": {
+              "spontaneous": 2,
+              "homebody": -1,
+              "planner": -1
+            }
+          },
+          "onSuccess": {
+            "affection": 5,
+            "reply": "card.c04.c.ok"
+          },
+          "onFail": {
+            "affection": -3,
+            "stress": 4,
+            "stamina": -5,
+            "reply": "card.c04.c.fail"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c05_whatever_again",
+      "schema": 1,
+      "category": "memory",
+      "stage": [
+        "some"
+      ],
+      "tone": "negative",
+      "trigger": {
+        "all": [
+          {
+            "memory": "said_whatever"
+          },
+          {
+            "week": [
+              2,
+              4
+            ]
+          }
+        ],
+        "weight": 16
+      },
+      "speaker": "her",
+      "text": "card.c05.text",
+      "source": "community",
+      "choices": [
+        {
+          "label": "card.c05.a",
+          "type": "safe",
+          "requires": {
+            "flag": "knows_food"
+          },
+          "effects": {
+            "affection": 4,
+            "sense": 1,
+            "forget": "said_whatever"
+          },
+          "reply": "card.c05.a.reply"
+        },
+        {
+          "label": "card.c05.b",
+          "type": "safe",
+          "effects": {
+            "affection": -3
+          },
+          "mine": "forget",
+          "reply": "card.c05.b.reply"
+        },
+        {
+          "label": "card.c05.c",
+          "type": "roll",
+          "dc": 12,
+          "mods": {
+            "personality": {
+              "planner": 2
+            }
+          },
+          "onSuccess": {
+            "affection": 3,
+            "sense": 1,
+            "forget": "said_whatever",
+            "reply": "card.c05.c.ok"
+          },
+          "onFail": {
+            "affection": -2,
+            "stress": 3,
+            "reply": "card.c05.c.fail"
+          }
+        },
+        {
+          "label": "card.c05.d",
+          "type": "roll",
+          "dc": 10,
+          "mods": {
+            "personality": {
+              "social": 2,
+              "spontaneous": 2,
+              "planner": -2
+            }
+          },
+          "onSuccess": {
+            "affection": 4,
+            "reply": "card.c05.d.ok"
+          },
+          "onFail": {
+            "stress": 2,
+            "money": -20000,
+            "reply": "card.c05.d.fail"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c06_which_outfit",
+      "schema": 1,
+      "category": "daily",
+      "stage": [
+        "some"
+      ],
+      "tone": "neutral",
+      "trigger": {
+        "all": [
+          {
+            "week": [
+              2,
+              4
+            ]
+          }
+        ],
+        "weight": 8
+      },
+      "speaker": "her",
+      "text": "card.c06.text",
+      "source": "community",
+      "choices": [
+        {
+          "label": "card.c06.a",
+          "type": "roll",
+          "dc": 11,
+          "onSuccess": {
+            "affection": 3,
+            "reply": "card.c06.a.ok"
+          },
+          "onFail": {
+            "affection": -2,
+            "reply": "card.c06.a.fail"
+          }
+        },
+        {
+          "label": "card.c06.b",
+          "type": "roll",
+          "dc": 11,
+          "onSuccess": {
+            "affection": 3,
+            "reply": "card.c06.b.ok"
+          },
+          "onFail": {
+            "affection": -2,
+            "reply": "card.c06.b.fail"
+          }
+        },
+        {
+          "label": "card.c06.c",
+          "type": "safe",
+          "requires": {
+            "stat": "sense",
+            "gte": 2
+          },
+          "effects": {
+            "affection": 5
+          },
+          "reply": "card.c06.c.reply"
+        },
+        {
+          "label": "card.c06.d",
+          "type": "safe",
+          "effects": {
+            "affection": -2
+          },
+          "mine": "phone",
+          "affectionBy": {
+            "personality": {
+              "tsundere": -2,
+              "social": 1
+            }
+          },
+          "reply": "card.c06.d.reply"
+        }
+      ]
+    },
+    {
+      "id": "c07_notice_change",
+      "schema": 1,
+      "category": "date",
+      "stage": [
+        "some"
+      ],
+      "tone": "neutral",
+      "trigger": {
+        "all": [
+          {
+            "week": [
+              2,
+              4
+            ]
+          },
+          {
+            "flag": "first_date_done"
+          }
+        ],
+        "weight": 10
+      },
+      "speaker": "her",
+      "text": "card.c07.text",
+      "source": "community",
+      "observe": {
+        "parts": [
+          "hair",
+          "nails",
+          "lip",
+          "earring"
+        ],
+        "onCorrect": {
+          "affection": 6,
+          "sense": 1,
+          "remember": "noticed_change",
+          "fx": "sparkle",
+          "reply": "card.c07.correct"
+        },
+        "onWrong": {
+          "affection": -4,
+          "fx": "heart_crack",
+          "reply": "card.c07.wrong"
+        }
+      },
+      "choices": [
+        {
+          "label": "card.c07.a",
+          "type": "observe",
+          "answer": "hair"
+        },
+        {
+          "label": "card.c07.b",
+          "type": "observe",
+          "answer": "nails"
+        },
+        {
+          "label": "card.c07.c",
+          "type": "observe",
+          "answer": "lip"
+        },
+        {
+          "label": "card.c07.d",
+          "type": "observe",
+          "answer": "earring"
+        }
+      ]
+    },
+    {
+      "id": "c08_night_call_hangup",
+      "schema": 1,
+      "category": "contact",
+      "stage": [
+        "some"
+      ],
+      "tone": "positive",
+      "trigger": {
+        "all": [
+          {
+            "week": [
+              2,
+              4
+            ]
+          },
+          {
+            "routine": "night_call",
+            "in": [
+              "daily",
+              "alt"
+            ]
+          }
+        ],
+        "weight": 9
+      },
+      "speaker": "her",
+      "text": "card.c08.text",
+      "source": "community",
+      "choices": [
+        {
+          "label": "card.c08.a",
+          "type": "minigame",
+          "love": "time",
+          "minigame": {
+            "kind": "hold",
+            "params": {
+              "zone": [
+                0.6,
+                0.85
+              ],
+              "seconds": 3
+            },
+            "threshold": 0.5,
+            "onSuccess": {
+              "affection": 4,
+              "stamina": -5,
+              "reply": "card.c08.a.ok"
+            },
+            "onFail": {
+              "affection": -1,
+              "stamina": -8,
+              "reply": "card.c08.a.fail"
+            }
+          }
+        },
+        {
+          "label": "card.c08.b",
+          "type": "safe",
+          "effects": {
+            "affection": 2,
+            "stamina": -2
+          },
+          "reply": "card.c08.b.reply"
+        },
+        {
+          "label": "card.c08.c",
+          "type": "safe",
+          "effects": {
+            "affection": -3,
+            "stamina": 5
+          },
+          "affectionBy": {
+            "contact": {
+              "caller": -2
+            },
+            "personality": {
+              "tsundere": 1,
+              "planner": 1
+            }
+          },
+          "reply": "card.c08.c.reply"
+        }
+      ]
+    },
+    {
+      "id": "c09_fell_asleep_call",
+      "schema": 1,
+      "category": "contact",
+      "stage": [
+        "some"
+      ],
+      "tone": "negative",
+      "trigger": {
+        "all": [
+          {
+            "stat": "stamina",
+            "lte": 30
+          },
+          {
+            "routine": "night_call",
+            "in": [
+              "daily",
+              "alt",
+              "weekly"
+            ]
+          }
+        ],
+        "weight": 11
+      },
+      "speaker": "me",
+      "text": "card.c09.text",
+      "source": "community",
+      "onShow": {
+        "stamina": 10
+      },
+      "choices": [
+        {
+          "label": "card.c09.a",
+          "type": "safe",
+          "effects": {
+            "affection": -1,
+            "stress": -2
+          },
+          "affectionBy": {
+            "personality": {
+              "homebody": 2
+            },
+            "contact": {
+              "caller": -1
+            }
+          },
+          "reply": "card.c09.a.reply"
+        },
+        {
+          "label": "card.c09.b",
+          "type": "roll",
+          "dc": 15,
+          "mine": "lie",
+          "mods": {
+            "personality": {
+              "planner": -2
+            }
+          },
+          "onSuccess": {
+            "reply": "card.c09.b.ok"
+          },
+          "onFail": {
+            "affection": -6,
+            "remember": "lied_sleep",
+            "fx": "heart_crack",
+            "reply": "card.c09.b.fail"
+          }
+        },
+        {
+          "label": "card.c09.c",
+          "type": "roll",
+          "dc": 12,
+          "mods": {
+            "personality": {
+              "social": 2,
+              "tsundere": 1,
+              "planner": -2
+            }
+          },
+          "onSuccess": {
+            "affection": 4,
+            "fx": "laugh",
+            "reply": "card.c09.c.ok"
+          },
+          "onFail": {
+            "affection": -3,
+            "reply": "card.c09.c.fail"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c10_hair_disaster",
+      "schema": 1,
+      "category": "chain",
+      "stage": [
+        "some"
+      ],
+      "tone": "negative",
+      "pool": false,
+      "trigger": {
+        "flag": "hair_failed"
+      },
+      "speaker": "me",
+      "text": "card.c10.text",
+      "source": "original",
+      "choices": [
+        {
+          "label": "card.c10.a",
+          "type": "safe",
+          "effects": {
+            "stress": 3,
+            "setFlag": "cap_on",
+            "schedule": {
+              "card": "c11_why_your_hair",
+              "inWeeks": 1
+            }
+          },
+          "reply": "card.c10.a.reply"
+        },
+        {
+          "label": "card.c10.b",
+          "type": "safe",
+          "requires": {
+            "stat": "money",
+            "gte": 30000
+          },
+          "effects": {
+            "money": -30000,
+            "looks": 3,
+            "clearFlag": "hair_failed"
+          },
+          "reply": "card.c10.b.reply"
+        },
+        {
+          "label": "card.c10.c",
+          "type": "safe",
+          "effects": {
+            "stress": 6,
+            "schedule": {
+              "card": "c11_why_your_hair",
+              "inWeeks": 1
+            }
+          },
+          "reply": "card.c10.c.reply"
+        }
+      ]
+    },
+    {
+      "id": "c11_why_your_hair",
+      "schema": 1,
+      "category": "chain",
+      "stage": [
+        "some"
+      ],
+      "tone": "neutral",
+      "pool": false,
+      "trigger": {
+        "flag": "hair_failed"
+      },
+      "speaker": "her",
+      "text": "card.c11.text",
+      "source": "original",
+      "choices": [
+        {
+          "label": "card.c11.a",
+          "type": "safe",
+          "effects": {
+            "affection": 1,
+            "stress": 2,
+            "clearFlag": "hair_failed"
+          },
+          "affectionBy": {
+            "personality": {
+              "social": 1,
+              "spontaneous": 1
+            }
+          },
+          "reply": "card.c11.a.reply"
+        },
+        {
+          "label": "card.c11.b",
+          "type": "roll",
+          "dc": 14,
+          "effects": {
+            "clearFlag": "hair_failed"
+          },
+          "mods": {
+            "personality": {
+              "tsundere": 2,
+              "spontaneous": 2,
+              "planner": -2
+            }
+          },
+          "onSuccess": {
+            "affection": 3,
+            "reply": "card.c11.b.ok"
+          },
+          "onFail": {
+            "affection": -2,
+            "remember": "hair_disaster",
+            "reply": "card.c11.b.fail"
+          }
+        },
+        {
+          "label": "card.c11.c",
+          "type": "roll",
+          "dc": 10,
+          "requires": {
+            "flag": "cap_on"
+          },
+          "effects": {
+            "clearFlag": "hair_failed"
+          },
+          "mods": {
+            "personality": {
+              "social": 2
+            }
+          },
+          "onSuccess": {
+            "affection": 5,
+            "fx": "laugh",
+            "reply": "card.c11.c.ok"
+          },
+          "onFail": {
+            "affection": -1,
+            "reply": "card.c11.c.fail"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c12_friend_push_pull",
+      "schema": 1,
+      "category": "side",
+      "stage": [
+        "some"
+      ],
+      "tone": "neutral",
+      "trigger": {
+        "all": [
+          {
+            "week": [
+              2,
+              3
+            ]
+          }
+        ],
+        "weight": 8
+      },
+      "speaker": "friend",
+      "text": "card.c12.text",
+      "source": "community",
+      "choices": [
+        {
+          "label": "card.c12.a",
+          "type": "roll",
+          "dc": 15,
+          "mods": {
+            "personality": {
+              "tsundere": 3,
+              "planner": -2
+            },
+            "contact": {
+              "frequent": -3,
+              "batch": 2
+            }
+          },
+          "onSuccess": {
+            "affection": 6,
+            "reply": "card.c12.a.ok"
+          },
+          "onFail": {
+            "affection": -8,
+            "remember": "ghosted_3days",
+            "fx": "heart_crack",
+            "reply": "card.c12.a.fail"
+          },
+          "mine": "late"
+        },
+        {
+          "label": "card.c12.b",
+          "type": "safe",
+          "effects": {
+            "affection": 1,
+            "stress": 1
+          },
+          "reply": "card.c12.b.reply"
+        },
+        {
+          "label": "card.c12.c",
+          "type": "safe",
+          "effects": {
+            "stress": -4
+          },
+          "reply": "card.c12.c.reply"
+        }
+      ]
+    },
+    {
+      "id": "c13_her_overtime",
+      "schema": 1,
+      "category": "daily",
+      "stage": [
+        "some"
+      ],
+      "tone": "negative",
+      "trigger": {
+        "all": [
+          {
+            "week": [
+              1,
+              4
+            ]
+          }
+        ],
+        "weight": 9
+      },
+      "speaker": "her",
+      "text": "card.c13.text",
+      "source": "community",
+      "variants": [
+        {
+          "if": {
+            "her": "situation",
+            "is": "jobseeker"
+          },
+          "text": "card.c13.text.jobseeker"
+        },
+        {
+          "if": {
+            "her": "situation",
+            "is": "newbie"
+          },
+          "text": "card.c13.text.newbie"
+        },
+        {
+          "if": {
+            "her": "situation",
+            "is": "grad"
+          },
+          "text": "card.c13.text.grad"
+        },
+        {
+          "if": {
+            "her": "situation",
+            "is": "shift"
+          },
+          "text": "card.c13.text.shift"
+        }
+      ],
+      "choices": [
+        {
+          "label": "card.c13.a",
+          "type": "safe",
+          "requires": {
+            "stat": "money",
+            "gte": 20000
+          },
+          "effects": {
+            "money": -20000,
+            "affection": 4
+          },
+          "love": "gifts",
+          "reply": "card.c13.a.reply"
+        },
+        {
+          "label": "card.c13.b",
+          "type": "safe",
+          "effects": {
+            "affection": 3,
+            "stress": 3
+          },
+          "love": "words",
+          "reply": "card.c13.b.reply"
+        },
+        {
+          "label": "card.c13.c",
+          "type": "roll",
+          "dc": 16,
+          "mine": "compare",
+          "mods": {
+            "personality": {
+              "planner": 3,
+              "tsundere": -2
+            }
+          },
+          "onSuccess": {
+            "affection": 2,
+            "reply": "card.c13.c.ok"
+          },
+          "onFail": {
+            "affection": -5,
+            "remember": "solution_mode",
+            "reply": "card.c13.c.fail"
+          }
+        },
+        {
+          "label": "card.c13.d",
+          "type": "safe",
+          "requires": {
+            "stat": "stamina",
+            "gte": 25
+          },
+          "effects": {
+            "stamina": -12,
+            "affection": 5
+          },
+          "love": "care",
+          "reply": "card.c13.d.reply"
+        }
+      ]
+    },
+    {
+      "id": "c14_boss_weekend_shift",
+      "schema": 1,
+      "category": "side",
+      "stage": [
+        "some"
+      ],
+      "tone": "neutral",
+      "trigger": {
+        "all": [
+          {
+            "week": [
+              2,
+              4
+            ]
+          },
+          {
+            "counter": "action.parttime",
+            "gte": 1
+          }
+        ],
+        "weight": 9
+      },
+      "speaker": "boss",
+      "text": "card.c14.text",
+      "source": "original",
+      "choices": [
+        {
+          "label": "card.c14.a",
+          "type": "safe",
+          "mine": "cancel",
+          "effects": {
+            "money": 120000,
+            "stamina": -15,
+            "affection": -2,
+            "setFlag": "weekend_busy"
+          },
+          "affectionBy": {
+            "personality": {
+              "homebody": 2
+            }
+          },
+          "reply": "card.c14.a.reply"
+        },
+        {
+          "label": "card.c14.b",
+          "type": "safe",
+          "effects": {
+            "stress": 3,
+            "incr": {
+              "boss_annoyed": 1
+            }
+          },
+          "reply": "card.c14.b.reply"
+        },
+        {
+          "label": "card.c14.c",
+          "type": "safe",
+          "effects": {
+            "money": 60000,
+            "stamina": -8
+          },
+          "reply": "card.c14.c.reply"
+        }
+      ]
+    },
+    {
+      "id": "c15_mom_side_dish",
+      "schema": 1,
+      "category": "side",
+      "stage": [
+        "some"
+      ],
+      "tone": "positive",
+      "trigger": {
+        "all": [
+          {
+            "week": [
+              2,
+              4
+            ]
+          }
+        ],
+        "weight": 6
+      },
+      "speaker": "mom",
+      "text": "card.c15.text",
+      "source": "original",
+      "onShow": {
+        "money": 30000
+      },
+      "choices": [
+        {
+          "label": "card.c15.a",
+          "type": "safe",
+          "effects": {
+            "stress": -3,
+            "setFlag": "mom_knows"
+          },
+          "reply": "card.c15.a.reply"
+        },
+        {
+          "label": "card.c15.b",
+          "type": "safe",
+          "effects": {
+            "stress": -1
+          },
+          "reply": "card.c15.b.reply"
+        },
+        {
+          "label": "card.c15.c",
+          "type": "roll",
+          "dc": 12,
+          "love": "care",
+          "mods": {
+            "personality": {
+              "homebody": 3,
+              "social": 1,
+              "planner": -1
+            }
+          },
+          "onSuccess": {
+            "affection": 4,
+            "stamina": -3,
+            "reply": "card.c15.c.ok"
+          },
+          "onFail": {
+            "affection": -1,
+            "reply": "card.c15.c.fail"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c16_weekend_no_ask",
+      "schema": 1,
+      "category": "daily",
+      "stage": [
+        "some"
+      ],
+      "tone": "neutral",
+      "trigger": {
+        "all": [
+          {
+            "week": [
+              2,
+              4
+            ]
+          },
+          {
+            "notFlag": "weekend_busy"
+          }
+        ],
+        "weight": 10
+      },
+      "speaker": "her",
+      "text": "card.c16.text",
+      "source": "community",
+      "choices": [
+        {
+          "label": "card.c16.a",
+          "type": "branch",
+          "branches": [
+            {
+              "if": {
+                "her": "personality",
+                "is": "homebody"
+              },
+              "effects": {
+                "affection": 2,
+                "stamina": 10,
+                "stress": -3,
+                "reply": "card.c16.a.homebody"
+              }
+            },
+            {
+              "effects": {
+                "affection": -4,
+                "stamina": 10,
+                "stress": -3,
+                "reply": "card.c16.a.reply"
+              }
+            }
+          ]
+        },
+        {
+          "label": "card.c16.b",
+          "type": "safe",
+          "love": "time",
+          "effects": {
+            "affection": 3,
+            "setFlag": "knows_date_taste",
+            "remember": "asked_weekend"
+          },
+          "reply": "card.c16.b.reply"
+        },
+        {
+          "label": "card.c16.c",
+          "type": "safe",
+          "effects": {
+            "affection": -2
+          },
+          "affectionBy": {
+            "personality": {
+              "tsundere": 3,
+              "social": 1
+            }
+          },
+          "reply": "card.c16.c.reply"
+        }
+      ]
+    },
+    {
+      "id": "c17_checkout_eyecontact",
+      "schema": 1,
+      "category": "date",
+      "stage": [
+        "some"
+      ],
+      "tone": "neutral",
+      "trigger": {
+        "all": [
+          {
+            "flag": "dated_this_week"
+          },
+          {
+            "lastPlace": "restaurant"
+          }
+        ],
+        "weight": 14
+      },
+      "speaker": "me",
+      "text": "card.c17.text",
+      "source": "survey",
+      "choices": [
+        {
+          "label": "card.c17.a",
+          "type": "safe",
+          "effects": {
+            "money": -45000,
+            "affection": 2
+          },
+          "affectionBy": {
+            "personality": {
+              "planner": -1,
+              "tsundere": 1
+            }
+          },
+          "reply": "card.c17.a.reply"
+        },
+        {
+          "label": "card.c17.b",
+          "type": "safe",
+          "effects": {
+            "money": -22000,
+            "affection": -1
+          },
+          "affectionBy": {
+            "personality": {
+              "planner": 3,
+              "tsundere": -2
+            },
+            "situation": {
+              "jobseeker": 2
+            }
+          },
+          "reply": "card.c17.b.reply"
+        },
+        {
+          "label": "card.c17.c",
+          "type": "roll",
+          "dc": 14,
+          "mods": {
+            "personality": {
+              "social": 2
+            },
+            "situation": {
+              "newbie": 2,
+              "shift": 1,
+              "jobseeker": -4,
+              "grad": -2
+            }
+          },
+          "onSuccess": {
+            "reply": "card.c17.c.ok"
+          },
+          "onFail": {
+            "affection": -6,
+            "remember": "freeloader",
+            "fx": "heart_crack",
+            "reply": "card.c17.c.fail"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c18_carry_bag",
+      "schema": 1,
+      "category": "date",
+      "stage": [
+        "some"
+      ],
+      "tone": "neutral",
+      "trigger": {
+        "any": [
+          {
+            "flag": "dated_this_week"
+          },
+          {
+            "week": [
+              3,
+              4
+            ]
+          }
+        ],
+        "weight": 8
+      },
+      "speaker": "her",
+      "text": "card.c18.text",
+      "source": "community",
+      "choices": [
+        {
+          "label": "card.c18.a",
+          "type": "minigame",
+          "love": "care",
+          "minigame": {
+            "kind": "hold",
+            "params": {
+              "zone": [
+                0.55,
+                0.8
+              ],
+              "seconds": 4
+            },
+            "threshold": 0.5,
+            "onSuccess": {
+              "affection": 4,
+              "stamina": -8,
+              "fx": "sweat",
+              "reply": "card.c18.a.ok"
+            },
+            "onFail": {
+              "affection": 1,
+              "stamina": -12,
+              "reply": "card.c18.a.fail"
+            }
+          }
+        },
+        {
+          "label": "card.c18.b",
+          "type": "safe",
+          "effects": {
+            "affection": 1,
+            "stamina": -3
+          },
+          "reply": "card.c18.b.reply"
+        },
+        {
+          "label": "card.c18.c",
+          "type": "safe",
+          "effects": {
+            "affection": -4
+          },
+          "reply": "card.c18.c.reply"
+        }
+      ]
+    },
+    {
+      "id": "c19_confession",
+      "schema": 1,
+      "category": "beat",
+      "stage": [
+        "some"
+      ],
+      "tone": "positive",
+      "pool": false,
+      "trigger": {
+        "all": [
+          {
+            "week": [
+              4,
+              4
+            ]
+          }
+        ]
+      },
+      "speaker": "me",
+      "text": "card.c19.text",
+      "source": "original",
+      "choices": [
+        {
+          "label": "card.c19.a",
+          "type": "roll",
+          "dc": 18,
+          "critMargin": 10,
+          "statMods": {
+            "affection": 0.1,
+            "looks": 0.05
+          },
+          "mods": {
+            "memory": {
+              "noticed_change": 2,
+              "asked_weekend": 1,
+              "lied_sleep": -3,
+              "freeloader": -3,
+              "solution_mode": -2,
+              "ghosted_3days": -3
+            }
+          },
+          "onSuccess": {
+            "ending": "dating_start",
+            "reply": "card.c19.a.ok"
+          },
+          "onCrit": {
+            "ending": "dating_perfect",
+            "reply": "card.c19.a.crit"
+          },
+          "onFail": {
+            "affection": -5,
+            "endingCheck": true,
+            "reply": "card.c19.a.fail"
+          }
+        },
+        {
+          "label": "card.c19.b",
+          "type": "roll",
+          "dc": 15,
+          "statMods": {
+            "affection": 0.1
+          },
+          "mods": {
+            "personality": {
+              "tsundere": 3,
+              "spontaneous": 2,
+              "planner": -3
+            },
+            "memory": {
+              "noticed_change": 2,
+              "lied_sleep": -3,
+              "freeloader": -3,
+              "ghosted_3days": -3
+            }
+          },
+          "onSuccess": {
+            "ending": "dating_start",
+            "reply": "card.c19.b.ok"
+          },
+          "onFail": {
+            "ending": "friend_zone",
+            "reply": "card.c19.b.fail"
+          }
+        },
+        {
+          "label": "card.c19.c",
+          "type": "roll",
+          "dc": 16,
+          "critMargin": 9,
+          "requires": {
+            "item": "letter_set"
+          },
+          "effects": {
+            "useItem": "letter_set"
+          },
+          "statMods": {
+            "affection": 0.1
+          },
+          "mods": {
+            "love": {
+              "words": 3,
+              "time": 1
+            },
+            "memory": {
+              "noticed_change": 2,
+              "lied_sleep": -3,
+              "freeloader": -3
+            }
+          },
+          "onSuccess": {
+            "ending": "dating_start",
+            "reply": "card.c19.c.ok"
+          },
+          "onCrit": {
+            "ending": "dating_perfect",
+            "reply": "card.c19.c.crit"
+          },
+          "onFail": {
+            "affection": -3,
+            "endingCheck": true,
+            "reply": "card.c19.c.fail"
+          }
+        },
+        {
+          "label": "card.c19.d",
+          "type": "safe",
+          "effects": {
+            "ending": "friend_zone"
+          },
+          "reply": "card.c19.d.reply"
+        }
+      ]
+    },
+    {
+      "id": "c20_small_gift",
+      "schema": 1,
+      "category": "gift",
+      "stage": [
+        "some"
+      ],
+      "tone": "positive",
+      "trigger": {
+        "all": [
+          {
+            "week": [
+              2,
+              4
+            ]
+          },
+          {
+            "any": [
+              {
+                "item": "flowers"
+              },
+              {
+                "item": "chocolate"
+              },
+              {
+                "item": "letter_set"
+              }
+            ]
+          }
+        ],
+        "weight": 12
+      },
+      "speaker": "me",
+      "text": "card.c20.text",
+      "source": "original",
+      "choices": [
+        {
+          "label": "card.c20.a",
+          "type": "safe",
+          "requires": {
+            "item": "flowers"
+          },
+          "love": "gifts",
+          "effects": {
+            "useItem": "flowers",
+            "affection": 5,
+            "fx": "flowers"
+          },
+          "reply": "card.c20.a.reply"
+        },
+        {
+          "label": "card.c20.b",
+          "type": "safe",
+          "requires": {
+            "item": "chocolate"
+          },
+          "love": "gifts",
+          "effects": {
+            "useItem": "chocolate",
+            "affection": 3
+          },
+          "reply": "card.c20.b.reply"
+        },
+        {
+          "label": "card.c20.c",
+          "type": "safe",
+          "requires": {
+            "item": "letter_set"
+          },
+          "love": "words",
+          "effects": {
+            "useItem": "letter_set",
+            "affection": 4
+          },
+          "reply": "card.c20.c.reply"
+        },
+        {
+          "label": "card.c20.d",
+          "type": "safe",
+          "effects": {},
+          "reply": "card.c20.d.reply"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+<!-- IL2CPP (iOS/Android) strips code it cannot see being used. Newtonsoft fills Core's data classes by reflection,
+     so keep the whole Core assembly. -->
+<linker>
+  <assembly fullname="LoveSurvival.Core" preserve="all"/>
+</linker>

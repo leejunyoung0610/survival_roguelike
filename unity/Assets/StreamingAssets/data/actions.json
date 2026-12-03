@@ -1,0 +1,205 @@
+{
+  "schema": 1,
+  "actions": [
+    {
+      "id": "parttime",
+      "name": "action.parttime",
+      "desc": "action.parttime.desc",
+      "category": "money",
+      "requires": {
+        "stat": "stamina",
+        "gte": 15
+      },
+      "effects": {
+        "money": 150000,
+        "stamina": -15,
+        "stress": 5
+      }
+    },
+    {
+      "id": "study",
+      "name": "action.study",
+      "desc": "action.study.desc",
+      "category": "growth",
+      "requires": {
+        "stat": "stamina",
+        "gte": 10
+      },
+      "effects": {
+        "stamina": -10,
+        "stress": 8,
+        "career": 5
+      }
+    },
+    {
+      "id": "exercise",
+      "name": "action.exercise",
+      "desc": "action.exercise.desc",
+      "category": "growth",
+      "requires": {
+        "stat": "stamina",
+        "gte": 10
+      },
+      "effects": {
+        "stamina": -10,
+        "stress": -5
+      },
+      "minigame": {
+        "kind": "tap",
+        "params": {
+          "seconds": 5,
+          "targetTaps": 35
+        },
+        "threshold": 0,
+        "scale": {
+          "looks": [
+            1,
+            5
+          ]
+        }
+      }
+    },
+    {
+      "id": "haircut",
+      "name": "action.haircut",
+      "desc": "action.haircut.desc",
+      "category": "looks",
+      "cooldown": 2,
+      "options": [
+        {
+          "id": "dandy",
+          "name": "action.haircut.dandy",
+          "cost": 20000,
+          "minigame": {
+            "kind": "cut",
+            "params": {
+              "cuts": 3,
+              "speed": 1.0
+            },
+            "threshold": 0.3,
+            "onSuccess": {
+              "looks": 4,
+              "fx": "hair_done"
+            },
+            "onFail": {
+              "looks": -6,
+              "setFlag": "hair_failed",
+              "fx": "hair_fail",
+              "schedule": {
+                "card": "c10_hair_disaster",
+                "inWeeks": 0
+              }
+            }
+          }
+        },
+        {
+          "id": "twoblock",
+          "name": "action.haircut.twoblock",
+          "cost": 20000,
+          "minigame": {
+            "kind": "cut",
+            "params": {
+              "cuts": 3,
+              "speed": 1.2
+            },
+            "threshold": 0.35,
+            "onSuccess": {
+              "looks": 5,
+              "fx": "hair_done"
+            },
+            "onFail": {
+              "looks": -6,
+              "setFlag": "hair_failed",
+              "fx": "hair_fail",
+              "schedule": {
+                "card": "c10_hair_disaster",
+                "inWeeks": 0
+              }
+            }
+          }
+        },
+        {
+          "id": "perm",
+          "name": "action.haircut.perm",
+          "cost": 80000,
+          "minigame": {
+            "kind": "cut",
+            "params": {
+              "cuts": 3,
+              "speed": 1.5
+            },
+            "threshold": 0.45,
+            "onSuccess": {
+              "looks": 8,
+              "fx": "hair_done"
+            },
+            "onFail": {
+              "looks": -6,
+              "setFlag": "hair_failed",
+              "fx": "hair_fail",
+              "schedule": {
+                "card": "c10_hair_disaster",
+                "inWeeks": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "rest",
+      "name": "action.rest",
+      "desc": "action.rest.desc",
+      "category": "rest",
+      "effects": {
+        "stamina": 20,
+        "stress": -10,
+        "affection": -1
+      }
+    },
+    {
+      "id": "date",
+      "name": "action.date",
+      "desc": "action.date.desc",
+      "category": "love",
+      "optionsFrom": "places",
+      "requires": {
+        "all": [
+          {
+            "stat": "stamina",
+            "gte": 8
+          },
+          {
+            "flag": "first_date_done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "contact",
+      "name": "action.contact",
+      "desc": "action.contact.desc",
+      "category": "love",
+      "effects": {
+        "affection": 2,
+        "stress": 2
+      }
+    },
+    {
+      "id": "drink_with_friend",
+      "name": "action.drink_with_friend",
+      "desc": "action.drink_with_friend.desc",
+      "category": "rest",
+      "requires": {
+        "stat": "stamina",
+        "gte": 10
+      },
+      "effects": {
+        "money": -50000,
+        "stamina": -10,
+        "stress": -15,
+        "affection": -3
+      }
+    }
+  ]
+}

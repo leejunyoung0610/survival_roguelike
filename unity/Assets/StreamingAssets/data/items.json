@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "items": [
+    { "id": "chocolate", "name": "item.chocolate", "desc": "item.chocolate.desc", "price": 15000, "stack": 3 },
+    { "id": "flowers", "name": "item.flowers", "desc": "item.flowers.desc", "price": 50000, "stack": 1 },
+    { "id": "letter_set", "name": "item.letter_set", "desc": "item.letter_set.desc", "price": 10000, "stack": 1 },
+    { "id": "memo_app", "name": "item.memo_app", "desc": "item.memo_app.desc", "price": 10000, "stack": 1, "consumable": false,
+      "onBuy": { "sense": 1, "setFlag": "has_memo" } },
+    { "id": "vitamin", "name": "item.vitamin", "desc": "item.vitamin.desc", "price": 30000, "stack": 1, "consumable": false,
+      "onBuy": { "stamina": 10 }, "weekly": { "stamina": 5 } }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "patterns": {
+    "tap":         { "ios": "selection",      "android": [0, 12],                  "amp": [0, 90] },
+    "light":       { "ios": "impact_light",   "android": [0, 20],                  "amp": [0, 110] },
+    "medium":      { "ios": "impact_medium",  "android": [0, 35],                  "amp": [0, 170] },
+    "heavy":       { "ios": "impact_heavy",   "android": [0, 60],                  "amp": [0, 255] },
+    "success":     { "ios": "notify_success", "android": [0, 30, 60, 45],          "amp": [0, 150, 0, 230] },
+    "fail":        { "ios": "notify_error",   "android": [0, 70, 50, 70],          "amp": [0, 230, 0, 160] },
+    "crit":        { "ios": "impact_heavy",   "android": [0, 30, 40, 30, 40, 90],  "amp": [0, 170, 0, 220, 0, 255] },
+    "heart_crack": { "ios": "notify_error",   "android": [0, 40, 30, 140],         "amp": [0, 200, 0, 255] },
+    "coin":        { "ios": "impact_light",   "android": [0, 15, 40, 15],          "amp": [0, 120, 0, 120] },
+    "sparkle":     { "ios": "notify_success", "android": [0, 15, 30, 15, 30, 15],  "amp": [0, 100, 0, 140, 0, 180] },
+    "mine":        { "ios": "notify_warning", "android": [0, 120],                 "amp": [0, 255] },
+    "hair_fail":   { "ios": "notify_error",   "android": [0, 50, 80, 50, 80, 50],  "amp": [0, 255, 0, 200, 0, 150] },
+    "hair_done":   { "ios": "impact_medium",  "android": [0, 25, 40, 25],          "amp": [0, 160, 0, 200] },
+    "laugh":       { "ios": "impact_light",   "android": [0, 15, 25, 15, 25, 15],  "amp": [0, 120, 0, 120, 0, 120] },
+    "sweat":       { "ios": "impact_medium",  "android": [0, 80],                  "amp": [0, 140] },
+    "flowers":     { "ios": "notify_success", "android": [0, 20, 50, 40],          "amp": [0, 120, 0, 200] }
+  },
+  "auto": {
+    "roll.crit": "crit",
+    "roll.success": "success",
+    "roll.fail": "fail",
+    "roll.critfail": "heart_crack",
+    "stat.affection.up": "light",
+    "stat.affection.down": "medium",
+    "stat.affection.down_big": "heart_crack",
+    "stat.money.down": "coin",
+    "mine": "mine",
+    "love": "sparkle",
+    "ending": "heavy",
+    "minigame.success": "success",
+    "minigame.fail": "fail"
+  },
+  "thresholds": { "affectionUp": 3, "affectionDown": -3, "affectionDownBig": -6 }
+}

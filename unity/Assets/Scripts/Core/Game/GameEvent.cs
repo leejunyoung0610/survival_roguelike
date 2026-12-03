@@ -1,0 +1,59 @@
+namespace LoveSurvival.Core
+{
+    public enum GameEventType
+    {
+        RunStarted,
+        WeekStarted,
+        WeekEnding,
+        WeekEnded,
+        ActionDone,
+        CardShown,
+        Reply,
+        StatChanged,
+        FlagChanged,
+        ItemChanged,
+        MemoryAdded,
+        Roll,
+        MinigameRequested,
+        MinigameResult,
+        Fx,
+        Haptic,
+        Date,
+        MineHit,
+        LoveHit,
+        RoutineChanged,
+        Ending,
+        Warning,
+    }
+
+    /// <summary>
+    /// Everything the view needs to animate. The session appends these; the view drains them each frame.
+    /// Fields are used per type (see factory methods). Keys are string-table keys unless noted.
+    /// </summary>
+    public sealed class GameEvent
+    {
+        public GameEventType Type;
+        /// <summary>stat id, flag, item id, card id, fx/haptic name, ending id, place id, minigame kind …</summary>
+        public string Id;
+        /// <summary>String-table key for text events (reply, card text).</summary>
+        public string TextKey;
+        /// <summary>Fully formatted display text (resolved at emit time so tokens like {observed} stay correct).</summary>
+        public string Text;
+        public int Old;
+        public int New;
+        public int Delta;
+        public double Score;
+        public string Extra;
+        public RollResult Roll;
+
+        public override string ToString()
+        {
+            switch (Type)
+            {
+                case GameEventType.StatChanged: return Type + " " + Id + " " + Old + "→" + New + " (" + (Delta >= 0 ? "+" : "") + Delta + ")";
+                case GameEventType.Roll: return Type + " d20=" + Roll.Natural + "+" + Roll.Modifier + " vs " + Roll.Dc + " → " + Roll.Outcome;
+                default: return Type + " " + Id + (Text != null ? " \"" + Text + "\"" : TextKey != null ? " [" + TextKey + "]" : "") + (Extra != null ? " " + Extra : "");
+            }
+        }
+    }
+}

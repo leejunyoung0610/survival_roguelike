@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "config": "config.json",
+  "herGen": "her_gen.json",
+  "actions": "actions.json",
+  "routines": "routines.json",
+  "places": "places.json",
+  "items": "items.json",
+  "endings": "endings.json",
+  "beats": "beats.json",
+  "haptics": "haptics.json",
+  "cards": ["cards/slice.json"],
+  "strings": { "ko": ["strings/ko.json"] }
+}

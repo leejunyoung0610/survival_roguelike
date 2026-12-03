@@ -1,0 +1,16 @@
+# dotnet
+sim/**/bin/
+sim/**/obj/
+sim/out_report.json
+# Unity (when this folder is opened as a project)
+unity/[Ll]ibrary/
+unity/[Tt]emp/
+unity/[Oo]bj/
+unity/[Bb]uild/
+unity/[Bb]uilds/
+unity/[Ll]ogs/
+unity/[Uu]ser[Ss]ettings/
+unity/*.csproj
+unity/*.sln
+.DS_Store
+__pycache__/
