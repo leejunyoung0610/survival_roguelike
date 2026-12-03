@@ -1,5 +1,10 @@
 <!-- IL2CPP (iOS/Android) strips code it cannot see being used. Newtonsoft fills Core's data classes by reflection,
-     so keep the whole Core assembly. -->
+     so keep the whole Core assembly. Content-pack signature checks create RSA/SHA-256 through factories. -->
 <linker>
   <assembly fullname="LoveSurvival.Core" preserve="all"/>
+  <assembly fullname="mscorlib">
+    <type fullname="System.Security.Cryptography.RSACryptoServiceProvider" preserve="all"/>
+    <type fullname="System.Security.Cryptography.SHA256Managed" preserve="all"/>
+    <type fullname="System.Security.Cryptography.CryptoConfig" preserve="all"/>
+  </assembly>
 </linker>

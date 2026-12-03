@@ -14,14 +14,18 @@ unity/Assets/
     config.json                주차·수치 범위·배율·판정·디렉터 설정
     her_gen.json               그녀 랜덤 생성 (성격5 × 상황4 × 연락4 × 사랑의 언어4 × 지뢰6 = 1,920)
     actions.json routines.json places.json items.json endings.json beats.json haptics.json
-    cards/slice.json           슬라이스 카드 20장
-    strings/ko.json            한국어 문자열 ({her:이가} 같은 조사 자동 처리)
+    cards/slice.json           슬라이스 카드 20장 (content/sheets에서 생성)
+    strings/ko.json            한국어 문자열 ({her:이가} 같은 조사 자동 처리, content/sheets에서 생성)
+    content.json               콘텐츠 버전 + 파일별 SHA-256 (원격 팩 기준점)
+    remote.json                원격 팩 주소·서명 공개키·분석 전송 설정 (기본: 꺼짐)
   Scripts/Core/                ← 엔진 (UnityEngine 참조 없음, asmdef noEngineReferences)
     Data/   GameData(로더) · Defs(스키마) · Strings(문자열·조사)
     State/  GameState(세이브 가능한 전체 상태) · HerGenerator
     Rules/  Conditions(조건 해석기) · Rolls(d20 판정)
     Director/CardDirector     예약 → 필수 비트 → 선택 비트 → (아크 자리) → 가중치 뽑기
     Game/   GameSession(주간 흐름·효과·카드·행동·미리보기) · GameEvent
+    Content/ContentManifest·ContentResolver  원격 팩 판단 (서명·minApp·버전·해시·바뀐 파일만)
+    Analytics/AnalyticsMapper  게임 이벤트 → 분석 이벤트 (docs/ANALYTICS.md)
   Scripts/Stage/               ← 무대 (UnityEngine 참조 없음): SD 캐릭터 파츠 + 뼈대(컷아웃), 이벤트 → 반응
     Geometry   V2·Rgba·IPainter (선·원·둥근 사각형·글자 + 스프라이트·배경 자르기)
     ArtAtlas   스프라이트 목록·기준점·옷 색·머리색 (Resources/Art/sprites.json)
@@ -33,7 +37,9 @@ unity/Assets/
   Editor/ArtImportSettings     그림 임포트 설정 고정 (밉맵 없음·고화질 압축)
   Scripts/Unity/               ← Unity 연결부
     GameBootstrap              데이터 로드, 세션 보유, 이벤트 전달, 진동 재생, 자동 저장
-    DataLoader                 StreamingAssets 읽기 (안드로이드 APK 내부 포함)
+    DataLoader                 StreamingAssets 읽기 (안드로이드 APK 내부 포함) + 검증된 다운로드 팩 우선
+    ContentCache               원격 팩 백그라운드 다운로드 → 검증 → 다음 실행부터 적용
+    AnalyticsService           익명 이벤트 기록 (기기 안 큐, 설정 시 묶음 전송, 끌 수 있음)
     Haptics/                   haptics.json 패턴 → iOS UIFeedbackGenerator / Android VibrationEffect
     Debug/DebugPlayUI          지금 바로 플레이할 수 있는 IMGUI 화면 + 미니게임 3종(연타·홀드·컷), 위쪽에 무대
     UiSkin                     한글 폰트 + 파스텔 둥근 버튼·말풍선·게이지 (텍스처는 실행 중 생성)
@@ -48,6 +54,10 @@ tools/art/build_art.py         임시 그림 생성기: SVG 파츠 → PNG + spr
 tools/art/preview.py           파츠 겹쳐보기 시트
 tools/fonts/subset_fonts.py    폰트 서브셋 + charset.txt (검사기가 문자열 글자 범위를 확인)
 tools/unity_metas.py           새 파일의 .meta를 경로 기반 고정 GUID로 생성
+content/sheets/                ← 카드·선택지·문자열 원본 (CSV 3개, 엑셀/구글 시트로 작성 가능)
+tools/content/sheets.py        시트 → 게임 JSON 변환기 (행 단위 오류, 검사기 통과해야 씀) · xlsx 내보내기 · 왕복 검사
+tools/content/pack.py          content.json 버전 · 서명 키 · 원격 팩 publish/verify
+tools/analytics/metrics.py     D1/D7·완주율·엔딩·그만둔 카드·안 고르는 선택지
 tools/validate.py              데이터 검사기 (+ 그림·폰트 범위 검사)
 tools/check_all.sh             위 검사를 한 번에
 ```
@@ -106,9 +116,13 @@ Package Manager → **+** → Install package by name… → `com.unity.nuget.ne
 
 ## 콘텐츠 추가 흐름
 
-1. `cards/*.json`에 카드를 쓰고 `strings/ko.json`에 대사를 넣는다. (새 팩이면 `manifest.json`의 `cards`에 파일 추가)
-2. `python3 tools/validate.py` — 없는 문자열, 오타 난 id, 아무도 안 켜는 플래그, 도달할 수 없는 카드 등을 잡는다.
+카드와 대사의 원본은 **시트**(`content/sheets/*.csv`, 또는 엑셀/구글 시트 한 파일)다. 자세한 표기법: `docs/CONTENT.md`.
+
+1. `content/sheets`의 cards·choices 탭에 한 줄씩 쓴다. 조건·효과는 `affection>=40; flag:x`, `affection+5; remember:x` 같은 짧은 표기.
+2. `python3 tools/content/sheets.py build content/sheets` — 틀린 칸은 "choices row 12 [effects]: unknown stat 'charm'"처럼 알려주고
+   아무것도 쓰지 않는다. 통과하면 게임 JSON을 쓰고 콘텐츠 버전을 올린다.
 3. `cd sim && dotnet run -- --runs 10000` — 새 카드가 실제로 나오는지, 엔딩 분포가 무너지지 않았는지 본다.
+4. (출시 후) `pack.py publish` → 정적 호스팅에 올리면 설치된 앱이 다음 실행부터 새 카드를 쓴다.
 
 스키마 요약 (자세한 표는 기획서 19-1):
 
@@ -123,8 +137,10 @@ Package Manager → **+** → Install package by name… → `com.unity.nuget.ne
 
 | 늘리고 싶은 것 | 고칠 곳 |
 | --- | --- |
-| 새 조건 종류 | `Core/Rules/Conditions.cs`의 `LeafKeys`와 `Leaf()` + `tools/validate.py`의 `COND_LEAVES` |
-| 새 효과 종류 | `Core/Game/GameSession.Effects.cs`의 `ApplyEffects` switch + `validate.py`의 `EFFECT_KEYS` |
+| 새 조건 종류 | `Core/Rules/Conditions.cs`의 `LeafKeys`와 `Leaf()` + `tools/validate.py`의 `COND_LEAVES` + `tools/content/sheets.py`의 표기 |
+| 새 효과 종류 | `Core/Game/GameSession.Effects.cs`의 `ApplyEffects` switch + `validate.py`의 `EFFECT_KEYS` + `sheets.py`의 표기 |
+| 그녀 외형 (머리·색·옷) | `her_gen.json`의 `looks` + 같은 id의 그림 (`docs/ART_SPEC.md`), 머리색은 `sprites.json`의 `hairColors`. 검사기가 누락을 잡음 |
+| 분석 이벤트 | `Core/Analytics/AnalyticsMapper.cs` + `docs/ANALYTICS.md` + `tools/analytics/metrics.py` |
 | 스토리 아크·달력 이벤트 | `ICardSource`를 구현해 `session.Director.ExtraSources`에 추가 |
 | 새 미니게임 | 데이터의 `minigame.kind` + 화면 쪽 러너 + `validate.py`의 `MINIGAME_KINDS` |
 | 새 수치 | `config.json`의 `startStats`·`statBounds`·`statPolarity`에 추가 (코드 수정 없음) |
@@ -137,7 +153,11 @@ Package Manager → **+** → Install package by name… → `com.unity.nuget.ne
 | --- | --- |
 | 엔진 컴파일 (netstandard2.1, C# 9, 경고 0) | 확인 |
 | Unity 연결부 타입 체크 (UnityEngine 2021.3 참조 DLL, 에디터·iOS·Android·2023+ 경로) | 확인 |
-| 자체 테스트 8종 (무대: 무작위 300판 동안 매 단계 그려서 예외 0, 요청된 스프라이트 99종 전부 존재) | 통과 |
+| 자체 테스트 9종 (무대 예외 0, 스프라이트 누락 0, 콘텐츠 팩 서명·변조·버전·해시) | 통과 |
+| 시트 변환기 왕복 (내보내기 → 다시 만들기: 카드 20·문자열 342 동일, 정책 3종 × 500판 결과 동일) | 통과 |
+| Python으로 서명한 팩을 C# 검증기로 확인, 변조하면 거부 | 통과 |
+| 분석 지표 (가상 플레이어 데이터에서 D1·D7·완주율·엔딩을 정답과 같게 계산) | 통과 |
+| 원격 팩 다운로드·분석 전송을 실제 서버/기기에서 | **미확인** (호스팅 주소·키 미설정, 기본 꺼짐) |
 | 데이터 검사기 (그림 누락·폰트 글자 범위 포함) | 오류 0, 경고 0 |
 | 스프라이트 무대·한글 폰트·새 UI를 Unity에서 직접 보기 | **미확인** (UnityEngine 참조 DLL 타입 체크와 시뮬레이터 렌더링까지만 확인) |
 | 실제 Unity 에디터에서 실행 | Unity 6.0 (6000.0.53f1), macOS, Universal 2D 템플릿에서 오류 0으로 실행 확인 (2026-12-03) |

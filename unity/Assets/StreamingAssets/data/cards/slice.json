@@ -65,7 +65,6 @@
             "affection": -3,
             "stamina": 5
           },
-          "mine": "late",
           "affectionBy": {
             "contact": {
               "batch": 3
@@ -74,6 +73,7 @@
               "homebody": 1
             }
           },
+          "mine": "late",
           "reply": "card.c01.c.reply"
         }
       ],
@@ -118,6 +118,15 @@
         {
           "label": "card.c02.b",
           "type": "roll",
+          "onSuccess": {
+            "affection": 2,
+            "reply": "card.c02.b.ok"
+          },
+          "onFail": {
+            "affection": -3,
+            "stress": 3,
+            "reply": "card.c02.b.fail"
+          },
           "dc": 10,
           "mods": {
             "contact": {
@@ -127,28 +136,11 @@
             "personality": {
               "tsundere": -2
             }
-          },
-          "onSuccess": {
-            "affection": 2,
-            "reply": "card.c02.b.ok"
-          },
-          "onFail": {
-            "affection": -3,
-            "stress": 3,
-            "reply": "card.c02.b.fail"
           }
         },
         {
           "label": "card.c02.c",
           "type": "roll",
-          "dc": 12,
-          "mods": {
-            "personality": {
-              "tsundere": 3,
-              "planner": -2,
-              "social": -1
-            }
-          },
           "onSuccess": {
             "affection": 3,
             "reply": "card.c02.c.ok"
@@ -157,6 +149,14 @@
             "affection": -6,
             "remember": "mirror_ignore",
             "reply": "card.c02.c.fail"
+          },
+          "dc": 12,
+          "mods": {
+            "personality": {
+              "tsundere": 3,
+              "planner": -2,
+              "social": -1
+            }
           },
           "mine": "late"
         }
@@ -170,7 +170,6 @@
         "some"
       ],
       "tone": "positive",
-      "pool": false,
       "trigger": {
         "all": [
           {
@@ -225,7 +224,8 @@
           },
           "reply": "card.c03.e.reply"
         }
-      ]
+      ],
+      "pool": false
     },
     {
       "id": "c04_what_to_eat",
@@ -256,15 +256,6 @@
         {
           "label": "card.c04.a",
           "type": "roll",
-          "dc": 10,
-          "mods": {
-            "personality": {
-              "planner": 2
-            },
-            "flags": {
-              "knows_food": 10
-            }
-          },
           "onSuccess": {
             "affection": 3,
             "setFlag": "knows_food",
@@ -273,6 +264,15 @@
           "onFail": {
             "affection": -2,
             "reply": "card.c04.a.fail"
+          },
+          "dc": 10,
+          "mods": {
+            "personality": {
+              "planner": 2
+            },
+            "flags": {
+              "knows_food": 10
+            }
           }
         },
         {
@@ -294,14 +294,6 @@
         {
           "label": "card.c04.c",
           "type": "roll",
-          "dc": 13,
-          "mods": {
-            "personality": {
-              "spontaneous": 2,
-              "homebody": -1,
-              "planner": -1
-            }
-          },
           "onSuccess": {
             "affection": 5,
             "reply": "card.c04.c.ok"
@@ -311,6 +303,14 @@
             "stress": 4,
             "stamina": -5,
             "reply": "card.c04.c.fail"
+          },
+          "dc": 13,
+          "mods": {
+            "personality": {
+              "spontaneous": 2,
+              "homebody": -1,
+              "planner": -1
+            }
           }
         }
       ]
@@ -366,12 +366,6 @@
         {
           "label": "card.c05.c",
           "type": "roll",
-          "dc": 12,
-          "mods": {
-            "personality": {
-              "planner": 2
-            }
-          },
           "onSuccess": {
             "affection": 3,
             "sense": 1,
@@ -382,19 +376,17 @@
             "affection": -2,
             "stress": 3,
             "reply": "card.c05.c.fail"
+          },
+          "dc": 12,
+          "mods": {
+            "personality": {
+              "planner": 2
+            }
           }
         },
         {
           "label": "card.c05.d",
           "type": "roll",
-          "dc": 10,
-          "mods": {
-            "personality": {
-              "social": 2,
-              "spontaneous": 2,
-              "planner": -2
-            }
-          },
           "onSuccess": {
             "affection": 4,
             "reply": "card.c05.d.ok"
@@ -403,6 +395,14 @@
             "stress": 2,
             "money": -20000,
             "reply": "card.c05.d.fail"
+          },
+          "dc": 10,
+          "mods": {
+            "personality": {
+              "social": 2,
+              "spontaneous": 2,
+              "planner": -2
+            }
           }
         }
       ]
@@ -433,7 +433,6 @@
         {
           "label": "card.c06.a",
           "type": "roll",
-          "dc": 11,
           "onSuccess": {
             "affection": 3,
             "reply": "card.c06.a.ok"
@@ -441,12 +440,12 @@
           "onFail": {
             "affection": -2,
             "reply": "card.c06.a.fail"
-          }
+          },
+          "dc": 11
         },
         {
           "label": "card.c06.b",
           "type": "roll",
-          "dc": 11,
           "onSuccess": {
             "affection": 3,
             "reply": "card.c06.b.ok"
@@ -454,7 +453,8 @@
           "onFail": {
             "affection": -2,
             "reply": "card.c06.b.fail"
-          }
+          },
+          "dc": 11
         },
         {
           "label": "card.c06.c",
@@ -474,13 +474,13 @@
           "effects": {
             "affection": -2
           },
-          "mine": "phone",
           "affectionBy": {
             "personality": {
               "tsundere": -2,
               "social": 1
             }
           },
+          "mine": "phone",
           "reply": "card.c06.d.reply"
         }
       ]
@@ -510,26 +510,6 @@
       "speaker": "her",
       "text": "card.c07.text",
       "source": "community",
-      "observe": {
-        "parts": [
-          "hair",
-          "nails",
-          "lip",
-          "earring"
-        ],
-        "onCorrect": {
-          "affection": 6,
-          "sense": 1,
-          "remember": "noticed_change",
-          "fx": "sparkle",
-          "reply": "card.c07.correct"
-        },
-        "onWrong": {
-          "affection": -4,
-          "fx": "heart_crack",
-          "reply": "card.c07.wrong"
-        }
-      },
       "choices": [
         {
           "label": "card.c07.a",
@@ -551,7 +531,27 @@
           "type": "observe",
           "answer": "earring"
         }
-      ]
+      ],
+      "observe": {
+        "parts": [
+          "hair",
+          "nails",
+          "lip",
+          "earring"
+        ],
+        "onCorrect": {
+          "affection": 6,
+          "sense": 1,
+          "remember": "noticed_change",
+          "fx": "sparkle",
+          "reply": "card.c07.correct"
+        },
+        "onWrong": {
+          "affection": -4,
+          "fx": "heart_crack",
+          "reply": "card.c07.wrong"
+        }
+      }
     },
     {
       "id": "c08_night_call_hangup",
@@ -586,7 +586,6 @@
         {
           "label": "card.c08.a",
           "type": "minigame",
-          "love": "time",
           "minigame": {
             "kind": "hold",
             "params": {
@@ -607,7 +606,8 @@
               "stamina": -8,
               "reply": "card.c08.a.fail"
             }
-          }
+          },
+          "love": "time"
         },
         {
           "label": "card.c08.b",
@@ -666,9 +666,6 @@
       "speaker": "me",
       "text": "card.c09.text",
       "source": "community",
-      "onShow": {
-        "stamina": 10
-      },
       "choices": [
         {
           "label": "card.c09.a",
@@ -690,13 +687,6 @@
         {
           "label": "card.c09.b",
           "type": "roll",
-          "dc": 15,
-          "mine": "lie",
-          "mods": {
-            "personality": {
-              "planner": -2
-            }
-          },
           "onSuccess": {
             "reply": "card.c09.b.ok"
           },
@@ -705,19 +695,18 @@
             "remember": "lied_sleep",
             "fx": "heart_crack",
             "reply": "card.c09.b.fail"
-          }
+          },
+          "dc": 15,
+          "mods": {
+            "personality": {
+              "planner": -2
+            }
+          },
+          "mine": "lie"
         },
         {
           "label": "card.c09.c",
           "type": "roll",
-          "dc": 12,
-          "mods": {
-            "personality": {
-              "social": 2,
-              "tsundere": 1,
-              "planner": -2
-            }
-          },
           "onSuccess": {
             "affection": 4,
             "fx": "laugh",
@@ -726,9 +715,20 @@
           "onFail": {
             "affection": -3,
             "reply": "card.c09.c.fail"
+          },
+          "dc": 12,
+          "mods": {
+            "personality": {
+              "social": 2,
+              "tsundere": 1,
+              "planner": -2
+            }
           }
         }
-      ]
+      ],
+      "onShow": {
+        "stamina": 10
+      }
     },
     {
       "id": "c10_hair_disaster",
@@ -738,7 +738,6 @@
         "some"
       ],
       "tone": "negative",
-      "pool": false,
       "trigger": {
         "flag": "hair_failed"
       },
@@ -785,7 +784,8 @@
           },
           "reply": "card.c10.c.reply"
         }
-      ]
+      ],
+      "pool": false
     },
     {
       "id": "c11_why_your_hair",
@@ -795,7 +795,6 @@
         "some"
       ],
       "tone": "neutral",
-      "pool": false,
       "trigger": {
         "flag": "hair_failed"
       },
@@ -822,16 +821,8 @@
         {
           "label": "card.c11.b",
           "type": "roll",
-          "dc": 14,
           "effects": {
             "clearFlag": "hair_failed"
-          },
-          "mods": {
-            "personality": {
-              "tsundere": 2,
-              "spontaneous": 2,
-              "planner": -2
-            }
           },
           "onSuccess": {
             "affection": 3,
@@ -841,22 +832,24 @@
             "affection": -2,
             "remember": "hair_disaster",
             "reply": "card.c11.b.fail"
+          },
+          "dc": 14,
+          "mods": {
+            "personality": {
+              "tsundere": 2,
+              "spontaneous": 2,
+              "planner": -2
+            }
           }
         },
         {
           "label": "card.c11.c",
           "type": "roll",
-          "dc": 10,
           "requires": {
             "flag": "cap_on"
           },
           "effects": {
             "clearFlag": "hair_failed"
-          },
-          "mods": {
-            "personality": {
-              "social": 2
-            }
           },
           "onSuccess": {
             "affection": 5,
@@ -866,9 +859,16 @@
           "onFail": {
             "affection": -1,
             "reply": "card.c11.c.fail"
+          },
+          "dc": 10,
+          "mods": {
+            "personality": {
+              "social": 2
+            }
           }
         }
-      ]
+      ],
+      "pool": false
     },
     {
       "id": "c12_friend_push_pull",
@@ -896,6 +896,16 @@
         {
           "label": "card.c12.a",
           "type": "roll",
+          "onSuccess": {
+            "affection": 6,
+            "reply": "card.c12.a.ok"
+          },
+          "onFail": {
+            "affection": -8,
+            "remember": "ghosted_3days",
+            "fx": "heart_crack",
+            "reply": "card.c12.a.fail"
+          },
           "dc": 15,
           "mods": {
             "personality": {
@@ -906,16 +916,6 @@
               "frequent": -3,
               "batch": 2
             }
-          },
-          "onSuccess": {
-            "affection": 6,
-            "reply": "card.c12.a.ok"
-          },
-          "onFail": {
-            "affection": -8,
-            "remember": "ghosted_3days",
-            "fx": "heart_crack",
-            "reply": "card.c12.a.fail"
           },
           "mine": "late"
         },
@@ -960,36 +960,6 @@
       "speaker": "her",
       "text": "card.c13.text",
       "source": "community",
-      "variants": [
-        {
-          "if": {
-            "her": "situation",
-            "is": "jobseeker"
-          },
-          "text": "card.c13.text.jobseeker"
-        },
-        {
-          "if": {
-            "her": "situation",
-            "is": "newbie"
-          },
-          "text": "card.c13.text.newbie"
-        },
-        {
-          "if": {
-            "her": "situation",
-            "is": "grad"
-          },
-          "text": "card.c13.text.grad"
-        },
-        {
-          "if": {
-            "her": "situation",
-            "is": "shift"
-          },
-          "text": "card.c13.text.shift"
-        }
-      ],
       "choices": [
         {
           "label": "card.c13.a",
@@ -1018,14 +988,6 @@
         {
           "label": "card.c13.c",
           "type": "roll",
-          "dc": 16,
-          "mine": "compare",
-          "mods": {
-            "personality": {
-              "planner": 3,
-              "tsundere": -2
-            }
-          },
           "onSuccess": {
             "affection": 2,
             "reply": "card.c13.c.ok"
@@ -1034,7 +996,15 @@
             "affection": -5,
             "remember": "solution_mode",
             "reply": "card.c13.c.fail"
-          }
+          },
+          "dc": 16,
+          "mods": {
+            "personality": {
+              "planner": 3,
+              "tsundere": -2
+            }
+          },
+          "mine": "compare"
         },
         {
           "label": "card.c13.d",
@@ -1049,6 +1019,36 @@
           },
           "love": "care",
           "reply": "card.c13.d.reply"
+        }
+      ],
+      "variants": [
+        {
+          "if": {
+            "her": "situation",
+            "is": "jobseeker"
+          },
+          "text": "card.c13.text.jobseeker"
+        },
+        {
+          "if": {
+            "her": "situation",
+            "is": "newbie"
+          },
+          "text": "card.c13.text.newbie"
+        },
+        {
+          "if": {
+            "her": "situation",
+            "is": "grad"
+          },
+          "text": "card.c13.text.grad"
+        },
+        {
+          "if": {
+            "her": "situation",
+            "is": "shift"
+          },
+          "text": "card.c13.text.shift"
         }
       ]
     },
@@ -1082,7 +1082,6 @@
         {
           "label": "card.c14.a",
           "type": "safe",
-          "mine": "cancel",
           "effects": {
             "money": 120000,
             "stamina": -15,
@@ -1094,6 +1093,7 @@
               "homebody": 2
             }
           },
+          "mine": "cancel",
           "reply": "card.c14.a.reply"
         },
         {
@@ -1140,9 +1140,6 @@
       "speaker": "mom",
       "text": "card.c15.text",
       "source": "original",
-      "onShow": {
-        "money": 30000
-      },
       "choices": [
         {
           "label": "card.c15.a",
@@ -1164,15 +1161,6 @@
         {
           "label": "card.c15.c",
           "type": "roll",
-          "dc": 12,
-          "love": "care",
-          "mods": {
-            "personality": {
-              "homebody": 3,
-              "social": 1,
-              "planner": -1
-            }
-          },
           "onSuccess": {
             "affection": 4,
             "stamina": -3,
@@ -1181,9 +1169,21 @@
           "onFail": {
             "affection": -1,
             "reply": "card.c15.c.fail"
-          }
+          },
+          "dc": 12,
+          "mods": {
+            "personality": {
+              "homebody": 3,
+              "social": 1,
+              "planner": -1
+            }
+          },
+          "love": "care"
         }
-      ]
+      ],
+      "onShow": {
+        "money": 30000
+      }
     },
     {
       "id": "c16_weekend_no_ask",
@@ -1240,12 +1240,12 @@
         {
           "label": "card.c16.b",
           "type": "safe",
-          "love": "time",
           "effects": {
             "affection": 3,
             "setFlag": "knows_date_taste",
             "remember": "asked_weekend"
           },
+          "love": "time",
           "reply": "card.c16.b.reply"
         },
         {
@@ -1323,6 +1323,15 @@
         {
           "label": "card.c17.c",
           "type": "roll",
+          "onSuccess": {
+            "reply": "card.c17.c.ok"
+          },
+          "onFail": {
+            "affection": -6,
+            "remember": "freeloader",
+            "fx": "heart_crack",
+            "reply": "card.c17.c.fail"
+          },
           "dc": 14,
           "mods": {
             "personality": {
@@ -1334,15 +1343,6 @@
               "jobseeker": -4,
               "grad": -2
             }
-          },
-          "onSuccess": {
-            "reply": "card.c17.c.ok"
-          },
-          "onFail": {
-            "affection": -6,
-            "remember": "freeloader",
-            "fx": "heart_crack",
-            "reply": "card.c17.c.fail"
           }
         }
       ],
@@ -1377,7 +1377,6 @@
         {
           "label": "card.c18.a",
           "type": "minigame",
-          "love": "care",
           "minigame": {
             "kind": "hold",
             "params": {
@@ -1399,7 +1398,8 @@
               "stamina": -12,
               "reply": "card.c18.a.fail"
             }
-          }
+          },
+          "love": "care"
         },
         {
           "label": "card.c18.b",
@@ -1428,7 +1428,6 @@
         "some"
       ],
       "tone": "positive",
-      "pool": false,
       "trigger": {
         "all": [
           {
@@ -1446,12 +1445,21 @@
         {
           "label": "card.c19.a",
           "type": "roll",
+          "onSuccess": {
+            "ending": "dating_start",
+            "reply": "card.c19.a.ok"
+          },
+          "onFail": {
+            "affection": -5,
+            "endingCheck": true,
+            "reply": "card.c19.a.fail"
+          },
+          "onCrit": {
+            "ending": "dating_perfect",
+            "reply": "card.c19.a.crit"
+          },
           "dc": 18,
           "critMargin": 10,
-          "statMods": {
-            "affection": 0.1,
-            "looks": 0.05
-          },
           "mods": {
             "memory": {
               "noticed_change": 2,
@@ -1462,27 +1470,23 @@
               "ghosted_3days": -3
             }
           },
-          "onSuccess": {
-            "ending": "dating_start",
-            "reply": "card.c19.a.ok"
-          },
-          "onCrit": {
-            "ending": "dating_perfect",
-            "reply": "card.c19.a.crit"
-          },
-          "onFail": {
-            "affection": -5,
-            "endingCheck": true,
-            "reply": "card.c19.a.fail"
+          "statMods": {
+            "affection": 0.1,
+            "looks": 0.05
           }
         },
         {
           "label": "card.c19.b",
           "type": "roll",
-          "dc": 15,
-          "statMods": {
-            "affection": 0.1
+          "onSuccess": {
+            "ending": "dating_start",
+            "reply": "card.c19.b.ok"
           },
+          "onFail": {
+            "ending": "friend_zone",
+            "reply": "card.c19.b.fail"
+          },
+          "dc": 15,
           "mods": {
             "personality": {
               "tsundere": 3,
@@ -1496,29 +1500,34 @@
               "ghosted_3days": -3
             }
           },
-          "onSuccess": {
-            "ending": "dating_start",
-            "reply": "card.c19.b.ok"
-          },
-          "onFail": {
-            "ending": "friend_zone",
-            "reply": "card.c19.b.fail"
+          "statMods": {
+            "affection": 0.1
           }
         },
         {
           "label": "card.c19.c",
           "type": "roll",
-          "dc": 16,
-          "critMargin": 9,
           "requires": {
             "item": "letter_set"
           },
           "effects": {
             "useItem": "letter_set"
           },
-          "statMods": {
-            "affection": 0.1
+          "onSuccess": {
+            "ending": "dating_start",
+            "reply": "card.c19.c.ok"
           },
+          "onFail": {
+            "affection": -3,
+            "endingCheck": true,
+            "reply": "card.c19.c.fail"
+          },
+          "onCrit": {
+            "ending": "dating_perfect",
+            "reply": "card.c19.c.crit"
+          },
+          "dc": 16,
+          "critMargin": 9,
           "mods": {
             "love": {
               "words": 3,
@@ -1530,18 +1539,8 @@
               "freeloader": -3
             }
           },
-          "onSuccess": {
-            "ending": "dating_start",
-            "reply": "card.c19.c.ok"
-          },
-          "onCrit": {
-            "ending": "dating_perfect",
-            "reply": "card.c19.c.crit"
-          },
-          "onFail": {
-            "affection": -3,
-            "endingCheck": true,
-            "reply": "card.c19.c.fail"
+          "statMods": {
+            "affection": 0.1
           }
         },
         {
@@ -1553,7 +1552,8 @@
           "reply": "card.c19.d.reply"
         }
       ],
-      "scene": "hangang"
+      "scene": "hangang",
+      "pool": false
     },
     {
       "id": "c20_small_gift",
@@ -1597,12 +1597,12 @@
           "requires": {
             "item": "flowers"
           },
-          "love": "gifts",
           "effects": {
             "useItem": "flowers",
             "affection": 5,
             "fx": "flowers"
           },
+          "love": "gifts",
           "reply": "card.c20.a.reply"
         },
         {
@@ -1611,11 +1611,11 @@
           "requires": {
             "item": "chocolate"
           },
-          "love": "gifts",
           "effects": {
             "useItem": "chocolate",
             "affection": 3
           },
+          "love": "gifts",
           "reply": "card.c20.b.reply"
         },
         {
@@ -1624,17 +1624,16 @@
           "requires": {
             "item": "letter_set"
           },
-          "love": "words",
           "effects": {
             "useItem": "letter_set",
             "affection": 4
           },
+          "love": "words",
           "reply": "card.c20.c.reply"
         },
         {
           "label": "card.c20.d",
           "type": "safe",
-          "effects": {},
           "reply": "card.c20.d.reply"
         }
       ]

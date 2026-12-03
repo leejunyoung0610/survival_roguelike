@@ -24,6 +24,8 @@ namespace LoveSurvival.Core
         RoutineChanged,
         Ending,
         Warning,
+        /// <summary>Player picked a choice (Id = card id, New = choice index, Extra = choice type). Emitted before its effects.</summary>
+        ChoiceMade,
     }
 
     /// <summary>

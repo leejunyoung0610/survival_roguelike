@@ -26,8 +26,11 @@ namespace LoveSurvival.UnityView
         public bool startOnLoad = true;
 
         public GameData Data { get; private set; }
+        /// <summary>Where the data came from (bundled / downloaded pack) and its content version.</summary>
+        public LoadedContent Content { get; private set; }
         public GameSession Session { get; private set; }
         public HapticsService Haptics { get; private set; }
+        public AnalyticsService Analytics { get; private set; }
         public string LoadError { get; private set; }
         public bool Ready { get { return Data != null; } }
 
@@ -63,21 +66,28 @@ namespace LoveSurvival.UnityView
 
         IEnumerator Start()
         {
-            yield return DataLoader.Load(language, d => Data = d, e => LoadError = e);
+            yield return DataLoader.Load(language, c => { Content = c; Data = c.Data; }, e => LoadError = e);
             if (Data == null)
             {
                 Debug.LogError("[LoveSurvival] data load failed: " + LoadError);
                 yield break;
             }
+            Debug.Log("[content] " + Content.Source + " · version " + Content.Version);
             Haptics = new HapticsService(Data.Haptics);
-            if (startOnLoad) NewRun();
+            Analytics = new AnalyticsService(Content.Remote, Content.Version);
+            StartCoroutine(FlushAnalyticsLoop());
+            if (startOnLoad && !LoadFromPrefs()) NewRun();
+            // Newer content downloads in the background and is used from the next launch.
+            StartCoroutine(ContentCache.CheckForUpdate(Content.Remote, Content.Manifest, Content.Files, m => Debug.Log("[content] " + m)));
         }
 
         public void NewRun(int seed = 0)
         {
             if (Data == null) return;
             if (seed == 0) seed = fixedSeed != 0 ? fixedSeed : (Environment.TickCount & 0x7FFFFFFF) | 1;
+            ClearSave();   // a finished or abandoned run must not come back on the next launch
             Session = new GameSession(Data);
+            if (Analytics != null) Analytics.Attach(Session);
             Session.StartRun(seed);
             if (OnRunStarted != null) OnRunStarted();
             Pump();
@@ -105,6 +115,8 @@ namespace LoveSurvival.UnityView
             {
                 if (e.Type == GameEventType.Haptic && Haptics != null) Haptics.Play(e.Id);
                 if (e.Type == GameEventType.Warning) Debug.LogWarning("[core] " + e.Extra);
+                if (e.Type == GameEventType.Ending) ClearSave();
+                if (Analytics != null) Analytics.OnGameEvent(e);
                 if (OnGameEvent != null) OnGameEvent(e);
             }
         }
@@ -112,17 +124,28 @@ namespace LoveSurvival.UnityView
         // ------------------------------------------------------------ save / resume
 
         const string SaveKey = "ls.save.slice";
+        const string SaveContentKey = "ls.save.slice.content";
 
         public void SaveToPrefs()
         {
             if (Session == null || Session.IsEnded) return;
             PlayerPrefs.SetString(SaveKey, Session.SaveJson());
+            PlayerPrefs.SetInt(SaveContentKey, Content != null ? Content.Version : 0);
             PlayerPrefs.Save();
+        }
+
+        public void ClearSave()
+        {
+            PlayerPrefs.DeleteKey(SaveKey);
+            PlayerPrefs.DeleteKey(SaveContentKey);
         }
 
         public bool LoadFromPrefs()
         {
             if (Data == null || !PlayerPrefs.HasKey(SaveKey)) return false;
+            int savedWith = PlayerPrefs.GetInt(SaveContentKey, 0);
+            if (Content != null && savedWith != 0 && savedWith != Content.Version)
+                Debug.Log("[content] resuming a run saved with content v" + savedWith + " on v" + Content.Version);
             var s = new GameSession(Data);
             try { s.LoadJson(PlayerPrefs.GetString(SaveKey)); }
             catch (Exception e)
@@ -132,13 +155,30 @@ namespace LoveSurvival.UnityView
                 return false;
             }
             Session = s;
+            if (Analytics != null) { Analytics.Attach(s); Analytics.Track(new Core.Analytics.AnalyticsEvent("run_resume").With("week", s.State.Week)); }
             if (OnRunStarted != null) OnRunStarted();
             return true;
         }
 
         void OnApplicationPause(bool paused)
         {
-            if (paused) SaveToPrefs();
+            if (!paused) return;
+            SaveToPrefs();
+            if (Analytics != null)
+            {
+                Analytics.Track(new Core.Analytics.AnalyticsEvent("app_pause"));
+                StartCoroutine(Analytics.Flush());
+            }
+        }
+
+        IEnumerator FlushAnalyticsLoop()
+        {
+            var wait = new WaitForSecondsRealtime(60f);
+            while (true)
+            {
+                yield return wait;
+                if (Analytics != null) yield return Analytics.Flush();
+            }
         }
 
         void OnApplicationQuit()

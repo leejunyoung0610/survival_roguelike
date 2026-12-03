@@ -9,6 +9,12 @@
   "endings": "endings.json",
   "beats": "beats.json",
   "haptics": "haptics.json",
-  "cards": ["cards/slice.json"],
-  "strings": { "ko": ["strings/ko.json"] }
+  "cards": [
+    "cards/slice.json"
+  ],
+  "strings": {
+    "ko": [
+      "strings/ko.json"
+    ]
+  }
 }

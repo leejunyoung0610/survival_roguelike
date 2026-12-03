@@ -202,6 +202,11 @@ namespace LoveSurvival.Sim
             if (snapDir != null) return Snapshots.Run(snapDir);
             string stageDir = Arg(args, "--stage");
             if (stageDir != null) return StageSheet.Run(data, stageDir, int.Parse(Arg(args, "--seed") ?? "7"));
+            string analyticsOut = Arg(args, "--analytics");
+            if (analyticsOut != null)
+                return AnalyticsSim.Run(data, analyticsOut, int.Parse(Arg(args, "--users") ?? "500"), int.Parse(Arg(args, "--days") ?? "21"), int.Parse(Arg(args, "--seed") ?? "1"));
+            string packDir = Arg(args, "--verify-pack");
+            if (packDir != null) return ContentTests.VerifyFolder(packDir, Arg(args, "--remote") ?? Path.Combine(dataDir, "remote.json"));
             string placesDir = Arg(args, "--places");
             if (placesDir != null) return StageSheet.Places(data, placesDir);
 
@@ -445,6 +450,10 @@ namespace LoveSurvival.Sim
             var noPng = NullPainter.Used.Where(id => !File.Exists(Path.Combine(Art.Dir, id + ".png"))).ToList();
             check(missingArt.Count == 0 && noPng.Count == 0, "art: " + NullPainter.Used.Count + " sprites used, missing ids=" + missingArt.Count
                   + (missingArt.Count > 0 ? " (" + string.Join(", ", missingArt.Take(8)) + ")" : "") + ", missing png=" + noPng.Count);
+
+            // 9. Content packs: signature, app-version gate, version order, file hashes, delta download.
+            string packProblem = ContentTests.SelfTest(FindDataDir());
+            check(packProblem == null, "content packs: sign/verify, tamper, version gate, hashes, delta" + (packProblem != null ? " — " + packProblem : ""));
 
             Console.WriteLine(fails == 0 ? "selftest OK" : "selftest FAILED: " + fails);
             return fails == 0 ? 0 : 1;

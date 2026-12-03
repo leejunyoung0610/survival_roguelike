@@ -4,8 +4,15 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-echo "== data validator"
+echo "== data validator (+ art coverage, font coverage)"
 python3 tools/validate.py
+
+echo "== content sheet: game JSON matches content/sheets, converter round trip"
+python3 tools/content/sheets.py verify content/sheets
+python3 tools/content/sheets.py roundtrip | grep -E "✓|✗"
+
+echo "== content version (content.json up to date)"
+python3 tools/content/pack.py manifest --check
 
 echo "== core: netstandard2.1 + C# 9 (Unity-compatible)"
 dotnet build sim/CoreCheck -nologo -v q | grep -E "Warn|Error\(s\)"
@@ -17,7 +24,13 @@ for d in "" UNITY_IOS UNITY_ANDROID UNITY_2023_1_OR_NEWER; do
 done
 
 echo "== selftest"
-dotnet run --project sim -- --selftest | tail -8
+dotnet run --project sim -- --selftest | tail -10
+
+echo "== analytics: synthetic players → metrics script recovers the ground truth"
+TMP="$(mktemp -d)"
+dotnet run --project sim -- --analytics "$TMP/events.jsonl" --users 300 --days 21 | tail -1
+python3 tools/analytics/metrics.py "$TMP/events.jsonl" --truth "$TMP/events.truth.json" | tail -1
+rm -rf "$TMP"
 
 echo "== balance (2000 runs per policy)"
 dotnet run --project sim -- --runs 2000 --json sim/out_report.json | grep -E "policy:|dating_|maybe_later|friend_zone|ghosted|broke|burnout|warnings"

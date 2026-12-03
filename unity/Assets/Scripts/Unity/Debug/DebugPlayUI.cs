@@ -684,13 +684,20 @@ namespace LoveSurvival.UnityView
                 bool next = GUILayout.Toggle(on, "진동", _button);
                 if (next != on) _boot.Haptics.Enabled = next;
             }
+            if (_boot.Analytics != null)
+            {
+                bool on = _boot.Analytics.Enabled;
+                bool next = GUILayout.Toggle(on, "통계 전송", _button);
+                if (next != on) _boot.Analytics.Enabled = next;
+            }
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("저장", _button)) _boot.SaveToPrefs();
             if (GUILayout.Button("불러오기", _button)) _boot.LoadFromPrefs();
             if (GUILayout.Button("새 게임", _button)) _boot.NewRun();
             GUILayout.EndHorizontal();
-            GUILayout.Label("seed " + s.State.Seed + " · tension " + s.State.Tension + " · 센스 " + s.State.Stat("sense") + " · 스펙 " + s.State.Stat("career"), _small);
+            GUILayout.Label("seed " + s.State.Seed + " · tension " + s.State.Tension + " · 센스 " + s.State.Stat("sense") + " · 스펙 " + s.State.Stat("career")
+                            + (_boot.Content != null ? " · 콘텐츠 " + _boot.Content.Source + " v" + _boot.Content.Version : ""), _small);
             for (int i = _log.Count - 1; i >= 0 && i >= _log.Count - 80; i--) GUILayout.Label(_log[i], _small);
         }
     }

@@ -98,6 +98,7 @@ namespace LoveSurvival.Core
 
             var opts = ApplyOpts.ForChoice(ch, card.Id);
             string type = string.IsNullOrEmpty(ch.Type) ? "safe" : ch.Type;
+            Emit(new GameEvent { Type = GameEventType.ChoiceMade, Id = card.Id, New = choiceIndex, Extra = type });
 
             if (type != "safe") ApplyEffects(ch.Effects, opts);
 

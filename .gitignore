@@ -14,3 +14,6 @@ unity/*.csproj
 unity/*.sln
 .DS_Store
 __pycache__/
+# content signing keys never go in the repo (tools/content/pack.py keygen writes them to ~/.lovesurvival)
+*.pem
+dist/

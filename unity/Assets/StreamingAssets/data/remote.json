@@ -1,0 +1,6 @@
+{
+ "schema": 1,
+ "contentUrl": "",
+ "publicKey": {"modulus": "", "exponent": "AQAB"},
+ "analytics": {"enabled": false, "endpoint": ""}
+}
