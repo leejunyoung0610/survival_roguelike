@@ -6,6 +6,8 @@
 ## 폴더
 
 ```
+unity/                         ← Unity 6 프로젝트 (Hub에서 이 폴더를 연다)
+  Packages/ ProjectSettings/   Unity 설정 (6000.0.53f1, Universal 2D, Newtonsoft 3.2.1)
 unity/Assets/
   StreamingAssets/data/        ← 게임 데이터 전부 (JSON, 코드 수정 없이 콘텐츠 추가)
     manifest.json              파일 목록 (카드 팩·언어 추가 = 여기에 한 줄)
@@ -49,17 +51,21 @@ python3 ../tools/validate.py --verbose               # 데이터 검사 (오류�
 
 ## Unity에서 열기
 
-1. Unity Hub에서 **Unity 6 (또는 2022.3 LTS) · 2D** 새 프로젝트를 만든다.
-2. 이 저장소의 `unity/Assets/` 안의 내용을 새 프로젝트의 `Assets/`에 복사한다.
-3. `Window > Package Manager > + > Add package by name…` → `com.unity.nuget.newtonsoft-json` 추가.
-   (또는 `Packages/manifest.json`의 dependencies에 `"com.unity.nuget.newtonsoft-json": "3.2.1"`)
-4. 아무 씬에서 **Play**. 씬에 아무것도 놓지 않아도 `GameBootstrap`과 `DebugPlayUI`가 자동으로 생긴다.
-   - Game 뷰를 세로 해상도(예: 1080×1920)로 두면 휴대폰과 같은 배치로 보인다.
+`unity/` 폴더가 그대로 Unity 6 프로젝트다 (Universal 2D 템플릿, Newtonsoft 패키지 포함).
+
+1. Unity Hub에서 **Unity 6000.0.53f1**을 설치한다. 다른 6000.0.x 버전으로도 열리지만 버전 변경 확인 창이 뜬다.
+2. `git clone https://github.com/leejunyoung0610/survival_roguelike.git`
+3. Unity Hub → **Add** → Add project from disk → 받은 저장소의 `unity/` 폴더를 고른다.
+4. 프로젝트를 열고 **Play**. 씬에 아무것도 놓지 않아도 `GameBootstrap`과 `DebugPlayUI`가 자동으로 생긴다.
+   - Game 뷰를 세로 해상도(예: 1080×1920)로 두면 휴대폰과 같은 배치로 보인다. 가로 화면에서는 가운데에 폰 폭 칼럼으로 표시된다.
    - 로그 탭: 판정 확률 보기, 숨은 정보 보기, 진동 끄기, 저장/불러오기.
 5. 휴대폰 빌드: iOS는 `LSHaptics.mm`이 자동 포함되고, Android는 진동 권한이 자동으로 들어간다.
    진동은 에디터에서는 울리지 않는다 (실기기에서 확인).
 
 자동 생성을 끄려면 씬에 `GameBootstrap`을 직접 두거나 `GameBootstrap.AutoCreate = false`.
+다른 Unity 프로젝트에 엔진만 옮길 때는 `unity/Assets/Scripts`, `StreamingAssets`, `Plugins`, `link.xml`을 복사하고
+Package Manager → **+** → Install package by name… → `com.unity.nuget.newtonsoft-json` (3.2.1)을 추가한다.
+빠뜨리면 `JObject`/`JsonSerializer`를 못 찾는 오류가 수십 개 나온다.
 
 ## 콘텐츠 추가 흐름
 
@@ -96,7 +102,7 @@ python3 ../tools/validate.py --verbose               # 데이터 검사 (오류�
 | Unity 연결부 타입 체크 (UnityEngine 2021.3 참조 DLL, 에디터·iOS·Android·2023+ 경로) | 확인 |
 | 자체 테스트 6종 | 통과 |
 | 데이터 검사기 | 오류 0, 경고 0 |
-| 실제 Unity 에디터에서 실행 | **미확인** — 이 작업 환경에는 Unity가 없다. 첫 실행에서 문제가 나오면 콘솔 로그를 보내 달라 |
+| 실제 Unity 에디터에서 실행 | Unity 6.0 (6000.0.53f1), macOS, Universal 2D 템플릿에서 오류 0으로 실행 확인 (2026-12-03) |
 | 실기기 진동 | **미확인** |
 
 참조 DLL 패키지에는 모바일 전용 `Handheld` 클래스가 빠져 있어서, 타입 체크용으로만 `sim/UnityCheck/MobileStubs.cs`를 쓴다 (Assets에는 넣지 않는다).

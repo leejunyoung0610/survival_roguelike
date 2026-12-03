@@ -13,6 +13,8 @@ namespace LoveSurvival.UnityView
     public sealed class DebugPlayUI : MonoBehaviour
     {
         const float VirtualWidth = 420f;
+        /// <summary>Minimum virtual height: on wide screens (Steam, editor) the UI shrinks to a centered phone-shaped column.</summary>
+        const float MinVirtualHeight = 740f;
 
         sealed class Page
         {
@@ -274,13 +276,24 @@ namespace LoveSurvival.UnityView
         void OnGUI()
         {
             Styles();
-            float scale = Screen.width / VirtualWidth;
+            // Portrait phones: width-bound (fills the screen). Landscape/desktop: height-bound, column centered.
+            float scale = Mathf.Min(Screen.width / VirtualWidth, Screen.height / MinVirtualHeight);
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1));
+            float width = Screen.width / scale;
             float height = Screen.height / scale;
+            float left = (width - VirtualWidth) / 2f;
             Rect safe = Screen.safeArea;
             float top = (Screen.height - safe.yMax) / scale + 6;
             float bottom = safe.yMin / scale + 6;
-            var area = new Rect(10, top, VirtualWidth - 20, height - top - bottom);
+            var area = new Rect(left + 10, top, VirtualWidth - 20, height - top - bottom);
+            if (left > 1f)
+            {
+                // Column backdrop so text stays readable over any camera background.
+                var old = GUI.color;
+                GUI.color = new Color(0f, 0f, 0f, 0.35f);
+                GUI.DrawTexture(new Rect(left, 0, VirtualWidth, height), Texture2D.whiteTexture);
+                GUI.color = old;
+            }
 
             if (_boot == null) { GUI.Label(area, "GameBootstrap 없음", _body); return; }
             if (!_boot.Ready)
