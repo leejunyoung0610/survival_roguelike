@@ -1,0 +1,7 @@
+# Python tools (tools/*.py). The game itself has no Python dependency.
+cryptography>=42      # content pack signing (tools/content/pack.py)
+openpyxl>=3.1         # content sheets as .xlsx (tools/content/sheets.py)
+numpy>=1.26           # private art import alignment (tools/art/import_private.py)
+scipy>=1.11
+pillow>=10
+fonttools>=4.47       # UI font subset (tools/fonts/subset_fonts.py)

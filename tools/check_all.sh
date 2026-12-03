@@ -26,6 +26,9 @@ done
 echo "== selftest"
 dotnet run --project sim -- --selftest | tail -10
 
+echo "== art import: alignment of separately generated expressions (synthetic figure with known drift)"
+python3 tools/art/import_private.py --selftest | tail -1
+
 echo "== analytics: synthetic players → metrics script recovers the ground truth"
 TMP="$(mktemp -d)"
 dotnet run --project sim -- --analytics "$TMP/events.jsonl" --users 300 --days 21 | tail -1

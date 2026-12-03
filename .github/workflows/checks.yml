@@ -1,0 +1,50 @@
+# Every push and pull request runs the same checks as tools/check_all.sh, without the Unity editor:
+# data validator, sheet → JSON round trip, content version, Core/Unity compile checks, engine selftests,
+# analytics ground-truth test, art-import alignment test, and a 2,000-run balance simulation per policy.
+name: checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python tools
+        run: pip install -r tools/requirements.txt
+
+      - name: Fonts for rendering checks (Korean)
+        run: sudo apt-get update -q && sudo apt-get install -y -q librsvg2-bin fonts-noto-cjk
+
+      - name: All checks
+        run: bash tools/check_all.sh
+
+      - name: Stage renders (placeholder art) as an artifact
+        if: always()
+        run: |
+          mkdir -p out
+          dotnet run --project sim -c Release -- --stage out --seed 7 | tail -3
+          dotnet run --project sim -c Release -- --snapshots out | tail -1
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage-renders
+          path: out/*.png
+          retention-days: 14

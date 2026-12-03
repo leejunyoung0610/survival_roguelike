@@ -1,7 +1,29 @@
-# 연애 생존 시뮬레이터 — 버티컬 슬라이스 코드
+# 연애 생존 시뮬레이터 — Unity / C# 버티컬 슬라이스
 
-남자 시점 연애 생존 시뮬레이터의 첫 코드다. 썸 4주(소개팅 다음 날 → 고백)를 카드 20장으로 끝까지 플레이할 수 있다.
-게임 규칙은 Unity에 의존하지 않는 C# 엔진(`Core`)에 있고, Unity 화면과 밸런스 시뮬레이터가 **같은 엔진 코드**를 돌린다.
+[![checks](https://github.com/leejunyoung0610/survival_roguelike/actions/workflows/checks.yml/badge.svg)](https://github.com/leejunyoung0610/survival_roguelike/actions/workflows/checks.yml)
+
+남자 시점 연애 생존 시뮬레이터(모바일·스팀 출시 목표)의 플레이 가능한 첫 슬라이스다. 썸 4주(소개팅 다음 날 → 고백)를 카드 20장으로 끝까지 플레이할 수 있다.
+게임 규칙은 Unity에 의존하지 않는 C# 엔진(`Core`)에 있고, Unity 화면·밸런스 시뮬레이터·CI가 **같은 엔진 코드**를 돌린다.
+
+## 숫자로 보는 현재 상태
+
+아래 숫자는 전부 이 저장소에서 다시 돌려서 같은 값을 얻을 수 있다 (시뮬레이션은 시드 고정이라 결정적).
+`tools/check_all.sh`가 이 검사들을 한 번에 돌리고, GitHub Actions가 push마다 같은 스크립트를 돌린다 (로컬 약 40초).
+
+| 항목 | 내용 | 확인 명령 |
+| --- | --- | --- |
+| 엔진 | C# 3,314줄, UnityEngine 참조 없음 — netstandard2.1 + C# 9로 따로 컴파일 | `dotnet build sim/CoreCheck` |
+| Unity 연결부 | 에디터 없이 UnityEngine 참조 DLL로 타입 체크, 컴파일 경로 4종(에디터·iOS·Android·2023+) 오류 0 | `dotnet build sim/UnityCheck` |
+| 결정성 | 시드 50개 전체 이벤트 로그 동일, 3주차에 저장→불러오기 한 판 = 끊지 않은 판 | `--selftest` |
+| 무작위 플레이 | 3,000판 경고 0·진행 멈춤 0, 그녀 조합 1,920가지 전부 등장 | `--selftest` |
+| 무대 | 무작위 300판을 매 단계 그려서 7,902회 예외 0, 요청된 스프라이트 102종 누락 0 | `--selftest` |
+| 콘텐츠 | 시트(CSV) → 게임 JSON 변환 왕복 일치, RSA-SHA256 서명 팩의 변조·앱 버전·해시·바뀐 파일만 받기 검사 | `sheets.py roundtrip`, `--selftest` |
+| 분석 | 가상 유저 300명·21일 이벤트 52,172건에서 지표 스크립트가 정답(설치·D1·D7·완주율·엔딩) 복원 | `--analytics`, `metrics.py` |
+| 밸런스 | 전략 3종 × 1만 판: 연애 성사율 무작위 25.7% · 보통 55.2% · 잘하는 플레이 76.7% | `--runs 10000` (약 7초) |
+| 그림 정렬 | 따로 생성한 표정 이미지를 기준 이미지에 자동 정렬, 합성 테스트에서 얼굴 위치 오차 0.5px 미만 | `import_private.py --selftest` |
+
+아직 아닌 것: 카드는 20장(출시 목표 250장), Unity 화면은 IMGUI 디버그 UI, 실기기 진동·원격 팩 서버는 미확인 (아래 [검증 상태](#검증-상태)).
+캐릭터 일러스트는 별도 비공개 저장소에 있고, 이 저장소에는 임시 그림만 있다 ([그림](#그림-주인공은-액자-밖-졸라맨-그녀는-카드-안-일러스트)).
 
 ## 폴더
 
@@ -26,14 +48,17 @@ unity/Assets/
     Game/   GameSession(주간 흐름·효과·카드·행동·미리보기) · GameEvent
     Content/ContentManifest·ContentResolver  원격 팩 판단 (서명·minApp·버전·해시·바뀐 파일만)
     Analytics/AnalyticsMapper  게임 이벤트 → 분석 이벤트 (docs/ANALYTICS.md)
-  Scripts/Stage/               ← 무대 (UnityEngine 참조 없음): SD 캐릭터 파츠 + 뼈대(컷아웃), 이벤트 → 반응
-    Geometry   V2·Rgba·IPainter (선·원·둥근 사각형·글자 + 스프라이트·배경 자르기)
-    ArtAtlas   스프라이트 목록·기준점·옷 색·머리색 (Resources/Art/sprites.json)
-    Rig        SD 비율(약 2.3등신) 관절 계산 + 포즈 목록 (대기·만세·좌절·스쿼트·통화·짐·박스·걷기·눕기·건배·손잡기)
-    Figure     SpriteFigure: 외곽선 팔다리(코드) + 옷·얼굴·눈 10종·입 8종·머리·모자·액세서리·소품(스프라이트)
-    StageModel 게임 이벤트 → 동작·표정·하트/금 간 하트·장소 배경 그림. 호감도에 따라 그녀가 서는 거리
-  Resources/Art/               ← 무대 그림 PNG 116장 + sprites.json (tools/art/build_art.py가 생성, 규격은 docs/ART_SPEC.md)
-  Resources/Fonts/             ← Pretendard(본문)·Jua(제목), SIL OFL, 한글 2,350자 서브셋
+  Scripts/Stage/               ← 무대 (UnityEngine 참조 없음): 카드 안의 그녀 + 액자 밖의 주인공, 이벤트 → 반응
+    Geometry   V2·Rgba·RectF·IPainter (선·원·둥근 사각형·글자 + 스프라이트·잘라 그리기·붓선)
+    ArtAtlas   스프라이트 목록·기준점·소매 색·머리색 (Resources/Art + 있으면 Resources/ArtPrivate)
+    Rig        졸라맨 관절 계산 + 포즈 목록 (대기·만세·좌절·스쿼트·통화·짐·박스·걷기·눕기·건배·손잡기)
+    StickHero  주인공: 굵기가 변하는 붓선 팔다리(코드, 몸 단계 5개) + 얼굴·머리 5종·모자·소품(스프라이트)
+    HerCard    그녀: 표정별 일러스트(비공개) 또는 임시 파츠 그림, 숨쉬기·깜빡임·말할 때 입 + 폰 채팅 + 커플 사진
+    Figure     표정·외형 값 (Face, FigureLook, Palette)
+    StageModel 게임 이벤트 → 동작·표정·하트/금 간 하트·장소 배경. 카드(위) · 액자 테두리 · 주인공(아래 왼쪽) 순서로 그림
+  Resources/Art/               ← 임시 그림 PNG 123장 + sprites.json (tools/art/build_art.py가 생성, 규격은 docs/ART_SPEC.md)
+  Resources/ArtPrivate/        ← (git 제외) 그녀 일러스트, tools/art/import_private.py가 정렬해서 씀. 없으면 임시 그림으로 자동 대체
+  Resources/Fonts/             ← Pretendard(본문·제목)·Jua(로고), SIL OFL, 한글 2,350자 서브셋
   Editor/ArtImportSettings     그림 임포트 설정 고정 (밉맵 없음·고화질 압축)
   Scripts/Unity/               ← Unity 연결부
     GameBootstrap              데이터 로드, 세션 보유, 이벤트 전달, 진동 재생, 자동 저장
@@ -43,7 +68,7 @@ unity/Assets/
     Haptics/                   haptics.json 패턴 → iOS UIFeedbackGenerator / Android VibrationEffect
     Debug/DebugPlayUI          지금 바로 플레이할 수 있는 IMGUI 화면 + 미니게임 3종(연타·홀드·컷), 위쪽에 무대
     UiSkin                     한글 폰트 + 파스텔 둥근 버튼·말풍선·게이지 (텍스처는 실행 중 생성)
-    ImguiPainter               IPainter의 IMGUI 구현 (스프라이트는 Resources/Art에서 읽음)
+    ImguiPainter               IPainter의 IMGUI 구현 (스프라이트는 Resources/Art 또는 Resources/ArtPrivate에서 읽음)
   Plugins/iOS/LSHaptics.mm     iOS 네이티브 진동
   link.xml                     IL2CPP 코드 제거 방지
 sim/                           밸런스 시뮬레이터 + 자체 테스트 (dotnet)
@@ -51,6 +76,7 @@ sim/                           밸런스 시뮬레이터 + 자체 테스트 (dot
   UnityCheck/                  Unity 연결부를 UnityEngine 참조 DLL로 타입 체크 (에디터 없이)
 art/src/                       무대 그림 원본 SVG (스크립트 출력, 편집용)
 tools/art/build_art.py         임시 그림 생성기: SVG 파츠 → PNG + sprites.json
+tools/art/import_private.py    비공개 일러스트 가져오기: 배경 제거·표정 간 위치/크기 자동 정렬·깜빡임/입은 얼굴만 교체
 tools/art/preview.py           파츠 겹쳐보기 시트
 tools/fonts/subset_fonts.py    폰트 서브셋 + charset.txt (검사기가 문자열 글자 범위를 확인)
 tools/unity_metas.py           새 파일의 .meta를 경로 기반 고정 GUID로 생성
@@ -59,12 +85,13 @@ tools/content/sheets.py        시트 → 게임 JSON 변환기 (행 단위 오�
 tools/content/pack.py          content.json 버전 · 서명 키 · 원격 팩 publish/verify
 tools/analytics/metrics.py     D1/D7·완주율·엔딩·그만둔 카드·안 고르는 선택지
 tools/validate.py              데이터 검사기 (+ 그림·폰트 범위 검사)
-tools/check_all.sh             위 검사를 한 번에
+tools/check_all.sh             위 검사를 한 번에 (.github/workflows/checks.yml이 push마다 실행)
+tools/requirements.txt         Python 도구 의존성
 ```
 
 ## 에디터 없이 바로 확인 (macOS · Linux · Windows)
 
-.NET 8 SDK와 Python 3만 있으면 된다.
+.NET 8 SDK와 Python 3만 있으면 된다 (`pip install -r tools/requirements.txt`, 그림 렌더링에는 `rsvg-convert`).
 
 ```bash
 tools/check_all.sh                                   # 검사기 + 자체 테스트 + 시뮬레이션 + 컴파일 체크 전부
@@ -75,6 +102,7 @@ dotnet run -- --story 7 --policy casual              # 한 판을 대사·주사
 dotnet run -- --snapshots out                        # 포즈·표정·머리·옷 전부를 out/figures.png로
 dotnet run -- --places out                           # 장소 5곳 × 화면 비율 2종을 out/places.png로
 dotnet run -- --stage out --seed 7                   # 실제 한 판 + 엔딩 7종을 무대 그림으로 out/stage.png
+                                                     #   (이미지는 임시 그림으로 그림. --private-art를 붙이면 비공개 그림 — 커밋 금지)
 python3 ../tools/art/build_art.py                    # 그림 다시 만들기 (rsvg-convert 필요)
 python3 ../tools/validate.py --verbose               # 데이터 검사 (오류가 있으면 종료 코드 1)
 ```
@@ -97,21 +125,29 @@ python3 ../tools/validate.py --verbose               # 데이터 검사 (오류�
 Package Manager → **+** → Install package by name… → `com.unity.nuget.newtonsoft-json` (3.2.1)을 추가한다.
 빠뜨리면 `JObject`/`JsonSerializer`를 못 찾는 오류가 수십 개 나온다.
 
-## 무대 (SD 캐릭터 · 파츠 + 뼈대)
+## 그림: 주인공은 액자 밖 졸라맨, 그녀는 카드 안 일러스트
 
-캐릭터는 파츠 그림을 뼈대 위에 얹어 움직인다 (컷아웃 애니메이션). 팔다리는 코드가 외곽선과 함께 그리고,
-옷·얼굴·눈·입·머리·모자·소품·배경은 스프라이트다. 같은 그리기 코드가 Unity(IMGUI)와 시뮬레이터(SVG → PNG)에서 돌아가서,
-에디터 없이도 `--snapshots`, `--places`, `--stage`로 결과를 이미지로 확인할 수 있다.
+화면 위쪽은 **카드**(장소 배경 + 그녀)이고, 주인공은 카드 테두리 밖 왼쪽 아래에 서 있다. 그녀는 고퀄 일러스트, 주인공은 코드가 그리는
+졸라맨인데, 둘을 같은 공간에 세우지 않고 "카드 안 / 액자 밖"으로 나눠서 그림체 차이를 연출로 만든다. 연애에 성공하면 커플 사진(폴라로이드)
+안에 그녀 일러스트와 낙서 같은 주인공이 나란히 들어간다.
 
-지금 그림은 `tools/art/build_art.py`가 그린 **임시 그림**이다. 외주 그림으로 바꿀 때는 같은 id·캔버스·기준점으로 PNG만 바꾸면 되고
-(`docs/ART_SPEC.md`), `StageModel`의 반응 규칙은 그대로 쓴다. 임시 그림은 AI가 그린 것이므로 그대로 출시하면 스팀 AI 공개 대상이다.
+- **주인공** (`StickHero`): 팔다리는 코드가 굵기가 변하는 붓선으로 그린다. 외모 수치(운동·머리 손질로 오름)에 따라 선이 굵어지고(몸 단계 5개), 머리 5종은 모자를 써도
+  모자 밖으로 보이는 실루엣으로 구분된다. 포즈·표정은 게임 이벤트에 반응한다.
+- **그녀** (`HerCard`): 표정마다 통 이미지 한 장(`her_<프리셋>_<표정>.png`, 표정 10종 + "뭐 달라진 거 없어?" 카드용 변화 4종).
+  숨쉬기·깜빡임·말할 때 입 움직임·호감도에 따른 거리감은 코드가 만든다. 친구·엄마·알바 사장 같은 다른 인물은 폰 채팅 화면으로 나온다.
+- **비공개 그림과 임시 그림**: 그녀 일러스트는 별도 비공개 저장소에 두고 `art_private/`에 받아서
+  `python3 tools/art/import_private.py`로 가져온다. 표정 이미지를 따로 생성하면 위치·크기가 조금씩 달라서 깜빡일 때 흔들리기 때문에,
+  가져오기 도구가 실루엣으로 크기·위치를 맞춘 뒤 얼굴 부분을 위상 상관으로 소수점 픽셀까지 맞추고, 깜빡임·입 이미지는 얼굴 영역만
+  기준 이미지에 덮는다. 비공개 그림이 없으면(이 저장소를 그대로 받은 경우, CI) 같은 자리에 임시 파츠 그림이 나온다.
+- 이 README의 이미지는 임시 그림으로 렌더링한 것이다 (`--snapshots`, `--places`, `--stage`). 같은 그리기 코드가 Unity(IMGUI)와
+  시뮬레이터(SVG → PNG)에서 돌아가서 에디터 없이 결과를 확인할 수 있다. 임시 그림은 AI가 생성했으므로 출시 시 스팀 AI 공개 대상이다.
 
-![포즈·표정·머리·옷](docs/figures.png)
-![장소 5곳](docs/places.png)
 ![1주차 무대](docs/stage_week1.png)
 ![엔딩](docs/stage_endings.png)
+![장소 5곳 × 화면 비율 2종](docs/places.png)
+![주인공 포즈·머리, 그녀 임시 그림](docs/figures.png)
 
-- 그녀 머리 5종 × 색 4종 × 옷 4종 × 액세서리 4종이 매 판 랜덤. 머리는 흰색으로 그려서 실행 중에 색을 입힌다 (색 추가 = 데이터 한 줄).
+- 그녀는 매 판 프리셋 5종 × 머리색·옷·액세서리가 랜덤 (`her_gen.json`의 `looks`). 일러스트가 있는 프리셋은 일러스트, 없으면 임시 그림.
 - 카드에 `"scene": "hangang"`처럼 장소를 적으면 그 카드 동안 배경이 바뀐다 (고백 카드).
 
 ## 콘텐츠 추가 흐름
@@ -139,7 +175,8 @@ Package Manager → **+** → Install package by name… → `com.unity.nuget.ne
 | --- | --- |
 | 새 조건 종류 | `Core/Rules/Conditions.cs`의 `LeafKeys`와 `Leaf()` + `tools/validate.py`의 `COND_LEAVES` + `tools/content/sheets.py`의 표기 |
 | 새 효과 종류 | `Core/Game/GameSession.Effects.cs`의 `ApplyEffects` switch + `validate.py`의 `EFFECT_KEYS` + `sheets.py`의 표기 |
-| 그녀 외형 (머리·색·옷) | `her_gen.json`의 `looks` + 같은 id의 그림 (`docs/ART_SPEC.md`), 머리색은 `sprites.json`의 `hairColors`. 검사기가 누락을 잡음 |
+| 그녀 프리셋 (일러스트) | `her_gen.json`의 `looks.preset`에 id 추가 + 비공개 저장소에 `her_<id>_<표정>.png` → `import_private.py` (`docs/ART_SPEC.md`) |
+| 그녀 임시 외형 (머리·색·옷) | `her_gen.json`의 `looks` + 같은 id의 그림, 머리색은 `sprites.json`의 `hairColors`. 검사기가 누락을 잡음 |
 | 분석 이벤트 | `Core/Analytics/AnalyticsMapper.cs` + `docs/ANALYTICS.md` + `tools/analytics/metrics.py` |
 | 스토리 아크·달력 이벤트 | `ICardSource`를 구현해 `session.Director.ExtraSources`에 추가 |
 | 새 미니게임 | 데이터의 `minigame.kind` + 화면 쪽 러너 + `validate.py`의 `MINIGAME_KINDS` |
@@ -154,12 +191,14 @@ Package Manager → **+** → Install package by name… → `com.unity.nuget.ne
 | 엔진 컴파일 (netstandard2.1, C# 9, 경고 0) | 확인 |
 | Unity 연결부 타입 체크 (UnityEngine 2021.3 참조 DLL, 에디터·iOS·Android·2023+ 경로) | 확인 |
 | 자체 테스트 9종 (무대 예외 0, 스프라이트 누락 0, 콘텐츠 팩 서명·변조·버전·해시) | 통과 |
+| 그림 가져오기 정렬 (합성 그림에 크기 -4~+8%·위치 최대 22px 어긋남을 넣고 복원, 얼굴 위치 오차 0.34–0.44px) | 통과 |
+| CI (GitHub Actions, push마다 `tools/check_all.sh`) | 설정됨 — 결과는 위 배지 |
 | 시트 변환기 왕복 (내보내기 → 다시 만들기: 카드 20·문자열 342 동일, 정책 3종 × 500판 결과 동일) | 통과 |
 | Python으로 서명한 팩을 C# 검증기로 확인, 변조하면 거부 | 통과 |
 | 분석 지표 (가상 플레이어 데이터에서 D1·D7·완주율·엔딩을 정답과 같게 계산) | 통과 |
 | 원격 팩 다운로드·분석 전송을 실제 서버/기기에서 | **미확인** (호스팅 주소·키 미설정, 기본 꺼짐) |
 | 데이터 검사기 (그림 누락·폰트 글자 범위 포함) | 오류 0, 경고 0 |
-| 스프라이트 무대·한글 폰트·새 UI를 Unity에서 직접 보기 | **미확인** (UnityEngine 참조 DLL 타입 체크와 시뮬레이터 렌더링까지만 확인) |
+| 카드 레이아웃(카드 안 그녀·액자 밖 주인공)을 Unity에서 직접 보기 | **미확인** (UnityEngine 참조 DLL 타입 체크와 시뮬레이터 렌더링까지만 확인) |
 | 실제 Unity 에디터에서 실행 | Unity 6.0 (6000.0.53f1), macOS, Universal 2D 템플릿에서 오류 0으로 실행 확인 (2026-12-03) |
 | 실기기 진동 | **미확인** |
 
@@ -169,6 +208,6 @@ Package Manager → **+** → Install package by name… → `com.unity.nuget.ne
 
 | 전략 | 연애 성사 | 완벽한 고백 | 조기 종료 |
 | --- | --- | --- | --- |
-| 잘하는 플레이 | 76.1% | 26.7% | 0% |
-| 보통 플레이 | 54.8% | 9.5% | 0.1% |
-| 무작위 | 25.6% | 2.0% | 9.7% |
+| 잘하는 플레이 | 76.7% | 27.6% | 0% |
+| 보통 플레이 | 55.2% | 9.2% | 0.0% |
+| 무작위 | 25.7% | 1.5% | 9.3% |
