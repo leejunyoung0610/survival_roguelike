@@ -404,6 +404,8 @@ def check_card(d, c):
     for i, v in enumerate(c.get("variants") or []):
         check_condition(d, f"{cid}.variants[{i}].if", v.get("if"))
         check_string(d, f"{cid}.variants[{i}]", v.get("text"))
+    if c.get("scene") is not None and c["scene"] not in d.place_ids:
+        d.rep.err(cid, f"scene '{c['scene']}' is not a place id")
     if c.get("tone", "neutral") not in TONES:
         d.rep.err(cid, f"tone '{c.get('tone')}' not in {sorted(TONES)}")
     for s in c.get("stage") or []:

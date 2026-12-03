@@ -152,6 +152,20 @@ namespace LoveSurvival.Sim
         }
     }
 
+    sealed class NullPainter : LoveSurvival.Stage.IPainter
+    {
+        public void Line(LoveSurvival.Stage.V2 a, LoveSurvival.Stage.V2 b, float w, LoveSurvival.Stage.Rgba c) { Guard(a); Guard(b); }
+        public void Circle(LoveSurvival.Stage.V2 c, float r, LoveSurvival.Stage.Rgba col) { Guard(c); }
+        public void Ring(LoveSurvival.Stage.V2 c, float r, float w, LoveSurvival.Stage.Rgba col) { Guard(c); }
+        public void Box(LoveSurvival.Stage.V2 c, float w, float h, float r, float a, LoveSurvival.Stage.Rgba col) { Guard(c); }
+        public void Text(LoveSurvival.Stage.V2 c, string t, float s, LoveSurvival.Stage.Rgba col) { Guard(c); }
+        static void Guard(LoveSurvival.Stage.V2 v)
+        {
+            if (float.IsNaN(v.X) || float.IsNaN(v.Y) || float.IsInfinity(v.X) || float.IsInfinity(v.Y))
+                throw new InvalidOperationException("non-finite coordinate");
+        }
+    }
+
     public static class Program
     {
         static int Main(string[] args)
@@ -170,6 +184,10 @@ namespace LoveSurvival.Sim
             Console.WriteLine("data: " + dataDir + "  cards=" + data.Cards.Count + " strings=" + data.Strings.Count);
 
             if (args.Contains("--selftest")) return SelfTest(data);
+            string snapDir = Arg(args, "--snapshots");
+            if (snapDir != null) return Snapshots.Run(snapDir);
+            string stageDir = Arg(args, "--stage");
+            if (stageDir != null) return StageSheet.Run(data, stageDir, int.Parse(Arg(args, "--seed") ?? "7"));
 
             if (story != null)
             {
@@ -360,6 +378,51 @@ namespace LoveSurvival.Sim
                 combos.Add(string.Join("|", new[] { "personality", "situation", "contact", "love", "mine" }.Select(c => h.First(c))));
             }
             check(combos.Count == 1920, "her combinations reached: " + combos.Count + " / 1920");
+
+            // 7. The stage survives every event stream: 300 random runs, painting every step.
+            int stageErrors = 0, paints = 0;
+            string firstStageError = null;
+            for (int sd = 1; sd <= 300; sd++)
+            {
+                try
+                {
+                    var g = new GameSession(data);
+                    g.StartRun(sd);
+                    var st = new LoveSurvival.Stage.StageModel(g);
+                    var rp = new RandomPolicy(sd);
+                    var np = new NullPainter();
+                    int wk = 0, guard = 0;
+                    while (guard++ < 500)
+                    {
+                        foreach (var e in g.DrainEvents()) st.OnEvent(e);
+                        st.Tick(0.2f);
+                        st.Paint(np, 0, 0, 400, 200);
+                        paints++;
+                        if (g.IsEnded) break;
+                        if (g.AwaitingMinigame)
+                        {
+                            st.MinigameTap(); st.MinigameHold(0.7f); st.MinigameSnip(0.5f);
+                            g.SubmitMinigame(rp.MinigameScore(g, g.PendingMinigameSpec));
+                            continue;
+                        }
+                        if (g.State.Phase == Phase.Actions)
+                        {
+                            if (wk != g.State.Week) { wk = g.State.Week; rp.OnWeekStart(g); }
+                            var a = rp.PickAction(g);
+                            if (a == null || !g.DoAction(a.ActionId, a.OptionId)) g.EndActions();
+                            continue;
+                        }
+                        g.Choose(rp.PickChoice(g));
+                    }
+                    for (int k = 0; k < 30; k++) { st.Tick(0.1f); st.Paint(np, 0, 0, 400, 200); }
+                }
+                catch (Exception ex)
+                {
+                    stageErrors++;
+                    if (firstStageError == null) firstStageError = "seed " + sd + ": " + ex.GetType().Name + " " + ex.Message;
+                }
+            }
+            check(stageErrors == 0, "stage: 300 random runs, " + paints + " paints, exceptions=" + stageErrors + (firstStageError != null ? " (" + firstStageError + ")" : ""));
 
             Console.WriteLine(fails == 0 ? "selftest OK" : "selftest FAILED: " + fails);
             return fails == 0 ? 0 : 1;

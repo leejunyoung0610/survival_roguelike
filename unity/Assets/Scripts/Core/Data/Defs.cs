@@ -299,6 +299,8 @@ namespace LoveSurvival.Core
         public List<ChoiceDef> Choices = new List<ChoiceDef>();
         public string Source;
         public string Note;
+        /// <summary>Optional place id the stage shows while this card is up (e.g. the confession bench at the river).</summary>
+        public string Scene;
 
         // Derived at load time from Trigger.
         [JsonIgnore] public double Weight;

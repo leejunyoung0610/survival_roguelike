@@ -22,11 +22,17 @@ unity/Assets/
     Rules/  Conditions(조건 해석기) · Rolls(d20 판정)
     Director/CardDirector     예약 → 필수 비트 → 선택 비트 → (아크 자리) → 가중치 뽑기
     Game/   GameSession(주간 흐름·효과·카드·행동·미리보기) · GameEvent
+  Scripts/Stage/               ← 무대 (UnityEngine 참조 없음): 졸라맨 뼈대·포즈·얼굴·머리·옷, 이벤트 → 반응
+    Geometry   V2·Rgba·IPainter (선·원·고리·둥근 사각형·글자 5개 도구)
+    Rig        정면 졸라맨 관절 계산 + 포즈 목록 (대기·만세·좌절·스쿼트·통화·짐·박스·걷기·눕기·건배·손잡기)
+    Figure     얼굴 9종 눈 × 8종 입, 뒤로 쓴 모자, 주인공 머리 5종, 그녀 머리 5종·옷 4종·액세서리, 관찰 변화
+    StageModel 게임 이벤트 → 동작·표정·하트/금 간 하트·장소 배경. 호감도에 따라 그녀가 서는 거리
   Scripts/Unity/               ← Unity 연결부
     GameBootstrap              데이터 로드, 세션 보유, 이벤트 전달, 진동 재생, 자동 저장
     DataLoader                 StreamingAssets 읽기 (안드로이드 APK 내부 포함)
     Haptics/                   haptics.json 패턴 → iOS UIFeedbackGenerator / Android VibrationEffect
-    Debug/DebugPlayUI          지금 바로 플레이할 수 있는 IMGUI 화면 + 미니게임 3종(연타·홀드·컷)
+    Debug/DebugPlayUI          지금 바로 플레이할 수 있는 IMGUI 화면 + 미니게임 3종(연타·홀드·컷), 위쪽에 무대
+    ImguiPainter               IPainter의 IMGUI 구현 (재질·셰이더·씬 오브젝트 없이 그림)
   Plugins/iOS/LSHaptics.mm     iOS 네이티브 진동
   link.xml                     IL2CPP 코드 제거 방지
 sim/                           밸런스 시뮬레이터 + 자체 테스트 (dotnet)
@@ -46,6 +52,8 @@ cd sim
 dotnet run -- --selftest                             # 결정성 · 세이브/로드 · 조사 · 1,920 조합 · 무작위 3,000판
 dotnet run -- --runs 10000                           # 전략 3종 × 1만 판: 엔딩 분포, 카드 등장률, 판정 성공률
 dotnet run -- --story 7 --policy casual              # 한 판을 대사·주사위·수치 변화까지 글로 출력
+dotnet run -- --snapshots out                        # 졸라맨 포즈·표정·머리·옷 전부를 out/figures.png로
+dotnet run -- --stage out --seed 7                   # 실제 한 판 + 엔딩 7종을 무대 그림으로 out/stage.png
 python3 ../tools/validate.py --verbose               # 데이터 검사 (오류가 있으면 종료 코드 1)
 ```
 
@@ -66,6 +74,18 @@ python3 ../tools/validate.py --verbose               # 데이터 검사 (오류�
 다른 Unity 프로젝트에 엔진만 옮길 때는 `unity/Assets/Scripts`, `StreamingAssets`, `Plugins`, `link.xml`을 복사하고
 Package Manager → **+** → Install package by name… → `com.unity.nuget.newtonsoft-json` (3.2.1)을 추가한다.
 빠뜨리면 `JObject`/`JsonSerializer`를 못 찾는 오류가 수십 개 나온다.
+
+## 무대 (졸라맨)
+
+그림 파일 없이 코드로 그린다. 같은 그리기 코드가 Unity(IMGUI)와 시뮬레이터(SVG → PNG)에서 돌아가서,
+에디터 없이도 `--snapshots`, `--stage`로 결과를 이미지로 확인할 수 있다.
+
+![포즈·표정·머리·옷](docs/figures.png)
+![1주차 무대](docs/stage_week1.png)
+![엔딩](docs/stage_endings.png)
+
+- 카드에 `"scene": "hangang"`처럼 장소를 적으면 그 카드 동안 배경이 바뀐다 (고백 카드).
+- 나중에 진짜 그림(스프라이트·뼈대 애니메이션)으로 바꿀 때는 `StageModel`의 반응 규칙은 그대로 두고 그리는 쪽만 바꾸면 된다.
 
 ## 콘텐츠 추가 흐름
 
@@ -100,7 +120,7 @@ Package Manager → **+** → Install package by name… → `com.unity.nuget.ne
 | --- | --- |
 | 엔진 컴파일 (netstandard2.1, C# 9, 경고 0) | 확인 |
 | Unity 연결부 타입 체크 (UnityEngine 2021.3 참조 DLL, 에디터·iOS·Android·2023+ 경로) | 확인 |
-| 자체 테스트 6종 | 통과 |
+| 자체 테스트 7종 (무대: 무작위 300판 동안 매 단계 그려서 예외 0 포함) | 통과 |
 | 데이터 검사기 | 오류 0, 경고 0 |
 | 실제 Unity 에디터에서 실행 | Unity 6.0 (6000.0.53f1), macOS, Universal 2D 템플릿에서 오류 0으로 실행 확인 (2026-12-03) |
 | 실기기 진동 | **미확인** |

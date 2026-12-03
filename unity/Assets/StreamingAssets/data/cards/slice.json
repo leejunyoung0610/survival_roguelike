@@ -1345,7 +1345,8 @@
             "reply": "card.c17.c.fail"
           }
         }
-      ]
+      ],
+      "scene": "restaurant"
     },
     {
       "id": "c18_carry_bag",
@@ -1551,7 +1552,8 @@
           },
           "reply": "card.c19.d.reply"
         }
-      ]
+      ],
+      "scene": "hangang"
     },
     {
       "id": "c20_small_gift",

@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../unity/Assets/Scripts/Core/**/*.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Stage/**/*.cs" />
     <Compile Include="../../unity/Assets/Scripts/Unity/**/*.cs" />
     <Compile Include="MobileStubs.cs" />
   </ItemGroup>

@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../unity/Assets/Scripts/Core/**/*.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Stage/**/*.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using LoveSurvival.Core;
+using LoveSurvival.Stage;
 using UnityEngine;
 
 namespace LoveSurvival.UnityView
@@ -40,6 +41,11 @@ namespace LoveSurvival.UnityView
         bool _showHidden;
         MinigameRunner _minigame;
         int _lastSeed;
+        StageModel _stage;
+        readonly ImguiPainter _painter = new ImguiPainter();
+
+        /// <summary>The theatre above the cards (hero, her, place, reactions).</summary>
+        public StageModel Stage { get { return _stage; } }
 
         GUIStyle _title, _body, _small, _button, _choice, _bubble, _tag;
         bool _styled;
@@ -75,6 +81,7 @@ namespace LoveSurvival.UnityView
             _minigame = null;
             _tab = Tab.Main;
             _lastSeed = _boot.Session.State.Seed;
+            _stage = new StageModel(_boot.Session);
             // A save taken mid-minigame (app backgrounded) resumes into that minigame instead of a dead card.
             if (_boot.Session.AwaitingMinigame) StartMinigame(_boot.Session.PendingMinigameSpec);
         }
@@ -83,6 +90,12 @@ namespace LoveSurvival.UnityView
 
         void Update()
         {
+            if (_stage != null)
+            {
+                var hold = _minigame as HoldGame;
+                if (hold != null) _stage.MinigameHold(hold.Value);
+                _stage.Tick(Mathf.Min(Time.deltaTime, 0.1f));
+            }
             if (_minigame == null) return;
             _minigame.Tick(Time.deltaTime);
             if (_minigame.Done)
@@ -120,6 +133,7 @@ namespace LoveSurvival.UnityView
 
         void OnGameEvent(GameEvent e)
         {
+            if (_stage != null) _stage.OnEvent(e);
             var s = S;
             switch (e.Type)
             {
@@ -311,9 +325,25 @@ namespace LoveSurvival.UnityView
                 return;
             }
 
-            GUILayout.BeginArea(area);
+            const float headerH = 112f;
+            float stageH = Mathf.Clamp(area.height * 0.30f, 140f, 240f);
+            var headerRect = new Rect(area.x, area.y, area.width, headerH);
+            var stageRect = new Rect(area.x, headerRect.yMax + 2f, area.width, stageH);
+            var contentRect = new Rect(area.x, stageRect.yMax + 8f, area.width, area.yMax - stageRect.yMax - 8f);
+
+            GUILayout.BeginArea(headerRect);
             Header(s);
-            GUILayout.Space(6);
+            GUILayout.EndArea();
+
+            // Stage is painted with absolute coordinates outside any layout area (rotations stay correct).
+            if (_stage != null && Event.current.type == EventType.Repaint)
+            {
+                _painter.Begin();
+                _stage.Paint(_painter, stageRect.x, stageRect.y, stageRect.width, stageRect.height);
+                _painter.End();
+            }
+
+            GUILayout.BeginArea(contentRect);
             _scroll = GUILayout.BeginScrollView(_scroll);
             if (_minigame != null) _minigame.Draw(this, _body, _button);
             else if (_pages.Count > 0) DrawPage(_pages.Peek());
@@ -724,6 +754,7 @@ namespace LoveSurvival.UnityView
                 _started = true;
                 _taps++;
                 _ui.Buzz(_taps % 5 == 0 ? "medium" : "tap");
+                if (_ui.Stage != null) _ui.Stage.MinigameTap();
             }
         }
     }
@@ -738,6 +769,8 @@ namespace LoveSurvival.UnityView
         readonly float _from, _to, _seconds;
         float _value;
         bool _holding, _wasHolding, _heldThisFrame;
+
+        public float Value { get { return _value; } }
         float _tickTimer;
 
         public HoldGame(MinigameDef spec, DebugPlayUI ui)
@@ -823,6 +856,7 @@ namespace LoveSurvival.UnityView
                 float acc = 1f - Mathf.Abs(Pos - 0.5f) * 2f;
                 _hits.Add(acc);
                 _ui.Buzz(acc > 0.8f ? "medium" : "light");
+                if (_ui.Stage != null) _ui.Stage.MinigameSnip(acc);
                 if (_hits.Count >= _cuts)
                 {
                     float sum = 0;

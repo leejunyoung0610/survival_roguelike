@@ -2,7 +2,8 @@
     "name": "LoveSurvival.Unity",
     "rootNamespace": "LoveSurvival.UnityView",
     "references": [
-        "LoveSurvival.Core"
+        "LoveSurvival.Core",
+        "LoveSurvival.Stage"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
