@@ -7,9 +7,9 @@ using UnityEngine;
 namespace LoveSurvival.UnityView
 {
     /// <summary>
-    /// Playable IMGUI front-end for the vertical slice (portrait phones, editor, desktop).
-    /// It exists to play and tune the real rules before the art layer; it reads the session only through
-    /// public APIs and events, exactly like the final view will.
+    /// Playable IMGUI front-end for the vertical slice (portrait phones, editor, desktop): Korean UI fonts and a
+    /// pastel skin (UiSkin), the sprite stage (StageModel + ImguiPainter) above the cards. It reads the session only
+    /// through public APIs and events, exactly like a final uGUI/UI Toolkit view would.
     /// </summary>
     public sealed class DebugPlayUI : MonoBehaviour
     {
@@ -48,7 +48,23 @@ namespace LoveSurvival.UnityView
         public StageModel Stage { get { return _stage; } }
 
         GUIStyle _title, _body, _small, _button, _choice, _bubble, _tag;
+        UiSkin _skin;
         bool _styled;
+
+        static ArtAtlas _art;
+
+        /// <summary>Sprite manifest (Resources/Art/sprites.json), loaded once.</summary>
+        static ArtAtlas Art
+        {
+            get
+            {
+                if (_art != null) return _art;
+                var json = Resources.Load<TextAsset>("Art/sprites");
+                if (json == null) Debug.LogError("[Stage] Resources/Art/sprites.json missing — run tools/art/build_art.py");
+                _art = ArtAtlas.FromJson(json != null ? json.text : "{}");
+                return _art;
+            }
+        }
 
         // ------------------------------------------------------------ lifecycle
 
@@ -81,7 +97,7 @@ namespace LoveSurvival.UnityView
             _minigame = null;
             _tab = Tab.Main;
             _lastSeed = _boot.Session.State.Seed;
-            _stage = new StageModel(_boot.Session);
+            _stage = new StageModel(_boot.Session, Art);
             // A save taken mid-minigame (app backgrounded) resumes into that minigame instead of a dead card.
             if (_boot.Session.AwaitingMinigame) StartMinigame(_boot.Session.PendingMinigameSpec);
         }
@@ -278,13 +294,15 @@ namespace LoveSurvival.UnityView
         {
             if (_styled) return;
             _styled = true;
-            _title = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, wordWrap = true };
-            _body = new GUIStyle(GUI.skin.label) { fontSize = 17, wordWrap = true, richText = true };
-            _small = new GUIStyle(GUI.skin.label) { fontSize = 13, wordWrap = true, richText = true };
-            _button = new GUIStyle(GUI.skin.button) { fontSize = 16, wordWrap = true, padding = new RectOffset(10, 10, 8, 8) };
-            _choice = new GUIStyle(GUI.skin.button) { fontSize = 17, wordWrap = true, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(14, 14, 12, 12) };
-            _bubble = new GUIStyle(GUI.skin.box) { fontSize = 18, wordWrap = true, alignment = TextAnchor.UpperLeft, padding = new RectOffset(14, 14, 14, 14), richText = true };
-            _tag = new GUIStyle(GUI.skin.label) { fontSize = 12, alignment = TextAnchor.MiddleRight };
+            _skin = UiSkin.Build();
+            _title = _skin.Title;
+            _body = _skin.Body;
+            _small = _skin.Small;
+            _button = _skin.Button;
+            _choice = _skin.Choice;
+            _bubble = _skin.Bubble;
+            _tag = _skin.Tag;
+            _painter.Font = _skin.Display;
         }
 
         void OnGUI()
@@ -300,13 +318,11 @@ namespace LoveSurvival.UnityView
             float top = (Screen.height - safe.yMax) / scale + 6;
             float bottom = safe.yMin / scale + 6;
             var area = new Rect(left + 10, top, VirtualWidth - 20, height - top - bottom);
-            if (left > 1f)
+            if (Event.current.type == EventType.Repaint)
             {
-                // Column backdrop so text stays readable over any camera background.
-                var old = GUI.color;
-                GUI.color = new Color(0f, 0f, 0f, 0.35f);
-                GUI.DrawTexture(new Rect(left, 0, VirtualWidth, height), Texture2D.whiteTexture);
-                GUI.color = old;
+                // Own the whole screen: cream page, slightly darker margins on wide screens (phone-shaped column).
+                UiSkin.Fill(new Rect(0, 0, width, height), left > 1f ? UiSkin.Outside : UiSkin.Page);
+                if (left > 1f) UiSkin.Fill(new Rect(left, 0, VirtualWidth, height), UiSkin.Page);
             }
 
             if (_boot == null) { GUI.Label(area, "GameBootstrap 없음", _body); return; }
@@ -319,7 +335,11 @@ namespace LoveSurvival.UnityView
             if (s == null)
             {
                 GUILayout.BeginArea(area);
-                if (GUILayout.Button("새 게임", _button, GUILayout.Height(60))) _boot.NewRun();
+                GUILayout.Space(40);
+                GUILayout.Label("연애 생존기", new GUIStyle(_title) { fontSize = 40, alignment = TextAnchor.MiddleCenter });
+                GUILayout.Label("썸에서 고백까지, 4주를 버텨라", new GUIStyle(_small) { fontSize = 15, alignment = TextAnchor.MiddleCenter });
+                GUILayout.Space(40);
+                if (GUILayout.Button("새 게임", _skin.Primary, GUILayout.Height(60))) _boot.NewRun();
                 if (GUILayout.Button("이어하기", _button, GUILayout.Height(60))) _boot.LoadFromPrefs();
                 GUILayout.EndArea();
                 return;
@@ -341,6 +361,7 @@ namespace LoveSurvival.UnityView
                 _painter.Begin();
                 _stage.Paint(_painter, stageRect.x, stageRect.y, stageRect.width, stageRect.height);
                 _painter.End();
+                _skin.Frame.Draw(stageRect, false, false, false, false);   // rounded corners + hairline border
             }
 
             GUILayout.BeginArea(contentRect);
@@ -362,12 +383,12 @@ namespace LoveSurvival.UnityView
             GUILayout.BeginHorizontal();
             GUILayout.Label(s.Text("ui.week", st.Week) + " · " + s.Text("stage." + st.Stage) + " · " + s.Her.Name, _title);
             GUILayout.FlexibleSpace();
-            GUILayout.Label(st.Stat("money").ToString("N0") + "원", _body, GUILayout.Width(120));
+            GUILayout.Label(st.Stat("money").ToString("N0") + "원", _skin.Money, GUILayout.Width(120), GUILayout.Height(30));
             GUILayout.EndHorizontal();
-            Bar(s, "affection", new Color(0.95f, 0.4f, 0.55f));
-            Bar(s, "stress", new Color(0.9f, 0.55f, 0.2f));
-            Bar(s, "stamina", new Color(0.35f, 0.75f, 0.4f));
-            Bar(s, "looks", new Color(0.45f, 0.6f, 0.95f));
+            Bar(s, "affection", UiSkin.Affection);
+            Bar(s, "stress", UiSkin.Stress);
+            Bar(s, "stamina", UiSkin.Stamina);
+            Bar(s, "looks", UiSkin.Looks);
         }
 
         void Bar(GameSession s, string stat, Color c)
@@ -377,12 +398,8 @@ namespace LoveSurvival.UnityView
             GUILayout.Label(s.Text("stat." + stat), _small, GUILayout.Width(64));
             Rect r = GUILayoutUtility.GetRect(200, 14, GUILayout.ExpandWidth(true));
             r.y += 3;
-            var old = GUI.color;
-            GUI.color = new Color(0, 0, 0, 0.25f);
-            GUI.DrawTexture(r, Texture2D.whiteTexture);
-            GUI.color = c;
-            GUI.DrawTexture(new Rect(r.x, r.y, r.width * Mathf.Clamp01(v / 100f), r.height), Texture2D.whiteTexture);
-            GUI.color = old;
+            r.height = 10;
+            if (Event.current.type == EventType.Repaint) UiSkin.Bar(r, v / 100f, c);
             GUILayout.Label(v.ToString(), _small, GUILayout.Width(32));
             GUILayout.EndHorizontal();
         }
@@ -404,10 +421,7 @@ namespace LoveSurvival.UnityView
 
         void TabButton(Tab t, string label)
         {
-            var old = GUI.backgroundColor;
-            if (_tab == t) GUI.backgroundColor = new Color(1f, 0.75f, 0.85f);
-            if (GUILayout.Button(label, _button, GUILayout.Height(40))) { _tab = t; _scroll = Vector2.zero; }
-            GUI.backgroundColor = old;
+            if (GUILayout.Button(label, _tab == t ? _skin.TabOn : _skin.Tab, GUILayout.Height(40))) { _tab = t; _scroll = Vector2.zero; }
         }
 
         void DrawPage(Page p)
@@ -429,7 +443,7 @@ namespace LoveSurvival.UnityView
                 if (parts.Count > 0) GUILayout.Label(string.Join("   ", parts.ToArray()), _body);
             }
             GUILayout.Space(12);
-            if (GUILayout.Button("다음", _button, GUILayout.Height(56)))
+            if (GUILayout.Button("다음", _skin.Primary, GUILayout.Height(56)))
             {
                 _pages.Dequeue();
                 _scroll = Vector2.zero;
@@ -446,7 +460,7 @@ namespace LoveSurvival.UnityView
             GUILayout.Label("그녀는 " + Trait("personality") + " · " + Trait("situation") + " · " + Trait("contact")
                             + "\n사랑의 언어: " + Trait("love") + " · 지뢰: " + Trait("mine"), _small);
             GUILayout.Space(16);
-            if (GUILayout.Button(s.Text("ui.restart"), _button, GUILayout.Height(56))) _boot.NewRun();
+            if (GUILayout.Button(s.Text("ui.restart"), _skin.Primary, GUILayout.Height(56))) _boot.NewRun();
             if (GUILayout.Button("같은 그녀로 다시 (seed " + _lastSeed + ")", _button, GUILayout.Height(48))) _boot.NewRun(_lastSeed);
         }
 
@@ -492,7 +506,7 @@ namespace LoveSurvival.UnityView
             }
             GUILayout.Space(10);
             string go = s.Text("ui.startCards") + (s.State.ActionsLeft > 0 ? "  (행동 " + s.State.ActionsLeft + "개 남음)" : "");
-            if (GUILayout.Button(go, _button, GUILayout.Height(56)))
+            if (GUILayout.Button(go, _skin.Primary, GUILayout.Height(56)))
             {
                 BeginPage("");
                 _boot.Do(x => x.EndActions());
@@ -536,8 +550,9 @@ namespace LoveSurvival.UnityView
         {
             var card = s.CurrentCard;
             if (card == null) return;
-            GUILayout.Label(s.SpeakerName(card.Speaker), _small);
-            GUILayout.Box(s.CurrentCardText(), _bubble, GUILayout.ExpandWidth(true));
+            bool herLine = card.Speaker == "her";
+            GUILayout.Label(s.SpeakerName(card.Speaker), _skin.Chip);
+            GUILayout.Box(s.CurrentCardText(), herLine ? _skin.Bubble : _skin.BubbleSide, GUILayout.ExpandWidth(true));
             if (_showHidden && s.State.Current.ObservedPart != null)
                 GUILayout.Label("(디버그) 바뀐 곳: " + s.Data.Strings.Raw("observe." + s.State.Current.ObservedPart), _small);
             GUILayout.Space(8);
@@ -579,11 +594,8 @@ namespace LoveSurvival.UnityView
                 s.State.Routines.TryGetValue(r.Id, out cur);
                 foreach (var o in r.Options)
                 {
-                    var old = GUI.backgroundColor;
-                    if (o.Id == cur) GUI.backgroundColor = new Color(1f, 0.75f, 0.85f);
                     string rid = r.Id, oid = o.Id;
-                    if (GUILayout.Button(s.Text(o.Name), _button)) _boot.Do(x => x.SetRoutine(rid, oid));
-                    GUI.backgroundColor = old;
+                    if (GUILayout.Button(s.Text(o.Name), o.Id == cur ? _skin.TabOn : _button)) _boot.Do(x => x.SetRoutine(rid, oid));
                 }
                 GUILayout.EndHorizontal();
                 var opt = s.CurrentRoutineOption(r.Id);

@@ -6,7 +6,8 @@ namespace LoveSurvival.Stage
 {
     /// <summary>
     /// The "theatre" above the cards: the hero, her, the place, and their reactions to what the rules decide.
-    /// Engine-free: Unity calls OnEvent/Tick/Draw with an IMGUI painter; the simulator renders it to SVG.
+    /// Engine-free: Unity calls OnEvent/Tick/Paint with an IMGUI painter; the simulator renders it to SVG.
+    /// Characters are SD sprite parts on a rig (SpriteFigure); places are illustrated backgrounds (bg_*).
     ///
     /// Reads game state only (never mutates the session). Reactions come from GameEvents:
     ///   affection deltas → her mood (pout / angry / smile / cheer, hearts or a cracked heart)
@@ -54,10 +55,11 @@ namespace LoveSurvival.Stage
         public const float HeroX = 0.30f;
         public const float HerFarX = 0.86f;
         public const float HerNearX = 0.56f;
-        const float FigureUnits = 1.95f;   // head top to feet incl. hair/cap
-        const float FigureFill = 0.74f;    // of stage height
+        const float FigureFill = 0.74f;    // standing figure height as a fraction of the stage height
+        const float GroundAt = 0.90f;      // preferred floor line (fraction of stage height)
 
         readonly GameSession _s;
+        readonly ArtAtlas _art;
         readonly Actor _hero = new Actor();
         readonly Actor _her = new Actor();
         readonly List<Particle> _particles = new List<Particle>();
@@ -80,9 +82,10 @@ namespace LoveSurvival.Stage
         string _heroHair = "basic", _pendingHair;
         float _ambient;
 
-        public StageModel(GameSession session)
+        public StageModel(GameSession session, ArtAtlas art)
         {
             _s = session;
+            _art = art ?? throw new ArgumentNullException(nameof(art));
             _hero.X = _hero.TargetX = HeroX;
             _her.X = 1.15f; // walks in
             _her.TargetX = HerTargetX();
@@ -408,7 +411,7 @@ namespace LoveSurvival.Stage
             if (love)
             {
                 _her.Do("cheer", 1.5f);
-                _her.Mood(Face.Make(Eyes.Happy, Mouth.BigSmile, 1f), 2.0f);
+                _her.Mood(Face.Make(Eyes.Love, Mouth.BigSmile, 1f), 2.0f);
                 Burst("heart", HerHead(), 3, Palette.Heart);
                 Burst("sparkle", HerHead(), 2, Palette.Gold);
                 return;
@@ -448,19 +451,16 @@ namespace LoveSurvival.Stage
 
         float HoldHandsGap()
         {
-            // Two reaching arms (≈0.48 units each) at the current scale, expressed as a fraction of the stage width.
-            return _lastScale > 0 && _lastW > 0 ? 0.95f * _lastScale / _lastW : 0.2f;
+            // Two reaching arms (shoulder + arm ≈ 0.36 units each) at the current scale, as a fraction of the stage width.
+            return _lastScale > 0 && _lastW > 0 ? 0.74f * _lastScale / _lastW : 0.2f;
         }
 
         float _lastScale, _lastW = 0, _lastH = 0;
+        // Last painted head centers, as stage fractions (particles spawn there).
+        V2? _heroHeadAt, _herHeadAt;
 
-        V2 HeroHead()
-        {
-            // Lying down puts the head near the floor, to the right of the hip.
-            if (_hero.Act == "rest" || _hero.Act == "burnout") return new V2(_hero.X + 0.12f, 0.66f);
-            return new V2(_hero.X, 0.22f);
-        }
-        V2 HerHead() { return new V2(_her.X, 0.22f); }
+        V2 HeroHead() { return _heroHeadAt ?? new V2(_hero.X, 0.36f); }
+        V2 HerHead() { return _herHeadAt ?? new V2(_her.X, 0.36f); }
 
         float Rnd(float a, float b) { return a + (float)_rand.NextDouble() * (b - a); }
 
@@ -471,7 +471,7 @@ namespace LoveSurvival.Stage
                 var p = new Particle { Kind = kind, Pos = at + new V2(Rnd(-0.03f, 0.03f), Rnd(-0.02f, 0.02f)), Color = color, Size = 1f };
                 switch (kind)
                 {
-                    case "heart": p.Vel = new V2(Rnd(-0.05f, 0.05f), Rnd(-0.32f, -0.2f)); p.Life = p.MaxLife = Rnd(1.2f, 1.8f); p.Size = Rnd(0.8f, 1.2f); break;
+                    case "heart": p.Pos = at + new V2(Rnd(-0.07f, 0.07f), -0.13f + Rnd(-0.02f, 0.02f)); p.Vel = new V2(Rnd(-0.05f, 0.05f), Rnd(-0.32f, -0.2f)); p.Life = p.MaxLife = Rnd(1.2f, 1.8f); p.Size = Rnd(0.8f, 1.2f); break;
                     case "sparkle": p.Pos = at + new V2(Rnd(-0.07f, 0.07f), Rnd(-0.1f, 0.05f)); p.Life = p.MaxLife = Rnd(0.6f, 1.0f); break;
                     case "sweat": p.Vel = new V2(Rnd(-0.08f, -0.02f), -0.1f); p.Life = p.MaxLife = 0.9f; break;
                     case "zzz": p.Pos = at + new V2(0.03f, -0.1f); p.Vel = new V2(0.04f, -0.12f); p.Life = p.MaxLife = 2.2f; break;
@@ -492,7 +492,7 @@ namespace LoveSurvival.Stage
             string hair = failed ? "disaster" : _heroHair;
             bool cap = _hero.Act != "haircut" && !(failed && !st.Flags.Contains("cap_on"));
             float build = Draw.Clamp01((st.Stat("looks") - 35) / 45f);
-            return new FigureLook { Her = false, Hair = hair, Cap = cap, Build = build, HairColor = Palette.HeroHair };
+            return new FigureLook { Her = false, Hair = hair, Cap = cap, Build = build, HairColor = _art.HairColor("hero") };
         }
 
         FigureLook HerLook()
@@ -503,7 +503,7 @@ namespace LoveSurvival.Stage
             {
                 Her = true,
                 Hair = L("hair", "long_straight"),
-                HairColor = Palette.HairColor(L("hairColor", "black")),
+                HairColor = _art.HairColor(L("hairColor", "black")),
                 Style = L("style", "casual"),
                 Accessory = L("accessory", "none"),
                 Changed = _observed,
@@ -570,7 +570,7 @@ namespace LoveSurvival.Stage
             {
                 case "talk": pose = Poses.Idle(t, 1.3f); face = Face.Make(Eyes.Dot, Mouth.Talk, face.Blush); break;
                 case "cheer": pose = Poses.Cheer(_her.ActTime); face = Face.Make(Eyes.Happy, Mouth.BigSmile, 0.8f); break;
-                case "pout": pose = Poses.HandsOnHips(t); face = Face.Make(Eyes.Dot, Mouth.Frown); break;
+                case "pout": pose = Poses.HandsOnHips(t); face = Face.Make(Eyes.Away, Mouth.Pout); break;
                 case "angry": pose = Poses.HandsOnHips(t); face = new Face { Eyes = Eyes.Angry, Mouth = Mouth.Frown, Anger = true }; break;
                 case "wave": pose = Poses.Wave(t, false); face = Face.Make(Eyes.Happy, Mouth.Smile); break;
                 case "walk": pose = Poses.Walk(t + 0.5f); break;
@@ -586,22 +586,32 @@ namespace LoveSurvival.Stage
         public void Paint(IPainter p, float x, float y, float w, float h)
         {
             _lastW = w; _lastH = h;
-            float scale = h * FigureFill / FigureUnits;
+            float scale = h * FigureFill / Rig.StandingHeight;
             _lastScale = scale;
-            float groundY = y + h * 0.90f;
+            float groundY = Background(p, x, y, w, h);
 
-            Background(p, x, y, w, h, groundY);
+            // Furniture between the two (behind the figures)
+            string place = Place;
+            float mid = x + w * 0.5f * (_hero.X + _her.X);
+            if (place == "cafe") Furniture(p, "prop_table_cafe", new V2(mid, groundY), scale);
+            else if (place == "restaurant") Furniture(p, "prop_table_grill", new V2(mid, groundY), scale);
 
             // Hero
             var heroFace = HeroBaseFace();
             Pose hp; Prop hprop;
             HeroPose(out hp, out hprop, ref heroFace);
             if (_hero.FaceOverride != null) heroFace = _hero.FaceOverride.Clone();
-            var hj = Rig.Solve(Smooth(_hero, hp), HeroLook().Build);
             var heroLook = HeroLook();
+            var hj = Rig.Solve(Smooth(_hero, hp), heroLook.Build);
             var heroOrigin = new V2(x + _hero.X * w, groundY);
-            FigurePainter.Paint(p, hj, heroOrigin, scale, +1, heroLook, heroFace, hprop, Time, _hero.Alpha);
-            if (_hero.Act == "haircut") Scissors(p, heroOrigin + new V2((hj.Head.X + hj.HeadR * 1.3f) * scale, -(hj.Head.Y + hj.HeadR * 0.6f) * scale), scale);
+            SpriteFigure.Paint(p, _art, hj, heroOrigin, scale, +1, heroLook, heroFace, hprop, Time, _hero.Alpha);
+            _heroHeadAt = Frac(heroOrigin + new V2(hj.Head.X * scale, -hj.Head.Y * scale), x, y, w, h);
+            if (_hero.Act == "haircut")
+            {
+                var at = heroOrigin + new V2((hj.Head.X + hj.HeadR * 1.15f) * scale, -(hj.Head.Y + hj.HeadR * 0.55f) * scale);
+                var sc = _art.Get("prop_scissors");
+                if (sc != null) p.Image(sc, at, scale / _art.Ppu, scale / _art.Ppu, -20f + 14f * (float)Math.Sin(Time * 9f), Rgba.White);
+            }
 
             // Her
             if (_her.Alpha > 0.02f && _s.State.Her != null)
@@ -611,10 +621,42 @@ namespace LoveSurvival.Stage
                 HerPose(out sp, out sprop, ref herFace);
                 if (_her.FaceOverride != null) herFace = _her.FaceOverride.Clone();
                 var sj = Rig.Solve(Smooth(_her, sp), 0.15f);
-                FigurePainter.Paint(p, sj, new V2(x + _her.X * w, groundY), scale, -1, HerLook(), herFace, sprop, Time + 0.7f, _her.Alpha);
+                var herOrigin = new V2(x + _her.X * w, groundY);
+                SpriteFigure.Paint(p, _art, sj, herOrigin, scale, -1, HerLook(), herFace, sprop, Time + 0.7f, _her.Alpha);
+                _herHeadAt = Frac(herOrigin + new V2(sj.Head.X * scale, -sj.Head.Y * scale), x, y, w, h);
             }
 
             Particles(p, x, y, w, h, scale);
+        }
+
+        static V2 Frac(V2 screen, float x, float y, float w, float h)
+        {
+            return new V2((screen.X - x) / w, (screen.Y - y) / h);
+        }
+
+        void Furniture(IPainter p, string id, V2 at, float scale)
+        {
+            var s = _art.Get(id);
+            if (s != null) p.Image(s, at, scale / _art.Ppu, scale / _art.Ppu, 0, Rgba.White);
+        }
+
+        /// <summary>Cover-fits the place illustration and returns the screen y of its floor line.</summary>
+        float Background(IPainter p, float x, float y, float w, float h)
+        {
+            var bg = _art.Get("bg_" + (Place ?? "default")) ?? _art.Get("bg_default");
+            if (bg == null)
+            {
+                p.Box(new V2(x + w / 2, y + h / 2), w, h, 0, 0, Rgba.Hex("#F6F1E7"));
+                return y + h * GroundAt;
+            }
+            float s = Math.Max(w / bg.W, h / bg.H);
+            float vw = w / s, vh = h / s;
+            float left = (bg.W - vw) * 0.5f;
+            float groundImg = bg.Ground * bg.H;
+            float top = groundImg - h * GroundAt / s;
+            top = Math.Max(0, Math.Min(bg.H - vh, top));
+            p.ImageRect(bg, x, y, w, h, left / bg.W, top / bg.H, (left + vw) / bg.W, (top + vh) / bg.H, Rgba.White);
+            return y + (groundImg - top) * s;
         }
 
         static Pose Smooth(Actor a, Pose target)
@@ -624,106 +666,36 @@ namespace LoveSurvival.Stage
             return a.Pose;
         }
 
-        void Background(IPainter p, float x, float y, float w, float h, float groundY)
-        {
-            string place = Place;
-            Rgba wall, floor;
-            switch (place)
-            {
-                case "cafe": wall = Rgba.Hex("#EFDCC5"); floor = Rgba.Hex("#D9BFA0"); break;
-                case "restaurant": wall = Rgba.Hex("#F3D5BE"); floor = Rgba.Hex("#D8AE8E"); break;
-                case "movie": wall = Rgba.Hex("#8C82A8"); floor = Rgba.Hex("#6E6589"); break;
-                case "hangang": wall = Rgba.Hex("#C9DAF2"); floor = Rgba.Hex("#A9C08C"); break;
-                default: wall = Rgba.Hex("#F6F1E7"); floor = Rgba.Hex("#E7DCCB"); break;
-            }
-            float r = Math.Min(w, h) * 0.06f;
-            p.Box(new V2(x + w / 2, y + h / 2), w, h, r, 0, wall);
-            float fh = y + h - groundY;
-            p.Box(new V2(x + w / 2, groundY + fh / 2), w, fh, r * 0.6f, 0, floor);
-            var line = Palette.Line.WithAlpha(0.25f);
-
-            switch (place)
-            {
-                case "cafe":
-                    // Window + table with two cups
-                    p.Box(new V2(x + w * 0.16f, y + h * 0.26f), w * 0.18f, h * 0.28f, r * 0.4f, 0, Rgba.Hex("#FFF8EC"));
-                    p.Line(new V2(x + w * 0.16f, y + h * 0.13f), new V2(x + w * 0.16f, y + h * 0.39f), 2, line);
-                    Table(p, x + w * 0.5f * (_hero.X + _her.X), groundY, h);
-                    break;
-                case "restaurant":
-                {
-                    float cx = x + w * 0.5f * (_hero.X + _her.X);
-                    p.Line(new V2(cx, y), new V2(cx, y + h * 0.16f), 2, line);
-                    p.Box(new V2(cx, y + h * 0.19f), w * 0.09f, h * 0.07f, h * 0.035f, 0, Rgba.Hex("#F2C14E"));
-                    Table(p, cx, groundY, h);
-                    break;
-                }
-                case "movie":
-                    p.Box(new V2(x + w * 0.5f, y + h * 0.2f), w * 0.7f, h * 0.24f, r * 0.3f, 0, Rgba.Hex("#EEEAF8"));
-                    for (int i = 0; i < 7; i++)
-                        p.Box(new V2(x + w * (0.08f + i * 0.14f), groundY - h * 0.05f), w * 0.11f, h * 0.12f, r * 0.5f, 0, Rgba.Hex("#5A5274"));
-                    break;
-                case "hangang":
-                    p.Circle(new V2(x + w * 0.85f, y + h * 0.16f), h * 0.06f, Rgba.Hex("#FFF6D6"));
-                    p.Box(new V2(x + w / 2, groundY - h * 0.16f), w, h * 0.12f, 0, 0, Rgba.Hex("#8CB2DE"));
-                    // Far bridge
-                    var bridge = Rgba.Hex("#7D8FB0");
-                    p.Line(new V2(x, groundY - h * 0.30f), new V2(x + w, groundY - h * 0.30f), 3, bridge);
-                    for (int i = 1; i < 6; i++)
-                        p.Line(new V2(x + w * i / 6f, groundY - h * 0.30f), new V2(x + w * i / 6f, groundY - h * 0.22f), 3, bridge);
-                    break;
-            }
-            p.Line(new V2(x + r, groundY), new V2(x + w - r, groundY), 2, line);
-        }
-
-        void Table(IPainter p, float cx, float groundY, float h)
-        {
-            var ink = Palette.Line.WithAlpha(0.7f);
-            float top = groundY - h * 0.30f;
-            p.Line(new V2(cx, top), new V2(cx, groundY), 3, ink);
-            p.Box(new V2(cx, top), h * 0.34f, h * 0.035f, h * 0.017f, 0, Rgba.Hex("#8A6448"));
-            p.Box(new V2(cx - h * 0.08f, top - h * 0.04f), h * 0.05f, h * 0.06f, h * 0.012f, 0, Palette.Paper);
-            p.Box(new V2(cx + h * 0.08f, top - h * 0.04f), h * 0.05f, h * 0.06f, h * 0.012f, 0, Palette.Paper);
-        }
-
-        void Scissors(IPainter p, V2 c, float scale)
-        {
-            float open = 14f + 14f * (float)Math.Abs(Math.Sin(Time * 9f));
-            var blade = Rgba.Hex("#9AA3AD");
-            var handle = Rgba.Hex("#E5483B");
-            float L = scale * 0.22f;
-            for (int s = -1; s <= 1; s += 2)
-            {
-                var dir = V2.Polar(200f + s * open, 1f);
-                p.Line(c, c + dir * L, scale * 0.03f, blade);
-                p.Ring(c - dir * (L * 0.35f), scale * 0.045f, scale * 0.018f, handle);
-            }
-        }
-
         void Particles(IPainter p, float x, float y, float w, float h, float scale)
         {
+            float k = scale / _art.Ppu;
             foreach (var q in _particles)
             {
-                float k = Draw.Clamp01(q.Life / q.MaxLife);
+                float life = Draw.Clamp01(q.Life / q.MaxLife);
+                // Stay inside the stage band: fade out toward the top edge, cull outside.
+                if (q.Pos.Y < 0.03f || q.Pos.Y > 0.99f || q.Pos.X < 0.01f || q.Pos.X > 0.99f) continue;
+                float edge = Draw.Clamp01((q.Pos.Y - 0.03f) / 0.12f);
                 var pos = new V2(x + q.Pos.X * w, y + q.Pos.Y * h);
-                float s = scale * 0.07f * q.Size;
+                float fade = Math.Min(1f, life * 2f) * edge;
+                string id = null;
+                float size = q.Size, rot = 0;
                 switch (q.Kind)
                 {
-                    case "heart": Draw.Heart(p, pos, s, q.Color.Fade(Math.Min(1f, k * 2f))); break;
-                    case "crack":
-                        Draw.CrackedHeart(p, pos, s * 1.5f, q.Color.Fade(Math.Min(1f, k * 1.5f)), Palette.Line.Fade(Math.Min(1f, k * 1.5f)));
-                        break;
-                    case "sparkle": Draw.Sparkle(p, pos, s * (0.6f + 0.6f * (float)Math.Sin(k * Math.PI)), q.Color.Fade(k)); break;
-                    case "sweat": Draw.Drop(p, pos, s * 0.55f, q.Color.Fade(k)); break;
-                    case "zzz": p.Text(pos, "z", scale * 0.16f * (1.4f - k * 0.6f), q.Color.Fade(k)); break;
-                    case "bang": p.Text(pos, "!", scale * 0.32f * (1.2f - 0.2f * k), q.Color.Fade(Math.Min(1f, k * 2f))); break;
+                    case "heart": id = "fx_heart"; rot = (float)Math.Sin(q.Life * 6f) * 10f; break;
+                    case "crack": id = "fx_heart_crack"; size *= 1.3f; fade = Math.Min(1f, life * 1.5f) * edge; break;
+                    case "sparkle": id = "fx_sparkle"; size *= 0.6f + 0.6f * (float)Math.Sin(life * Math.PI); fade = life * edge; break;
+                    case "sweat": id = "fx_sweat"; size *= 0.8f; fade = life * edge; break;
+                    case "zzz": id = "fx_zzz"; size *= 1.4f - life * 0.6f; fade = life * edge; break;
+                    case "bang": id = "fx_bang"; size *= 1.2f - 0.2f * life; break;
                     case "tuft":
                     {
-                        var d = V2.Polar(q.Rot, s * 0.9f);
-                        p.Line(pos - d, pos + d, scale * 0.025f, q.Color.Fade(k));
-                        break;
+                        var d = V2.Polar(q.Rot, scale * 0.045f * q.Size);
+                        p.Line(pos - d, pos + d, scale * 0.028f, q.Color.Fade(life));
+                        continue;
                     }
                 }
+                var s = _art.Get(id);
+                if (s != null) p.Image(s, pos, k * size, k * size, rot, Rgba.White.Fade(fade));
             }
         }
     }

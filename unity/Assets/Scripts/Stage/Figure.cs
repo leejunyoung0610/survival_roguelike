@@ -3,15 +3,15 @@ using System;
 namespace LoveSurvival.Stage
 {
     public enum Prop { None, Phone, PhoneText, Book, Bags, Box, Glass, Pockets }
-    public enum Eyes { Dot, Happy, Closed, Half, Angry, Sad, Wide, Dizzy, Away }
-    public enum Mouth { Smile, BigSmile, Flat, Frown, O, Wavy, Talk, Grit }
+    public enum Eyes { Dot, Happy, Closed, Half, Angry, Sad, Wide, Dizzy, Away, Love }
+    public enum Mouth { Smile, BigSmile, Flat, Frown, O, Wavy, Talk, Grit, Pout }
 
     public static class Palette
     {
         public static readonly Rgba Line = Rgba.Hex("#2B2A33");
         public static readonly Rgba Paper = Rgba.Hex("#FFFDF8");
         public static readonly Rgba Cap = Rgba.Hex("#E5483B");
-        public static readonly Rgba HeroHair = Rgba.Hex("#2B2522");
+        public static readonly Rgba HeroHair = Rgba.Hex("#2A2220");
         public static readonly Rgba Blush = Rgba.Hex("#FF7F96");
         public static readonly Rgba Sweat = Rgba.Hex("#5DB8F0");
         public static readonly Rgba Heart = Rgba.Hex("#FF4D6D");
@@ -24,10 +24,10 @@ namespace LoveSurvival.Stage
         {
             switch (id)
             {
-                case "dark_brown": return Rgba.Hex("#4A2E22");
-                case "ash_brown": return Rgba.Hex("#7A6A5E");
-                case "milk_brown": return Rgba.Hex("#B8875F");
-                default: return Rgba.Hex("#1F1B1A");
+                case "dark_brown": return Rgba.Hex("#4E3226");
+                case "ash_brown": return Rgba.Hex("#7D6D63");
+                case "milk_brown": return Rgba.Hex("#B98B66");
+                default: return Rgba.Hex("#2A2220");
             }
         }
 
@@ -84,554 +84,269 @@ namespace LoveSurvival.Stage
         }
     }
 
-    /// <summary>Paints one stick figure. Pure function of its inputs (no state), so snapshots are reproducible.</summary>
-    public static class FigurePainter
+    /// <summary>
+    /// Paints one SD character from sprite parts on the rig (cut-out animation): code draws outlined limbs,
+    /// sprites give the torso (outfit), the layered head (face, eyes, mouth, hair, accessories) and props.
+    /// Pure function of its inputs, so snapshots are reproducible. Sprites are authored facing right (+x);
+    /// facing = -1 mirrors them.
+    /// </summary>
+    public static class SpriteFigure
     {
-        struct Frame
+        public static void Paint(IPainter p, ArtAtlas art, Joints j, V2 origin, float scale, int facing, FigureLook look,
+                                 Face face, Prop prop, float t, float alpha = 1f)
         {
-            public V2 Origin;
-            public float Scale;
-            public V2 Head;
-            public float R;
-            public float HeadAngle;
-            public int Facing;
+            var c = new Ctx(p, art, j, origin, scale, facing, alpha);
+            string who = look.Her ? "her" : "hero";
+            string outfitId = look.Her ? (look.Style ?? "casual") : "hero_hoodie";
+            var outfit = art.Outfit(outfitId);
+            Rgba hairColor = look.Her ? (look.Changed == "hair" ? look.HairColor.Lighter(0.32f) : look.HairColor) : look.HairColor;
 
-            /// <summary>Figure space (y up) → screen.</summary>
-            public V2 S(V2 v) { return Origin + new V2(v.X * Scale, -v.Y * Scale); }
+            bool raisedL = j.HandL.Y > j.ShoulderL.Y - 0.02f;
+            bool raisedR = j.HandR.Y > j.ShoulderR.Y - 0.02f;
 
-            /// <summary>Head-local coordinates in head radii (y up), following head rotation → screen.</summary>
-            public V2 H(float lx, float ly)
+            // 1. hair behind the body
+            if (look.Her) c.Head("her_hair_" + look.Hair + "_back", 0, 0, hairColor);
+
+            // 2. legs and shoes
+            c.Leg(j.HipL, j.KneeL, j.FootL, outfit);
+            c.Leg(j.HipR, j.KneeR, j.FootR, outfit);
+
+            // 3. torso (neck under the collar)
+            float build = look.Her ? 1f : 1f + 0.18f * Draw.Clamp01(look.Build);
+            c.Torso("neck", 1f);
+            c.Torso("torso_" + outfitId, build);
+
+            // 4. arms at the sides, hand props in front of the chest
+            if (!raisedL) c.Arm(j.ShoulderL, j.ElbowL, j.HandL, outfit, look.Changed == "nails");
+            if (!raisedR) c.Arm(j.ShoulderR, j.ElbowR, j.HandR, outfit, look.Changed == "nails");
+            if (prop != Prop.Phone && prop != Prop.Glass) Props(c, j, prop, t);
+
+            // 5. head stack
+            if (!look.Her && look.Cap) c.Head("hero_cap_brim");
+            c.Head(who + "_face");
+            FaceLayers(c, who, look, face, t);
+            if (look.Her)
             {
-                var v = new V2(lx, ly).Rotate(-HeadAngle);
-                return Head + new V2(v.X * R, -v.Y * R);
+                if (look.Accessory == "glasses") c.Head("acc_glasses");
+                c.Head("her_hair_" + look.Hair + "_front", 0, 0, hairColor);
+                c.Head("her_hair_highlight", 0, 0, new Rgba(1, 1, 1, look.Changed == "hair" ? 1f : 0.85f));
+                if (look.Hair == "ponytail") c.Head("her_scrunchie");
+                if (look.Changed == "earring") c.Head("acc_earring_big");
+                else if (look.Accessory == "earring") c.Head("acc_earring");
+                if (look.Accessory == "hairpin") c.Head("acc_hairpin");
             }
+            else
+            {
+                c.Head("hero_hair_" + (look.Hair ?? "basic"), 0, 0, hairColor);
+                if (look.Cap) c.Head("hero_cap");
+            }
+            c.Head(who + "_brows_" + EyesId(face.Eyes));
+            if (face.Sweat) c.Head("fx_sweat", -112, -64);
+            if (face.Tear) { c.Head("fx_tear", -40, 40); c.Head("fx_tear", 40, 44); }
+            if (face.Anger) c.Head("fx_anger", 96, -104);
+
+            // 6. raised arms go in front of the head (phone at the ear, cheering)
+            if (raisedL) c.Arm(j.ShoulderL, j.ElbowL, j.HandL, outfit, look.Changed == "nails");
+            if (raisedR) c.Arm(j.ShoulderR, j.ElbowR, j.HandR, outfit, look.Changed == "nails");
+            if (prop == Prop.Phone || prop == Prop.Glass) Props(c, j, prop, t);
+
+            if (look.Hint && look.Changed != null) HintSparkle(c, j, look, t);
         }
 
-        public static void Paint(IPainter p, Joints j, V2 origin, float scale, int facing, FigureLook look, Face face,
-                                 Prop prop, float t, float alpha = 1f)
+        static void FaceLayers(Ctx c, string who, FigureLook look, Face face, float t)
         {
-            var f = new Frame
-            {
-                Origin = origin,
-                Scale = scale,
-                Head = origin + new V2(j.Head.X * scale, -j.Head.Y * scale),
-                R = j.HeadR * scale,
-                HeadAngle = j.HeadAngle,
-                Facing = facing >= 0 ? 1 : -1,
-            };
-            float lw = scale * (look.Her ? 0.040f : 0.044f + 0.018f * Draw.Clamp01(look.Build));
-            Rgba line = Palette.Line.Fade(alpha);
-
-            if (look.Her) BackHair(p, f, look, t, alpha);
-            if (look.Her && look.Style == "street") Hood(p, f, look, alpha);
-
-            // Legs
-            Limb(p, f, j.HipL, j.KneeL, j.FootL, lw, line);
-            Limb(p, f, j.HipR, j.KneeR, j.FootR, lw, line);
-
-            // Outfit under the stick torso (her), torso, outfit over (dress)
-            if (look.Her) Outfit(p, f, j, look, lw, alpha);
-            else HeroShirt(p, f, j, look, lw, alpha);
-            p.Line(f.S(j.Hip), f.S(j.Neck), lw * (look.Her ? 1f : 1.05f + 0.25f * look.Build), line);
-            if (look.Her && look.Style == "feminine") Dress(p, f, j, look, alpha);
-
-            // Arms (sleeves for hoodie)
-            Limb(p, f, j.ShoulderL, j.ElbowL, j.HandL, lw, line);
-            Limb(p, f, j.ShoulderR, j.ElbowR, j.HandR, lw, line);
-            p.Circle(f.S(j.HandL), lw * 0.85f, line);
-            p.Circle(f.S(j.HandR), lw * 0.85f, line);
-            if (look.Changed == "nails")
-            {
-                p.Circle(f.S(j.HandL), lw * 0.75f, Palette.Nail.Fade(alpha));
-                p.Circle(f.S(j.HandR), lw * 0.75f, Palette.Nail.Fade(alpha));
-            }
-
-            if (prop != Prop.Phone && prop != Prop.Glass) Props(p, f, j, prop, lw, t, alpha);
-
-            // Head
-            p.Circle(f.Head, f.R, Palette.Paper.Fade(alpha));
-            p.Ring(f.Head, f.R, lw, line);
-
-            FacePaint(p, f, look, face, lw, t, alpha);
-
-            if (look.Her) HerHair(p, f, look, t, lw, alpha);
-            else HeroHair(p, f, look, lw, alpha);
-
-            Accessories(p, f, look, lw, alpha);
-            if (prop == Prop.Phone || prop == Prop.Glass) Props(p, f, j, prop, lw, t, alpha);
-
-            if (look.Hint && look.Changed != null) HintSparkle(p, f, j, look, t, alpha);
-        }
-
-        static void Limb(IPainter p, Frame f, V2 a, V2 b, V2 c, float w, Rgba col)
-        {
-            p.Line(f.S(a), f.S(b), w, col);
-            p.Line(f.S(b), f.S(c), w, col);
-        }
-
-        // ------------------------------------------------------------------ face
-
-        static void FacePaint(IPainter p, Frame f, FigureLook look, Face face, float lw, float t, float alpha)
-        {
-            Rgba ink = Palette.Line.Fade(alpha);
-            float g = face.Gaze * f.Facing * 0.14f;
-            if (face.Eyes == Eyes.Away) g = -f.Facing * 0.22f;
-            float ew = lw * 0.75f;
-
-            for (int side = -1; side <= 1; side += 2)
-            {
-                float ex = side * 0.38f + g, ey = 0.12f;
-                switch (face.Eyes)
-                {
-                    case Eyes.Happy:
-                        LocalPoly(p, f, ew, ink, ex - 0.17f, ey - 0.04f, ex, ey + 0.11f, ex + 0.17f, ey - 0.04f);
-                        break;
-                    case Eyes.Closed:
-                        LocalPoly(p, f, ew, ink, ex - 0.17f, ey - 0.02f, ex, ey - 0.08f, ex + 0.17f, ey - 0.02f);
-                        break;
-                    case Eyes.Half:
-                        p.Line(f.H(ex - 0.16f, ey), f.H(ex + 0.16f, ey), ew, ink);
-                        p.Circle(f.H(ex, ey - 0.06f), f.R * 0.08f, ink);
-                        break;
-                    case Eyes.Wide:
-                        p.Ring(f.H(ex, ey), f.R * 0.16f, ew * 0.8f, ink);
-                        p.Circle(f.H(ex + g * 0.3f, ey), f.R * 0.06f, ink);
-                        break;
-                    case Eyes.Dizzy:
-                        p.Line(f.H(ex - 0.13f, ey - 0.13f), f.H(ex + 0.13f, ey + 0.13f), ew, ink);
-                        p.Line(f.H(ex - 0.13f, ey + 0.13f), f.H(ex + 0.13f, ey - 0.13f), ew, ink);
-                        break;
-                    default:
-                        p.Circle(f.H(ex, ey), f.R * 0.12f, ink);
-                        break;
-                }
-                // Brows
-                float inner = -side * 0.18f, outer = side * 0.22f;
-                if (face.Eyes == Eyes.Angry)
-                    p.Line(f.H(ex + inner, ey + 0.22f), f.H(ex + outer, ey + 0.40f), ew, ink);
-                else if (face.Eyes == Eyes.Sad)
-                    p.Line(f.H(ex + inner, ey + 0.40f), f.H(ex + outer, ey + 0.25f), ew, ink);
-            }
-
-            // Mouth
-            Rgba mc = look.Changed == "lip" ? Palette.Lip.Fade(alpha) : ink;
-            float mw = look.Changed == "lip" ? ew * 1.6f : ew;
-            float mx = g * 0.6f;
+            float gaze = face.Eyes == Eyes.Away ? 0f : face.Gaze * 7f;
+            c.Head(who + "_eyes_" + EyesId(face.Eyes), gaze, 0);
             Mouth m = face.Mouth;
             if (m == Mouth.Talk) m = Math.Sin(t * 14f) > 0 ? Mouth.O : Mouth.Smile;
+            string mid = who + "_mouth_" + MouthId(m) + (look.Her && look.Changed == "lip" ? "_lip" : "");
+            c.Head(mid, gaze * 0.5f, 0);
+            if (face.Blush > 0.01f) c.Head("blush", gaze * 0.4f, 0, new Rgba(1, 1, 1, Draw.Clamp01(face.Blush)));
+        }
+
+        public static string EyesId(Eyes e)
+        {
+            switch (e)
+            {
+                case Eyes.Happy: return "happy";
+                case Eyes.Closed: return "closed";
+                case Eyes.Half: return "half";
+                case Eyes.Angry: return "angry";
+                case Eyes.Sad: return "sad";
+                case Eyes.Wide: return "wide";
+                case Eyes.Dizzy: return "dizzy";
+                case Eyes.Away: return "away";
+                case Eyes.Love: return "love";
+                default: return "dot";
+            }
+        }
+
+        public static string MouthId(Mouth m)
+        {
             switch (m)
             {
-                case Mouth.Smile:
-                    LocalArc(p, f, mx, -0.20f, 0.28f, 215f, 325f, mw, mc);
-                    break;
-                case Mouth.BigSmile:
-                {
-                    LocalArc(p, f, mx, -0.18f, 0.34f, 200f, 340f, mw, mc);
-                    var a = new V2(0.34f, 0).Rotate(200f); var b = new V2(0.34f, 0).Rotate(340f);
-                    p.Line(f.H(mx + a.X, -0.18f + a.Y), f.H(mx + b.X, -0.18f + b.Y), mw, mc);
-                    break;
-                }
-                case Mouth.Flat:
-                    p.Line(f.H(mx - 0.18f, -0.45f), f.H(mx + 0.18f, -0.45f), mw, mc);
-                    break;
-                case Mouth.Frown:
-                    LocalArc(p, f, mx, -0.70f, 0.26f, 40f, 140f, mw, mc);
-                    break;
-                case Mouth.O:
-                    p.Ring(f.H(mx, -0.47f), f.R * 0.11f, mw * 0.8f, mc);
-                    break;
-                case Mouth.Wavy:
-                    LocalPoly(p, f, mw, mc, mx - 0.24f, -0.45f, mx - 0.12f, -0.39f, mx, -0.47f, mx + 0.12f, -0.39f, mx + 0.24f, -0.45f);
-                    break;
-                case Mouth.Grit:
-                    p.Line(f.H(mx - 0.22f, -0.45f), f.H(mx + 0.22f, -0.45f), mw, mc);
-                    p.Line(f.H(mx - 0.08f, -0.39f), f.H(mx - 0.08f, -0.51f), mw * 0.6f, mc);
-                    p.Line(f.H(mx + 0.08f, -0.39f), f.H(mx + 0.08f, -0.51f), mw * 0.6f, mc);
-                    break;
-            }
-
-            if (face.Blush > 0.01f)
-            {
-                var bc = Palette.Blush.WithAlpha(0.55f * Draw.Clamp01(face.Blush) * alpha);
-                p.Box(f.H(-0.6f + g * 0.5f, -0.22f), f.R * 0.32f, f.R * 0.15f, f.R * 0.07f, 0, bc);
-                p.Box(f.H(0.6f + g * 0.5f, -0.22f), f.R * 0.32f, f.R * 0.15f, f.R * 0.07f, 0, bc);
-            }
-            if (face.Sweat) Draw.Drop(p, f.H(-f.Facing * 1.05f, 0.45f), f.R * 0.14f, Palette.Sweat.Fade(alpha));
-            if (face.Tear)
-            {
-                Draw.Drop(p, f.H(-0.38f + g, -0.22f), f.R * 0.09f, Palette.Sweat.Fade(alpha));
-                Draw.Drop(p, f.H(0.38f + g, -0.28f), f.R * 0.09f, Palette.Sweat.Fade(alpha));
-            }
-            if (face.Anger) Draw.AngerMark(p, f.H(f.Facing * 0.95f, 0.95f), f.R * 0.28f, Palette.Anger.Fade(alpha));
-        }
-
-        static void LocalPoly(IPainter p, Frame f, float w, Rgba c, params float[] xy)
-        {
-            for (int i = 0; i + 3 < xy.Length; i += 2)
-                p.Line(f.H(xy[i], xy[i + 1]), f.H(xy[i + 2], xy[i + 3]), w, c);
-        }
-
-        /// <summary>Arc in head-local units; angles in a y-up frame (0 = right, 90 = up).</summary>
-        static void LocalArc(IPainter p, Frame f, float cx, float cy, float r, float a0, float a1, float w, Rgba c, int seg = 8)
-        {
-            V2 prev = new V2(cx, cy) + V2.Polar(a0, r);
-            for (int i = 1; i <= seg; i++)
-            {
-                V2 cur = new V2(cx, cy) + V2.Polar(a0 + (a1 - a0) * i / seg, r);
-                p.Line(f.H(prev.X, prev.Y), f.H(cur.X, cur.Y), w, c);
-                prev = cur;
+                case Mouth.BigSmile: return "bigsmile";
+                case Mouth.Flat: return "flat";
+                case Mouth.Frown: return "frown";
+                case Mouth.O: return "o";
+                case Mouth.Wavy: return "wavy";
+                case Mouth.Grit: return "grit";
+                case Mouth.Pout: return "pout";
+                default: return "smile";
             }
         }
 
-        // ------------------------------------------------------------------ hero
-
-        static void HeroShirt(IPainter p, Frame f, Joints j, FigureLook look, float lw, float alpha)
+        static void HintSparkle(Ctx c, Joints j, FigureLook look, float t)
         {
-            // Plain stick hero. Build shows as a shoulder bar (wider with exercise) and a thicker torso.
-            if (look.Build > 0.35f) p.Line(f.S(j.ShoulderL), f.S(j.ShoulderR), lw * (0.9f + 0.4f * look.Build), Palette.Line.Fade(alpha));
-        }
-
-        static void HeroHair(IPainter p, Frame f, FigureLook look, float lw, float alpha)
-        {
-            Rgba hair = look.HairColor.Fade(alpha);
-            float hw = f.R * 0.16f;
-            string style = look.Hair ?? "basic";
-
-            if (look.Cap)
-            {
-                // Hair peeking out at the sides under the cap
-                SideHair(p, f, style, hair, hw);
-
-                // Backwards cap: crown band, snapback opening at the front with hair poking through, brim behind.
-                Rgba cap = Palette.Cap.Fade(alpha);
-                Rgba capDark = Palette.Cap.Darker(0.25f).Fade(alpha);
-                p.Line(f.H(-f.Facing * 0.80f, 0.50f), f.H(-f.Facing * 1.48f, 0.34f), f.R * 0.26f, capDark);
-                LocalArc(p, f, 0, 0, 0.78f, 12f, 168f, f.R * 0.52f, cap, 12);
-                p.Circle(f.H(0, 0.64f), f.R * 0.17f, hair);
-                p.Line(f.H(-0.22f, 0.50f), f.H(0.22f, 0.50f), f.R * 0.09f, capDark);
-                p.Circle(f.H(0, 1.03f), f.R * 0.09f, capDark);
-                if (style == "disaster")
-                {
-                    // Even the cap can't hold it down.
-                    p.Line(f.H(0.05f, 0.75f), f.H(-0.15f, 1.35f), hw, hair);
-                    p.Line(f.H(0.1f, 0.75f), f.H(0.35f, 1.25f), hw, hair);
-                }
-                return;
-            }
-
-            SideHair(p, f, style, hair, hw);
-            switch (style)
-            {
-                case "dandy":
-                    LocalArc(p, f, 0, 0, 0.86f, 10f, 170f, f.R * 0.34f, hair, 12);
-                    LocalPoly(p, f, f.R * 0.28f, hair, -0.78f, 0.52f, -0.25f, 0.78f, 0.45f, 0.66f, 0.86f, 0.36f);
-                    break;
-                case "twoblock":
-                    p.Box(f.H(0, 0.86f), f.R * 1.55f, f.R * 0.42f, f.R * 0.12f, f.HeadAngle, hair);
-                    p.Box(f.H(0.1f, 1.02f), f.R * 1.25f, f.R * 0.22f, f.R * 0.1f, f.HeadAngle - 4f, hair);
-                    break;
-                case "perm":
-                    for (int i = 0; i <= 8; i++)
-                    {
-                        var v = V2.Polar(10f + 160f * i / 8f, 0.92f);
-                        p.Circle(f.H(v.X, v.Y), f.R * 0.22f, hair);
-                    }
-                    break;
-                case "disaster":
-                    LocalArc(p, f, 0, 0, 0.86f, 25f, 120f, f.R * 0.3f, hair, 10);
-                    for (int i = 0; i < 9; i++)
-                    {
-                        float a = 15f + i * 19f;
-                        float len = 1.25f + ((i * 37) % 5) * 0.09f;
-                        var a0 = V2.Polar(a, 0.9f);
-                        var a1 = V2.Polar(a + ((i % 2 == 0) ? 12f : -14f), len);
-                        p.Line(f.H(a0.X, a0.Y), f.H(a1.X, a1.Y), hw, hair);
-                    }
-                    break;
-                default:
-                    LocalArc(p, f, 0, 0, 0.86f, 15f, 165f, f.R * 0.3f, hair, 12);
-                    LocalPoly(p, f, hw, hair, -0.25f, 0.95f, -0.32f, 1.2f);
-                    LocalPoly(p, f, hw, hair, 0.05f, 1.0f, 0.08f, 1.26f);
-                    LocalPoly(p, f, hw, hair, 0.35f, 0.92f, 0.48f, 1.15f);
-                    break;
-            }
-        }
-
-        static void SideHair(IPainter p, Frame f, string style, Rgba hair, float hw)
-        {
-            for (int s = -1; s <= 1; s += 2)
-            {
-                switch (style)
-                {
-                    case "twoblock":
-                        p.Circle(f.H(s * 0.95f, 0.18f), f.R * 0.06f, hair);
-                        p.Circle(f.H(s * 0.97f, 0.02f), f.R * 0.06f, hair);
-                        p.Circle(f.H(s * 0.92f, 0.32f), f.R * 0.06f, hair);
-                        break;
-                    case "perm":
-                        p.Circle(f.H(s * 1.0f, 0.24f), f.R * 0.13f, hair);
-                        p.Circle(f.H(s * 0.98f, 0.0f), f.R * 0.12f, hair);
-                        break;
-                    case "dandy":
-                        p.Line(f.H(s * 0.95f, 0.26f), f.H(s * 1.0f, 0.0f), hw * 1.3f, hair);
-                        break;
-                    case "disaster":
-                        for (int i = 0; i < 4; i++)
-                        {
-                            float a = (s > 0 ? -12f : 192f) + s * i * 12f;
-                            var a0 = V2.Polar(s > 0 ? 8f + i * 9f : 172f - i * 9f, 0.95f);
-                            var a1 = V2.Polar(a, 1.35f + (i % 2) * 0.12f);
-                            p.Line(f.H(a0.X, a0.Y), f.H(a1.X, a1.Y), hw, hair);
-                        }
-                        break;
-                    default:
-                        p.Line(f.H(s * 0.92f, 0.28f), f.H(s * 1.10f, 0.04f), hw, hair);
-                        p.Line(f.H(s * 0.86f, 0.12f), f.H(s * 0.98f, -0.10f), hw, hair);
-                        break;
-                }
-            }
-        }
-
-        // ------------------------------------------------------------------ her
-
-        static void BackHair(IPainter p, Frame f, FigureLook look, float t, float alpha)
-        {
-            Rgba hair = HerHairColor(look).Fade(alpha);
-            switch (look.Hair)
-            {
-                case "long_straight":
-                case "long_wave":
-                    p.Box(f.H(0, -0.95f), f.R * 2.3f, f.R * 2.7f, f.R * 0.9f, f.HeadAngle, hair);
-                    break;
-                case "bob":
-                    p.Box(f.H(0, -0.25f), f.R * 2.3f, f.R * 1.9f, f.R * 0.8f, f.HeadAngle, hair);
-                    break;
-                case "ponytail":
-                {
-                    float swing = (float)Math.Sin(t * 2.4f) * 0.08f;
-                    int b = -f.Facing;
-                    LocalPoly(p, f, f.R * 0.36f, hair,
-                        b * 0.7f, 0.75f, b * 1.3f, 0.6f + swing, b * 1.52f, 0.05f + swing, b * 1.42f, -0.5f + swing * 0.5f);
-                    p.Circle(f.H(b * 0.92f, 0.72f), f.R * 0.13f, Palette.Gold.Fade(alpha));
-                    break;
-                }
-            }
-        }
-
-        static Rgba HerHairColor(FigureLook look)
-        {
-            // Observe card: a new color is the easiest "hair" change to see.
-            return look.Changed == "hair" ? look.HairColor.Lighter(0.32f) : look.HairColor;
-        }
-
-        static void HerHair(IPainter p, Frame f, FigureLook look, float t, float lw, float alpha)
-        {
-            Rgba hair = HerHairColor(look).Fade(alpha);
-            float band = f.R * 0.44f;
-            switch (look.Hair)
-            {
-                case "short_cut":
-                    LocalArc(p, f, 0, 0, 0.84f, -18f, 198f, f.R * 0.38f, hair, 14);
-                    break;
-                default:
-                    LocalArc(p, f, 0, 0, 0.82f, 0f, 180f, band, hair, 12);
-                    break;
-            }
-
-            // Bangs
-            float bw = f.R * 0.16f;
-            LocalPoly(p, f, bw, hair, -0.55f, 0.82f, -0.48f, 0.46f);
-            LocalPoly(p, f, bw, hair, -0.05f, 0.95f, 0.0f, 0.52f);
-            LocalPoly(p, f, bw, hair, 0.45f, 0.86f, 0.40f, 0.50f);
-
-            switch (look.Hair)
-            {
-                case "long_straight":
-                    p.Line(f.H(-0.92f, 0.35f), f.H(-1.02f, -1.6f), f.R * 0.32f, hair);
-                    p.Line(f.H(0.92f, 0.35f), f.H(1.02f, -1.6f), f.R * 0.32f, hair);
-                    break;
-                case "long_wave":
-                    for (int s = -1; s <= 1; s += 2)
-                    {
-                        var pts = new V2[7];
-                        for (int i = 0; i < 7; i++)
-                        {
-                            float y = 0.35f - i * 0.33f;
-                            float x = s * (0.95f + 0.12f * (float)Math.Sin(i * 1.6f));
-                            pts[i] = f.H(x, y);
-                        }
-                        Draw.Polyline(p, pts, f.R * 0.3f, hair);
-                    }
-                    break;
-                case "bob":
-                    p.Line(f.H(-0.92f, 0.35f), f.H(-0.98f, -0.75f), f.R * 0.34f, hair);
-                    p.Line(f.H(0.92f, 0.35f), f.H(0.98f, -0.75f), f.R * 0.34f, hair);
-                    break;
-                case "short_cut":
-                    p.Line(f.H(-0.92f, 0.3f), f.H(-0.96f, -0.15f), f.R * 0.26f, hair);
-                    p.Line(f.H(0.92f, 0.3f), f.H(0.96f, -0.15f), f.R * 0.26f, hair);
-                    break;
-            }
-
-            if (look.Changed == "hair")
-            {
-                // Fresh highlight streak.
-                LocalArc(p, f, 0, 0, 0.82f, 60f, 120f, f.R * 0.1f, look.HairColor.Lighter(0.7f).Fade(alpha), 6);
-            }
-        }
-
-        static void Hood(IPainter p, Frame f, FigureLook look, float alpha)
-        {
-            Rgba c = Palette.Outfit("street").Darker(0.1f).Fade(alpha);
-            p.Box(f.H(0, -0.85f), f.R * 1.7f, f.R * 0.6f, f.R * 0.3f, f.HeadAngle, c);
-        }
-
-        static void Outfit(IPainter p, Frame f, Joints j, FigureLook look, float lw, float alpha)
-        {
-            Rgba c = Palette.Outfit(look.Style).Fade(alpha);
-            V2 shoulder = V2.Lerp(j.ShoulderL, j.ShoulderR, 0.5f);
-            float width, below, sleeve;
-            switch (look.Style)
-            {
-                case "street": width = 0.36f; below = 0.10f; sleeve = 1.0f; break;   // hoodie: wide, long sleeves
-                case "minimal": width = 0.30f; below = 0.14f; sleeve = 0.55f; break; // tunic: long
-                case "feminine": width = 0.26f; below = -0.12f; sleeve = 0.30f; break; // bodice (skirt added by Dress)
-                default: width = 0.30f; below = 0.02f; sleeve = 0.45f; break;        // tee
-            }
-            V2 top = shoulder + new V2(0, 0.03f);
-            V2 bottom = j.Hip + (j.Hip - shoulder) * (below / Math.Max(0.01f, (shoulder - j.Hip).Length));
-            V2 a = f.S(top), b = f.S(bottom);
-            V2 d = b - a;
-            float angle = (float)(Math.Atan2(-d.X, d.Y) * 180.0 / Math.PI);
-            p.Box(V2.Lerp(a, b, 0.5f), width * f.Scale, d.Length + width * f.Scale * 0.2f, width * f.Scale * 0.28f, angle, c);
-            // Sleeves follow the upper arm.
-            p.Line(f.S(j.ShoulderL), f.S(V2.Lerp(j.ShoulderL, j.ElbowL, sleeve)), lw * 2.8f, c);
-            p.Line(f.S(j.ShoulderR), f.S(V2.Lerp(j.ShoulderR, j.ElbowR, sleeve)), lw * 2.8f, c);
-        }
-
-        static void Dress(IPainter p, Frame f, Joints j, FigureLook look, float alpha)
-        {
-            // A-line skirt as a fan of strokes from the waist.
-            Rgba c = Palette.Outfit("feminine").Fade(alpha);
-            V2 waist = j.Hip + new V2(0, 0.12f);
-            for (int i = 0; i <= 6; i++)
-            {
-                float x = -0.25f + 0.50f * i / 6f;
-                p.Line(f.S(waist), f.S(j.Hip + new V2(x, -0.24f)), f.Scale * 0.11f, c);
-            }
-        }
-
-        static void Accessories(IPainter p, Frame f, FigureLook look, float lw, float alpha)
-        {
-            string acc = look.Accessory ?? "none";
-            bool earrings = acc == "earring" || look.Changed == "earring";
-            if (earrings)
-            {
-                float r = look.Changed == "earring" ? 0.15f : 0.09f;
-                for (int s = -1; s <= 1; s += 2)
-                {
-                    var ear = f.H(s * 1.0f, -0.22f);
-                    p.Circle(ear, f.R * r, Palette.Gold.Fade(alpha));
-                    if (look.Changed == "earring")
-                    {
-                        p.Line(ear, f.H(s * 1.0f, -0.5f), f.R * 0.07f, Palette.Gold.Fade(alpha));
-                        p.Circle(f.H(s * 1.0f, -0.55f), f.R * 0.1f, Palette.Gold.Fade(alpha));
-                    }
-                }
-            }
-            if (acc == "glasses")
-            {
-                Rgba ink = Palette.Line.Fade(alpha);
-                p.Ring(f.H(-0.38f, 0.12f), f.R * 0.25f, lw * 0.6f, ink);
-                p.Ring(f.H(0.38f, 0.12f), f.R * 0.25f, lw * 0.6f, ink);
-                p.Line(f.H(-0.13f, 0.14f), f.H(0.13f, 0.14f), lw * 0.6f, ink);
-            }
-            if (acc == "hairpin")
-            {
-                p.Box(f.H(0.55f, 0.78f), f.R * 0.36f, f.R * 0.12f, f.R * 0.05f, f.HeadAngle - 30f, Palette.Gold.Fade(alpha));
-            }
-        }
-
-        static void HintSparkle(IPainter p, Frame f, Joints j, FigureLook look, float t, float alpha)
-        {
-            float s = f.R * (0.22f + 0.06f * (float)Math.Sin(t * 8f));
-            Rgba c = Palette.Gold.Fade(alpha);
+            float pulse = 0.85f + 0.25f * (float)Math.Sin(t * 8f);
             switch (look.Changed)
             {
-                case "hair": Draw.Sparkle(p, f.H(0.75f, 1.15f), s, c); break;
-                case "lip": Draw.Sparkle(p, f.H(0.55f, -0.55f), s, c); break;
-                case "earring": Draw.Sparkle(p, f.H(1.35f, -0.25f), s, c); break;
-                case "nails": Draw.Sparkle(p, f.S(j.HandR) + new V2(f.R * 0.4f, -f.R * 0.3f), s, c); break;
+                case "hair": c.Head("fx_sparkle", 86, -118, null, pulse); break;
+                case "lip": c.Head("fx_sparkle", 34, 58, null, pulse * 0.7f); break;
+                case "earring": c.Head("fx_sparkle", 128, 52, null, pulse * 0.7f); break;
+                case "nails": c.Sprite("fx_sparkle", c.S(j.HandR) + new V2(c.Facing * c.U(0.05f), -c.U(0.05f)), 0, pulse * 0.7f); break;
             }
         }
 
         // ------------------------------------------------------------------ props
-
-        static void Props(IPainter p, Frame f, Joints j, Prop prop, float lw, float t, float alpha)
+        static void Props(Ctx c, Joints j, Prop prop, float t)
         {
-            float u = f.Scale;
-            Rgba ink = Palette.Line.Fade(alpha);
             switch (prop)
             {
-                case Prop.Phone:
-                {
-                    var c = f.S(j.HandR) + new V2(0, -u * 0.04f);
-                    p.Box(c, u * 0.08f, u * 0.15f, u * 0.02f, 15f, ink);
-                    p.Box(c, u * 0.05f, u * 0.10f, u * 0.01f, 15f, Rgba.Hex("#9FD3F7").Fade(alpha));
-                    break;
-                }
-                case Prop.PhoneText:
-                {
-                    var c = f.S(V2.Lerp(j.HandL, j.HandR, 0.5f)) + new V2(0, -u * 0.03f);
-                    p.Box(c, u * 0.10f, u * 0.17f, u * 0.02f, 0, ink);
-                    p.Box(c, u * 0.07f, u * 0.12f, u * 0.01f, 0, Rgba.Hex("#9FD3F7").Fade(alpha));
-                    break;
-                }
-                case Prop.Book:
-                {
-                    var c = f.S(V2.Lerp(j.HandL, j.HandR, 0.5f)) + new V2(0, -u * 0.04f);
-                    p.Box(c, u * 0.30f, u * 0.21f, u * 0.02f, 0, Rgba.Hex("#8E6FBF").Fade(alpha));
-                    p.Line(c + new V2(0, -u * 0.09f), c + new V2(0, u * 0.09f), lw * 0.5f, Palette.Paper.Fade(alpha));
-                    break;
-                }
+                case Prop.Phone: c.Sprite("prop_phone", c.S(j.HandR) + new V2(0, -c.U(0.02f)), c.Facing * 12f); break;
+                case Prop.PhoneText: c.Sprite("prop_phone_text", c.S(V2.Lerp(j.HandL, j.HandR, 0.5f)) + new V2(0, -c.U(0.035f)), 0); break;
+                case Prop.Book: c.Sprite("prop_book", c.S(V2.Lerp(j.HandL, j.HandR, 0.5f)) + new V2(0, -c.U(0.03f)), 0); break;
+                case Prop.Box: c.Sprite("prop_box", c.S(V2.Lerp(j.HandL, j.HandR, 0.5f)) + new V2(0, -c.U(0.04f)), 0); break;
                 case Prop.Bags:
-                {
-                    var colors = new[] { Rgba.Hex("#F28C8C"), Rgba.Hex("#8CC4F2") };
-                    var hands = new[] { j.HandL, j.HandR };
-                    for (int i = 0; i < 2; i++)
-                    {
-                        var h = f.S(hands[i]);
-                        var c = h + new V2(0, u * 0.16f);
-                        p.Line(h, c + new V2(-u * 0.06f, -u * 0.1f), lw * 0.5f, ink);
-                        p.Line(h, c + new V2(u * 0.06f, -u * 0.1f), lw * 0.5f, ink);
-                        p.Box(c, u * 0.24f, u * 0.22f, u * 0.03f, (float)Math.Sin(t * 5f + i) * 4f, colors[i].Fade(alpha));
-                    }
+                    c.Sprite("prop_bag_a", c.S(j.HandL), (float)Math.Sin(t * 5f) * 4f);
+                    c.Sprite("prop_bag_b", c.S(j.HandR), (float)Math.Sin(t * 5f + 1f) * 4f);
                     break;
-                }
-                case Prop.Box:
-                {
-                    var c = f.S(V2.Lerp(j.HandL, j.HandR, 0.5f)) + new V2(0, -u * 0.10f);
-                    p.Box(c, u * 0.50f, u * 0.30f, u * 0.03f, 0, Rgba.Hex("#C89B6D").Fade(alpha));
-                    p.Line(c + new V2(-u * 0.25f, 0), c + new V2(u * 0.25f, 0), lw * 0.6f, Rgba.Hex("#A07447").Fade(alpha));
-                    break;
-                }
+                case Prop.Glass: c.Sprite("prop_glass", c.S(j.HandR) + new V2(0, -c.U(0.03f)), 0); break;
                 case Prop.Pockets:
-                {
-                    for (int sd = -1; sd <= 1; sd += 2)
-                    {
-                        var c = f.S(j.Hip + new V2(sd * 0.15f, -0.07f));
-                        p.Box(c, u * 0.11f, u * 0.13f, u * 0.03f, sd * 12f, ink);
-                        p.Box(c, u * 0.08f, u * 0.10f, u * 0.02f, sd * 12f, Palette.Paper.Fade(alpha));
-                    }
+                    c.Sprite("prop_pocket", c.S(j.Hip + new V2(-0.075f, -0.02f)), -10f);
+                    c.Sprite("prop_pocket", c.S(j.Hip + new V2(0.075f, -0.02f)), 10f, 1f, true);
                     break;
-                }
-                case Prop.Glass:
+            }
+        }
+
+        /// <summary>Per-figure drawing context: rig → screen transforms and layer helpers.</summary>
+        sealed class Ctx
+        {
+            readonly IPainter _p;
+            readonly ArtAtlas _art;
+            readonly Joints _j;
+            readonly V2 _origin;
+            readonly float _scale, _k, _alpha;
+            public readonly int Facing;
+            readonly V2 _head;
+            readonly float _headAngle;
+            readonly Rgba _line;
+            readonly float _ol;
+
+            public Ctx(IPainter p, ArtAtlas art, Joints j, V2 origin, float scale, int facing, float alpha)
+            {
+                _p = p; _art = art; _j = j; _origin = origin; _scale = scale; _alpha = alpha;
+                _k = scale / art.Ppu;
+                Facing = facing >= 0 ? 1 : -1;
+                _head = S(j.Head);
+                _headAngle = j.HeadAngle;
+                _line = art.Line.Fade(alpha);
+                _ol = art.LineWidth * _k;
+            }
+
+            /// <summary>Rig space (y up) → screen.</summary>
+            public V2 S(V2 v) { return _origin + new V2(v.X * _scale, -v.Y * _scale); }
+            /// <summary>Rig units → screen px.</summary>
+            public float U(float units) { return units * _scale; }
+
+            /// <summary>Head-anchored layer; (dx, dy) = offset in head art px (authored facing right).</summary>
+            public void Head(string id, float dx = 0, float dy = 0, Rgba? tint = null, float size = 1f)
+            {
+                var s = _art.Get(id);
+                if (s == null) return;
+                var off = new V2(dx * Facing * _k, dy * _k).Rotate(_headAngle);
+                var col = (tint ?? Rgba.White);
+                _p.Image(s, _head + off, Facing * _k * size, _k * size, _headAngle, col.Fade(_alpha));
+            }
+
+            public void Sprite(string id, V2 at, float angle, float size = 1f, bool mirror = false)
+            {
+                var s = _art.Get(id);
+                if (s == null) return;
+                int f = mirror ? -Facing : Facing;
+                _p.Image(s, at, f * _k * size, _k * size, angle, Rgba.White.Fade(_alpha));
+            }
+
+            public void Torso(string id, float widthScale)
+            {
+                var s = _art.Get(id);
+                if (s == null) return;
+                V2 hip = S(_j.Hip), neck = S(_j.Neck);
+                V2 d = neck - hip;
+                float len = d.Length;
+                float angle = (float)(Math.Atan2(d.X, -d.Y) * 180.0 / Math.PI);
+                float sy = len / (Rig.Torso * _art.Ppu);   // art neck joint sits 0.36u above the hip
+                _p.Image(s, hip, Facing * _k * widthScale, sy, angle, Rgba.White.Fade(_alpha));
+            }
+
+            void Capsule(V2 a, V2 b, float w, Rgba fill)
+            {
+                _p.Line(a, b, w, fill);
+            }
+
+            public void Arm(V2 shoulder, V2 elbow, V2 hand, ArtAtlas.OutfitColors o, bool nails)
+            {
+                V2 a = S(shoulder), e = S(elbow), h = S(hand);
+                float w = U(0.062f);
+                Rgba skin = _art.Skin.Fade(_alpha);
+                // outline pass for both segments, then fills: the elbow joint stays seamless
+                Capsule(a, e, w + 2 * _ol, _line);
+                Capsule(e, h, w + 2 * _ol, _line);
+                Capsule(a, e, w, skin);
+                Capsule(e, h, w, skin);
+                Rgba sleeve = o.Sleeve.Fade(_alpha);
+                float s = o.SleeveTo;
+                V2 end;
+                if (s >= 1f) { Capsule(a, e, w, sleeve); end = V2.Lerp(e, h, Math.Min(1f, s - 1f)); Capsule(e, end, w, sleeve); }
+                else { end = V2.Lerp(a, e, s); Capsule(a, end, w * 1.12f, sleeve); }
+                // cuff band at the sleeve end
+                V2 dir = (s >= 1f ? h - e : e - a);
+                float dl = dir.Length;
+                if (dl > 0.01f)
                 {
-                    var c = f.S(j.HandR) + new V2(0, -u * 0.06f);
-                    p.Box(c, u * 0.08f, u * 0.14f, u * 0.015f, 0, Rgba.Hex("#F2B33D").WithAlpha(0.85f * alpha));
-                    p.Box(c + new V2(0, -u * 0.065f), u * 0.085f, u * 0.035f, u * 0.015f, 0, Palette.Paper.Fade(alpha));
-                    break;
+                    V2 u = dir / dl;
+                    V2 c0 = end - u * U(0.012f), c1 = end - u * U(0.034f);
+                    Capsule(c0, c1, w * 1.18f + 2 * _ol, _line);
+                    Capsule(c0, c1, w * 1.18f, o.Cuff.Fade(_alpha));
                 }
+                // hand
+                float r = U(0.044f);
+                _p.Circle(h, r + _ol, _line);
+                _p.Circle(h, r, skin);
+                if (nails) _p.Circle(h + new V2(Facing * r * 0.35f, -r * 0.2f), r * 0.42f, Palette.Nail.Fade(_alpha));
+            }
+
+            public void Leg(V2 hip, V2 knee, V2 foot, ArtAtlas.OutfitColors o)
+            {
+                V2 a = S(hip), k = S(knee), f = S(foot);
+                float w = U(0.08f);
+                Capsule(a, k, w + 2 * _ol, _line);
+                Capsule(k, f, w + 2 * _ol, _line);
+                Rgba legs = o.Legs.Fade(_alpha);
+                Capsule(a, k, w, legs);
+                Capsule(k, f, w, legs);
+                if (o.Sock.HasValue)
+                {
+                    V2 s0 = V2.Lerp(f, k, 0.12f), s1 = V2.Lerp(f, k, 0.34f);
+                    Capsule(s0, s1, w + 2 * _ol, _line);
+                    Capsule(s0, s1, w, o.Sock.Value.Fade(_alpha));
+                }
+                // shoe: a rounded blob around the ankle, toe slightly toward the facing side
+                float sw = U(0.13f), sh = U(0.075f);
+                V2 c = f + new V2(Facing * U(0.012f), -U(0.005f));
+                _p.Box(c, sw + 2 * _ol, sh + 2 * _ol, (sh + 2 * _ol) * 0.5f, 0, _line);
+                _p.Box(c, sw, sh, sh * 0.5f, 0, o.Shoe.Fade(_alpha));
+                _p.Box(c + new V2(0, sh * 0.32f), sw * 0.92f, sh * 0.32f, sh * 0.16f, 0, o.Sole.Fade(_alpha));
             }
         }
     }

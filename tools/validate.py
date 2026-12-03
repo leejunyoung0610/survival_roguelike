@@ -580,6 +580,45 @@ def main():
     for k in unused:
         rep.info(f"string '{k}'", "not referenced by data")
 
+    # Art coverage: every look her_gen can roll has sprites (Resources/Art/sprites.json, tools/art/build_art.py)
+    art_path = os.path.join(root, "..", "..", "Resources", "Art", "sprites.json")
+    if os.path.exists(art_path):
+        art = json.load(open(art_path, encoding="utf-8"))
+        sprites = art.get("sprites", {})
+        looks = d.her.get("looks", {})
+        need = []
+        for h in looks.get("hair", []):
+            need += [f"her_hair_{h}_front", f"her_hair_{h}_back"]
+        for st in looks.get("style", []):
+            need.append(f"torso_{st}")
+            if st not in art.get("outfits", {}):
+                rep.err("art", f"outfit colors missing for style '{st}'")
+        for acc in looks.get("accessory", []):
+            if acc != "none":
+                need.append(f"acc_{acc}")
+        for hc in looks.get("hairColor", []):
+            if hc not in art.get("hairColors", {}):
+                rep.err("art", f"hair color '{hc}' has no tint in sprites.json")
+        for p in d.places:
+            need.append(f"bg_{p['id']}")
+        need.append("bg_default")
+        for sid in need:
+            if sid not in sprites:
+                rep.err("art", f"missing sprite '{sid}'")
+            elif not os.path.exists(os.path.join(os.path.dirname(art_path), sid + ".png")):
+                rep.err("art", f"sprite '{sid}' has no PNG")
+    else:
+        rep.warn("art", "Resources/Art/sprites.json not found — run tools/art/build_art.py")
+
+    # Font coverage: the subset UI font must contain every character of every string
+    charset_path = os.path.join(here, "fonts", "charset.txt")
+    if os.path.exists(charset_path):
+        covered = set(open(charset_path, encoding="utf-8").read()) | {"\n", "\t"}
+        for k, sv in d.strings.items():
+            bad = sorted({ch for ch in sv if ch not in covered})
+            if bad:
+                rep.err(f"string '{k}'", f"characters not in the UI font subset: {''.join(bad)} — rerun tools/fonts/subset_fonts.py")
+
     # Summary
     print(f"data: {os.path.abspath(root)}")
     cats = Counter(c.get("category") for c in d.cards)

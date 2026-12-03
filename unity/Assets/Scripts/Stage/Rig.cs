@@ -3,9 +3,9 @@ using System;
 namespace LoveSurvival.Stage
 {
     /// <summary>
-    /// Frontal stick-figure pose. Limb angles are degrees from "hanging straight down", positive = outward
+    /// Frontal pose. Limb angles are degrees from "hanging straight down", positive = outward
     /// (away from the body's center line); the forearm/shin angle is relative to the upper limb.
-    /// Distances are figure units (a standing figure is ~1.8 units tall).
+    /// Distances are rig units (an SD figure is ~1.5 units tall including hair; art is 300 px per unit).
     /// </summary>
     public struct Pose
     {
@@ -47,22 +47,28 @@ namespace LoveSurvival.Stage
         public float HeadAngle;
     }
 
+    /// <summary>
+    /// SD (super-deformed) proportions, about 2.3 heads tall, matching the sprite canvases in tools/art/build_art.py:
+    /// torso sprite hip→neck = 108 px, head radius ≈ 100 px, at 300 px per unit.
+    /// </summary>
     public static class Rig
     {
-        public const float Torso = 0.50f;
-        public const float NeckLen = 0.31f;
-        public const float UpperArm = 0.26f;
-        public const float ForeArm = 0.25f;
-        public const float Thigh = 0.37f;
-        public const float Shin = 0.36f;
-        public const float HeadRadius = 0.26f;   // big head: faces must read on a phone
+        public const float Torso = 0.36f;
+        public const float NeckLen = 0.30f;      // neck joint → head center
+        public const float UpperArm = 0.16f;
+        public const float ForeArm = 0.15f;
+        public const float Thigh = 0.22f;
+        public const float Shin = 0.20f;
+        public const float HeadRadius = 0.33f;
+        /// <summary>Ground to the top of the hair/cap for a standing figure.</summary>
+        public const float StandingHeight = Thigh + Shin + Torso + NeckLen + 0.45f;
 
         /// <param name="build">0 = skinny … 1 = fit (shoulder spread).</param>
         public static Joints Solve(Pose p, float build)
         {
             var j = new Joints();
-            float shoulderHalf = 0.03f + 0.06f * Draw.Clamp01(build);
-            float hipHalf = 0.05f;
+            float shoulderHalf = 0.10f + 0.03f * Draw.Clamp01(build);
+            float hipHalf = 0.055f;
 
             V2 hip = new V2(0, 0);
             V2 up = Dir(0, p.Lean);                     // torso direction (y-up), tilted by lean

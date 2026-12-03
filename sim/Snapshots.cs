@@ -15,7 +15,7 @@ namespace LoveSurvival.Sim
             public Action<IPainter, V2, float> Paint;
         }
 
-        const float CellW = 170, CellH = 215, FigScale = 72;
+        const float CellW = 170, CellH = 215, FigScale = 112;
 
         static FigureLook Hero(string hair = "basic", bool cap = true, float build = 0.3f)
         {
@@ -35,7 +35,7 @@ namespace LoveSurvival.Sim
                 Paint = (p, ground, s) =>
                 {
                     var j = Rig.Solve(pose, look.Her ? 0.15f : look.Build);
-                    FigurePainter.Paint(p, j, ground, s, facing, look, face, prop, t);
+                    SpriteFigure.Paint(p, Art.Atlas, j, ground, s, facing, look, face, prop, t);
                 }
             };
         }
@@ -83,11 +83,11 @@ namespace LoveSurvival.Sim
                 C("hairpin", Poses.Idle(0.4f, 1), Her("long_straight", "dark_brown", "feminine", "hairpin"), Face.Make(Eyes.Dot, Mouth.Smile), Prop.None, -1),
                 C("earring", Poses.Idle(0.4f, 1), Her("short_cut", "milk_brown", "street", "earring"), Face.Make(Eyes.Dot, Mouth.Smile), Prop.None, -1),
 
-                C("love", Poses.Idle(0.4f, 1), Her("long_wave", "dark_brown", "feminine"), Face.Make(Eyes.Happy, Mouth.BigSmile, 1f), Prop.None, -1),
+                C("love", Poses.Idle(0.4f, 1), Her("long_wave", "dark_brown", "feminine"), Face.Make(Eyes.Love, Mouth.BigSmile, 1f), Prop.None, -1),
                 C("annoyed", Poses.HandsOnHips(0.2f), Her("ponytail", "black", "casual"), new Face { Eyes = Eyes.Angry, Mouth = Mouth.Frown, Anger = true }, Prop.None, -1),
                 C("sad", Poses.Slump(0), Her("bob", "ash_brown", "minimal"), new Face { Eyes = Eyes.Sad, Mouth = Mouth.Frown, Tear = true }, Prop.None, -1),
                 C("talking", Poses.Idle(0.4f, 1), Her("long_straight", "black", "street"), Face.Make(Eyes.Dot, Mouth.O), Prop.None, -1),
-                C("looks away", Poses.Idle(0.4f, 1), Her("short_cut", "dark_brown", "casual"), Face.Make(Eyes.Away, Mouth.Flat), Prop.None, -1),
+                C("pout", Poses.HandsOnHips(0.4f), Her("short_cut", "dark_brown", "casual"), Face.Make(Eyes.Away, Mouth.Pout), Prop.None, -1),
                 C("wave bye", Poses.Wave(0.1f, false), Her("ponytail", "milk_brown", "feminine"), Face.Make(Eyes.Happy, Mouth.Smile), Prop.None, -1),
                 C("cheer", Poses.Cheer(0.17f), Her("bob", "black", "casual"), Face.Make(Eyes.Happy, Mouth.BigSmile, 0.8f), Prop.None, -1),
                 C("on the phone", Poses.Phone(0), Her("long_wave", "black", "minimal"), Face.Make(Eyes.Dot, Mouth.Talk), Prop.Phone, -1),
@@ -100,7 +100,7 @@ namespace LoveSurvival.Sim
 
             int cols = 8;
             int rows = (cells.Count + cols - 1) / cols;
-            var svg = new SvgPainter(cols * CellW, rows * CellH, "#F6F1E7");
+            var svg = new SvgPainter(cols * CellW, rows * CellH, "#FFF6EF", Art.Dir);
             for (int i = 0; i < cells.Count; i++)
             {
                 float x = (i % cols) * CellW, y = (i / cols) * CellH;

@@ -22,23 +22,33 @@ unity/Assets/
     Rules/  Conditions(조건 해석기) · Rolls(d20 판정)
     Director/CardDirector     예약 → 필수 비트 → 선택 비트 → (아크 자리) → 가중치 뽑기
     Game/   GameSession(주간 흐름·효과·카드·행동·미리보기) · GameEvent
-  Scripts/Stage/               ← 무대 (UnityEngine 참조 없음): 졸라맨 뼈대·포즈·얼굴·머리·옷, 이벤트 → 반응
-    Geometry   V2·Rgba·IPainter (선·원·고리·둥근 사각형·글자 5개 도구)
-    Rig        정면 졸라맨 관절 계산 + 포즈 목록 (대기·만세·좌절·스쿼트·통화·짐·박스·걷기·눕기·건배·손잡기)
-    Figure     얼굴 9종 눈 × 8종 입, 뒤로 쓴 모자, 주인공 머리 5종, 그녀 머리 5종·옷 4종·액세서리, 관찰 변화
-    StageModel 게임 이벤트 → 동작·표정·하트/금 간 하트·장소 배경. 호감도에 따라 그녀가 서는 거리
+  Scripts/Stage/               ← 무대 (UnityEngine 참조 없음): SD 캐릭터 파츠 + 뼈대(컷아웃), 이벤트 → 반응
+    Geometry   V2·Rgba·IPainter (선·원·둥근 사각형·글자 + 스프라이트·배경 자르기)
+    ArtAtlas   스프라이트 목록·기준점·옷 색·머리색 (Resources/Art/sprites.json)
+    Rig        SD 비율(약 2.3등신) 관절 계산 + 포즈 목록 (대기·만세·좌절·스쿼트·통화·짐·박스·걷기·눕기·건배·손잡기)
+    Figure     SpriteFigure: 외곽선 팔다리(코드) + 옷·얼굴·눈 10종·입 8종·머리·모자·액세서리·소품(스프라이트)
+    StageModel 게임 이벤트 → 동작·표정·하트/금 간 하트·장소 배경 그림. 호감도에 따라 그녀가 서는 거리
+  Resources/Art/               ← 무대 그림 PNG 116장 + sprites.json (tools/art/build_art.py가 생성, 규격은 docs/ART_SPEC.md)
+  Resources/Fonts/             ← Pretendard(본문)·Jua(제목), SIL OFL, 한글 2,350자 서브셋
+  Editor/ArtImportSettings     그림 임포트 설정 고정 (밉맵 없음·고화질 압축)
   Scripts/Unity/               ← Unity 연결부
     GameBootstrap              데이터 로드, 세션 보유, 이벤트 전달, 진동 재생, 자동 저장
     DataLoader                 StreamingAssets 읽기 (안드로이드 APK 내부 포함)
     Haptics/                   haptics.json 패턴 → iOS UIFeedbackGenerator / Android VibrationEffect
     Debug/DebugPlayUI          지금 바로 플레이할 수 있는 IMGUI 화면 + 미니게임 3종(연타·홀드·컷), 위쪽에 무대
-    ImguiPainter               IPainter의 IMGUI 구현 (재질·셰이더·씬 오브젝트 없이 그림)
+    UiSkin                     한글 폰트 + 파스텔 둥근 버튼·말풍선·게이지 (텍스처는 실행 중 생성)
+    ImguiPainter               IPainter의 IMGUI 구현 (스프라이트는 Resources/Art에서 읽음)
   Plugins/iOS/LSHaptics.mm     iOS 네이티브 진동
   link.xml                     IL2CPP 코드 제거 방지
 sim/                           밸런스 시뮬레이터 + 자체 테스트 (dotnet)
   CoreCheck/                   Core를 netstandard2.1 + C# 9로 컴파일 (Unity 호환 확인)
   UnityCheck/                  Unity 연결부를 UnityEngine 참조 DLL로 타입 체크 (에디터 없이)
-tools/validate.py              데이터 검사기
+art/src/                       무대 그림 원본 SVG (스크립트 출력, 편집용)
+tools/art/build_art.py         임시 그림 생성기: SVG 파츠 → PNG + sprites.json
+tools/art/preview.py           파츠 겹쳐보기 시트
+tools/fonts/subset_fonts.py    폰트 서브셋 + charset.txt (검사기가 문자열 글자 범위를 확인)
+tools/unity_metas.py           새 파일의 .meta를 경로 기반 고정 GUID로 생성
+tools/validate.py              데이터 검사기 (+ 그림·폰트 범위 검사)
 tools/check_all.sh             위 검사를 한 번에
 ```
 
@@ -52,8 +62,10 @@ cd sim
 dotnet run -- --selftest                             # 결정성 · 세이브/로드 · 조사 · 1,920 조합 · 무작위 3,000판
 dotnet run -- --runs 10000                           # 전략 3종 × 1만 판: 엔딩 분포, 카드 등장률, 판정 성공률
 dotnet run -- --story 7 --policy casual              # 한 판을 대사·주사위·수치 변화까지 글로 출력
-dotnet run -- --snapshots out                        # 졸라맨 포즈·표정·머리·옷 전부를 out/figures.png로
+dotnet run -- --snapshots out                        # 포즈·표정·머리·옷 전부를 out/figures.png로
+dotnet run -- --places out                           # 장소 5곳 × 화면 비율 2종을 out/places.png로
 dotnet run -- --stage out --seed 7                   # 실제 한 판 + 엔딩 7종을 무대 그림으로 out/stage.png
+python3 ../tools/art/build_art.py                    # 그림 다시 만들기 (rsvg-convert 필요)
 python3 ../tools/validate.py --verbose               # 데이터 검사 (오류가 있으면 종료 코드 1)
 ```
 
@@ -75,17 +87,22 @@ python3 ../tools/validate.py --verbose               # 데이터 검사 (오류�
 Package Manager → **+** → Install package by name… → `com.unity.nuget.newtonsoft-json` (3.2.1)을 추가한다.
 빠뜨리면 `JObject`/`JsonSerializer`를 못 찾는 오류가 수십 개 나온다.
 
-## 무대 (졸라맨)
+## 무대 (SD 캐릭터 · 파츠 + 뼈대)
 
-그림 파일 없이 코드로 그린다. 같은 그리기 코드가 Unity(IMGUI)와 시뮬레이터(SVG → PNG)에서 돌아가서,
-에디터 없이도 `--snapshots`, `--stage`로 결과를 이미지로 확인할 수 있다.
+캐릭터는 파츠 그림을 뼈대 위에 얹어 움직인다 (컷아웃 애니메이션). 팔다리는 코드가 외곽선과 함께 그리고,
+옷·얼굴·눈·입·머리·모자·소품·배경은 스프라이트다. 같은 그리기 코드가 Unity(IMGUI)와 시뮬레이터(SVG → PNG)에서 돌아가서,
+에디터 없이도 `--snapshots`, `--places`, `--stage`로 결과를 이미지로 확인할 수 있다.
+
+지금 그림은 `tools/art/build_art.py`가 그린 **임시 그림**이다. 외주 그림으로 바꿀 때는 같은 id·캔버스·기준점으로 PNG만 바꾸면 되고
+(`docs/ART_SPEC.md`), `StageModel`의 반응 규칙은 그대로 쓴다. 임시 그림은 AI가 그린 것이므로 그대로 출시하면 스팀 AI 공개 대상이다.
 
 ![포즈·표정·머리·옷](docs/figures.png)
+![장소 5곳](docs/places.png)
 ![1주차 무대](docs/stage_week1.png)
 ![엔딩](docs/stage_endings.png)
 
+- 그녀 머리 5종 × 색 4종 × 옷 4종 × 액세서리 4종이 매 판 랜덤. 머리는 흰색으로 그려서 실행 중에 색을 입힌다 (색 추가 = 데이터 한 줄).
 - 카드에 `"scene": "hangang"`처럼 장소를 적으면 그 카드 동안 배경이 바뀐다 (고백 카드).
-- 나중에 진짜 그림(스프라이트·뼈대 애니메이션)으로 바꿀 때는 `StageModel`의 반응 규칙은 그대로 두고 그리는 쪽만 바꾸면 된다.
 
 ## 콘텐츠 추가 흐름
 
@@ -120,8 +137,9 @@ Package Manager → **+** → Install package by name… → `com.unity.nuget.ne
 | --- | --- |
 | 엔진 컴파일 (netstandard2.1, C# 9, 경고 0) | 확인 |
 | Unity 연결부 타입 체크 (UnityEngine 2021.3 참조 DLL, 에디터·iOS·Android·2023+ 경로) | 확인 |
-| 자체 테스트 7종 (무대: 무작위 300판 동안 매 단계 그려서 예외 0 포함) | 통과 |
-| 데이터 검사기 | 오류 0, 경고 0 |
+| 자체 테스트 8종 (무대: 무작위 300판 동안 매 단계 그려서 예외 0, 요청된 스프라이트 99종 전부 존재) | 통과 |
+| 데이터 검사기 (그림 누락·폰트 글자 범위 포함) | 오류 0, 경고 0 |
+| 스프라이트 무대·한글 폰트·새 UI를 Unity에서 직접 보기 | **미확인** (UnityEngine 참조 DLL 타입 체크와 시뮬레이터 렌더링까지만 확인) |
 | 실제 Unity 에디터에서 실행 | Unity 6.0 (6000.0.53f1), macOS, Universal 2D 템플릿에서 오류 0으로 실행 확인 (2026-12-03) |
 | 실기기 진동 | **미확인** |
 

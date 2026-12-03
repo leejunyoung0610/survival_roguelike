@@ -159,6 +159,20 @@ namespace LoveSurvival.Sim
         public void Ring(LoveSurvival.Stage.V2 c, float r, float w, LoveSurvival.Stage.Rgba col) { Guard(c); }
         public void Box(LoveSurvival.Stage.V2 c, float w, float h, float r, float a, LoveSurvival.Stage.Rgba col) { Guard(c); }
         public void Text(LoveSurvival.Stage.V2 c, string t, float s, LoveSurvival.Stage.Rgba col) { Guard(c); }
+        public void Image(LoveSurvival.Stage.SpriteInfo sp, LoveSurvival.Stage.V2 c, float sx, float sy, float a, LoveSurvival.Stage.Rgba t)
+        {
+            Guard(c);
+            if (sp == null) throw new InvalidOperationException("null sprite");
+            if (float.IsNaN(sx) || float.IsNaN(sy) || float.IsNaN(a)) throw new InvalidOperationException("non-finite sprite transform: " + sp.Id);
+            Used.Add(sp.Id);
+        }
+        public void ImageRect(LoveSurvival.Stage.SpriteInfo sp, float x, float y, float w, float h, float u0, float v0, float u1, float v1, LoveSurvival.Stage.Rgba t)
+        {
+            if (sp == null) throw new InvalidOperationException("null sprite");
+            if (u0 < -0.001f || v0 < -0.001f || u1 > 1.001f || v1 > 1.001f || u1 <= u0 || v1 <= v0) throw new InvalidOperationException("bad uv for " + sp.Id);
+            Used.Add(sp.Id);
+        }
+        public static readonly HashSet<string> Used = new HashSet<string>();
         static void Guard(LoveSurvival.Stage.V2 v)
         {
             if (float.IsNaN(v.X) || float.IsNaN(v.Y) || float.IsInfinity(v.X) || float.IsInfinity(v.Y))
@@ -188,6 +202,8 @@ namespace LoveSurvival.Sim
             if (snapDir != null) return Snapshots.Run(snapDir);
             string stageDir = Arg(args, "--stage");
             if (stageDir != null) return StageSheet.Run(data, stageDir, int.Parse(Arg(args, "--seed") ?? "7"));
+            string placesDir = Arg(args, "--places");
+            if (placesDir != null) return StageSheet.Places(data, placesDir);
 
             if (story != null)
             {
@@ -388,7 +404,7 @@ namespace LoveSurvival.Sim
                 {
                     var g = new GameSession(data);
                     g.StartRun(sd);
-                    var st = new LoveSurvival.Stage.StageModel(g);
+                    var st = new LoveSurvival.Stage.StageModel(g, Art.Atlas);
                     var rp = new RandomPolicy(sd);
                     var np = new NullPainter();
                     int wk = 0, guard = 0;
@@ -423,6 +439,12 @@ namespace LoveSurvival.Sim
                 }
             }
             check(stageErrors == 0, "stage: 300 random runs, " + paints + " paints, exceptions=" + stageErrors + (firstStageError != null ? " (" + firstStageError + ")" : ""));
+
+            // 8. Every sprite the stage asked for exists in the manifest (and its PNG is on disk).
+            var missingArt = Art.Atlas.Missing.ToList();
+            var noPng = NullPainter.Used.Where(id => !File.Exists(Path.Combine(Art.Dir, id + ".png"))).ToList();
+            check(missingArt.Count == 0 && noPng.Count == 0, "art: " + NullPainter.Used.Count + " sprites used, missing ids=" + missingArt.Count
+                  + (missingArt.Count > 0 ? " (" + string.Join(", ", missingArt.Take(8)) + ")" : "") + ", missing png=" + noPng.Count);
 
             Console.WriteLine(fails == 0 ? "selftest OK" : "selftest FAILED: " + fails);
             return fails == 0 ? 0 : 1;

@@ -54,6 +54,8 @@ namespace LoveSurvival.Stage
         public Rgba WithAlpha(float a) { return new Rgba(R, G, B, a); }
         public Rgba Fade(float k) { return new Rgba(R, G, B, A * k); }
 
+        public static readonly Rgba White = new Rgba(1, 1, 1, 1);
+
         public static Rgba Lerp(Rgba a, Rgba b, float t)
         {
             return new Rgba(a.R + (b.R - a.R) * t, a.G + (b.G - a.G) * t, a.B + (b.B - a.B) * t, a.A + (b.A - a.A) * t);
@@ -71,9 +73,32 @@ namespace LoveSurvival.Stage
         static int Clamp255(float f) { int v = (int)Math.Round(f * 255); return v < 0 ? 0 : v > 255 ? 255 : v; }
     }
 
-    /// <summary>Minimal immediate-mode painter. Five primitives are enough for the whole stick-figure stage.</summary>
+    /// <summary>One sprite from the art manifest: canvas size and pivot in art pixels (see tools/art/build_art.py).</summary>
+    public sealed class SpriteInfo
+    {
+        public string Id;
+        public float W, H, Px, Py;
+        /// <summary>Authored in white/grey to be multiplied by a runtime color (hair).</summary>
+        public bool Tint;
+        /// <summary>Backgrounds: floor line as a fraction of the image height (0 = top).</summary>
+        public float Ground;
+    }
+
+    /// <summary>
+    /// Minimal immediate-mode painter: a few vector primitives (limbs, UI-ish shapes) plus sprites.
+    /// Implementations: ImguiPainter (Unity), SvgPainter (simulator snapshots), test doubles.
+    /// </summary>
     public interface IPainter
     {
+        /// <summary>
+        /// Draw a sprite with its pivot at <paramref name="pivot"/>. sx/sy = screen px per art px (negative sx mirrors),
+        /// angle = degrees clockwise on screen, applied around the pivot. Tint multiplies the sprite color (alpha = opacity).
+        /// </summary>
+        void Image(SpriteInfo sprite, V2 pivot, float sx, float sy, float angleDeg, Rgba tint);
+
+        /// <summary>Draw the sub-rectangle (u0,v0)–(u1,v1) of a sprite (normalized, v down) into an axis-aligned screen rect.</summary>
+        void ImageRect(SpriteInfo sprite, float x, float y, float w, float h, float u0, float v0, float u1, float v1, Rgba tint);
+
         /// <summary>Stroke with round caps.</summary>
         void Line(V2 a, V2 b, float width, Rgba color);
         void Circle(V2 center, float radius, Rgba color);
