@@ -175,6 +175,9 @@ namespace LoveSurvival.UnityView
                 case GameEventType.CardShown:
                     Log("[" + s.SpeakerName(s.Data.CardMap[e.Id].Speaker) + "] " + e.Text);
                     break;
+                case GameEventType.Forecast:
+                    Log("  " + s.Text("ui.weather.chance", e.New) + (e.Extra == "umbrella" ? " · " + s.Text("ui.weather.packed") : ""));
+                    break;
                 case GameEventType.Reply:
                     Collect.Lines.Add("「" + e.Text + "」");
                     Log("  " + e.Text);
@@ -474,6 +477,7 @@ namespace LoveSurvival.UnityView
 
         void DrawActions(GameSession s)
         {
+            DrawWeather(s);
             GUILayout.Label(s.Text("ui.actionsLeft", s.State.ActionsLeft), _small);
             foreach (var a in s.Data.ActionList)
             {
@@ -518,6 +522,28 @@ namespace LoveSurvival.UnityView
                 _boot.Do(x => x.EndActions());
                 FlushPage();
             }
+        }
+
+        /// <summary>
+        /// Weekly forecast (기획서 0-2 rule 3). Looking is free but has to be a tap: only a player who looked can say
+        /// "봤어요, 10%였어요" when the shower comes. The umbrella costs a little stamina and is packed for the week.
+        /// </summary>
+        void DrawWeather(GameSession s)
+        {
+            var st = s.State;
+            GUILayout.BeginHorizontal();
+            if (!st.ForecastChecked)
+            {
+                if (GUILayout.Button(s.Text("ui.weather.check"), _button)) _boot.Do(x => x.CheckForecast(false));
+            }
+            else
+            {
+                GUILayout.Label(s.Text("ui.weather.chance", st.RainChance), _small);
+                if (st.Umbrella) GUILayout.Label(s.Text("ui.weather.packed"), _small);
+                else if (GUILayout.Button(s.Text("ui.weather.umbrella", s.Data.Config.Weather.UmbrellaStamina), _button))
+                    _boot.Do(x => x.CheckForecast(true));
+            }
+            GUILayout.EndHorizontal();
         }
 
         static bool AnyOptionOk(GameSession s, ActionDef a)

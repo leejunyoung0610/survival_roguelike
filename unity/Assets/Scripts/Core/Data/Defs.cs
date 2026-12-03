@@ -61,6 +61,19 @@ namespace LoveSurvival.Core
         public MemoryDef Memory = new MemoryDef();
         public TensionDef Tension = new TensionDef();
         public DirectorDef Director = new DirectorDef();
+        public WeatherDef Weather = new WeatherDef();
+        /// <summary>Stress topic ids cards may tag themselves with (기획서 0-1).</summary>
+        public List<string> Topics = new List<string>();
+    }
+
+    /// <summary>Weekly rain: a forecast chance is rolled each week and it rains with that chance.</summary>
+    public sealed class WeatherDef
+    {
+        /// <summary>Possible forecast percentages and how often each comes up.</summary>
+        public int[] Chances = { 10, 30, 60 };
+        public double[] ChanceWeights = { 0.6, 0.3, 0.1 };
+        /// <summary>Carrying an umbrella costs this much stamina (a heavier bag).</summary>
+        public int UmbrellaStamina = 2;
     }
 
     public sealed class StageDef
@@ -110,6 +123,10 @@ namespace LoveSurvival.Core
         public int SideSpacingWeeks = 4;
         public double DefaultWeight = 10;
         public List<string> NonSideSpeakers = new List<string> { "her", "me" };
+        /// <summary>After a "worse" outcome, cards sharing a topic tag are drawn less for this many weeks…</summary>
+        public int TopicCooldownWeeks = 1;
+        /// <summary>…with their weight multiplied by this.</summary>
+        public double TopicCooldownFactor = 0.3;
     }
 
     // ---------------------------------------------------------------- her generation
@@ -301,12 +318,43 @@ namespace LoveSurvival.Core
         public string Note;
         /// <summary>Optional place id the stage shows while this card is up (e.g. the confession bench at the river).</summary>
         public string Scene;
+        /// <summary>
+        /// Perspectives: what catches her eye that day. One is drawn (seeded, saved) when the card opens, before the
+        /// player answers; each choice's outcome is then looked up in <see cref="ChoiceDef.ByMode"/>.
+        /// </summary>
+        public List<ModeDef> Modes;
+        /// <summary>Stress topics (contact, money, time, jealousy, weather, …): used by the topic cooldown and reports.</summary>
+        public List<string> Topics;
+        /// <summary>"core" for cards written with a full perspective × choice table; empty for ordinary cards.</summary>
+        public string Tier;
 
         // Derived at load time from Trigger.
         [JsonIgnore] public double Weight;
         [JsonIgnore] public int Cooldown;
         [JsonIgnore] public double Chance = 1.0;
         [JsonIgnore] public string Pack;
+    }
+
+    public sealed class ModeDef
+    {
+        public string Id;
+        /// <summary>Base weight before modifiers.</summary>
+        public double Weight = 1;
+        /// <summary>Eligible only when this condition holds (e.g. "again" needs a past "whatever").</summary>
+        public JToken Requires;
+        /// <summary>Weight multipliers: her profile, past facts and impressions.</summary>
+        public List<ModeModDef> Mods;
+        /// <summary>Her expression while the card is up: the visible clue (happy, cold, sad, neutral, …).</summary>
+        public string Face;
+        /// <summary>A "no hidden test" perspective: nothing much rides on the answer.</summary>
+        public bool Plain;
+        public string Note;
+    }
+
+    public sealed class ModeModDef
+    {
+        public JToken If;
+        public double X = 1;
     }
 
     public sealed class TextVariantDef
@@ -354,5 +402,14 @@ namespace LoveSurvival.Core
         public MinigameDef Minigame;
         public string Answer;
         public List<BranchDef> Branches;
+        /// <summary>
+        /// Outcome per perspective id (cards with <see cref="CardDef.Modes"/>): an effects object (with "tier" and
+        /// "reply"), or a list of {"if": condition, "then": effects} checked in order (last may omit "if").
+        /// <see cref="Effects"/> are applied first, whatever the perspective (world effects: money, facts).
+        /// </summary>
+        public Dictionary<string, JToken> ByMode;
+        /// <summary>Which way this answer leans, for simulator strategies: "her" (go along with her), "keep" (keep my
+        /// plan / prior promise), "own" (my own way), "" (neutral).</summary>
+        public string Stance;
     }
 }

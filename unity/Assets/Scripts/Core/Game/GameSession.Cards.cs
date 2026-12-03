@@ -65,8 +65,19 @@ namespace LoveSurvival.Core
             if (c.Tone == "negative") s.Tension = Clamp(s.Tension + t.Negative, 0, 100);
             else if (c.Tone == "positive") s.Tension = Clamp(s.Tension + t.Positive, 0, 100);
 
+            ModeDef mode = null;
+            if (c.Modes != null && c.Modes.Count > 0)
+            {
+                mode = PickMode(c);
+                inst.Mode = mode != null ? mode.Id : null;
+            }
+
             s.Current = inst;
-            Emit(new GameEvent { Type = GameEventType.CardShown, Id = c.Id, TextKey = inst.TextKey, Extra = inst.ObservedPart });
+            Emit(new GameEvent
+            {
+                Type = GameEventType.CardShown, Id = c.Id, TextKey = inst.TextKey, Extra = inst.ObservedPart,
+                Mode = inst.Mode, Face = mode != null ? mode.Face : null,
+            });
             ApplyEffects(c.OnShow, ApplyOpts.Plain("onShow:" + c.Id));
 
             // Visibility is decided once, after onShow, so the list cannot change under the player's finger.
@@ -99,6 +110,21 @@ namespace LoveSurvival.Core
             var opts = ApplyOpts.ForChoice(ch, card.Id);
             string type = string.IsNullOrEmpty(ch.Type) ? "safe" : ch.Type;
             Emit(new GameEvent { Type = GameEventType.ChoiceMade, Id = card.Id, New = choiceIndex, Extra = type });
+
+            // Perspective cards: world effects first, then the outcome for today's perspective.
+            if (inst.Mode != null && ch.ByMode != null && ch.ByMode.ContainsKey(inst.Mode))
+            {
+                ApplyEffects(ch.Effects, opts);
+                var outcome = ResolveModeOutcome(ch, inst.Mode);
+                string tier = outcome != null ? (string)outcome["tier"] : null;
+                Emit(new GameEvent { Type = GameEventType.Outcome, Id = card.Id, New = choiceIndex, Mode = inst.Mode, Extra = tier ?? "plain" });
+                if (tier == "worse" && card.Topics != null)
+                {
+                    foreach (var topic in card.Topics) State.TopicCooldownUntil[topic] = State.Week + Data.Config.Director.TopicCooldownWeeks;
+                }
+                FinishChoice(ch, WithAffectionBy(outcome, ch), opts);
+                return;
+            }
 
             if (type != "safe") ApplyEffects(ch.Effects, opts);
 

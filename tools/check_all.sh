@@ -41,5 +41,8 @@ dotnet run --project sim -- --analytics "$TMP/events.jsonl" --users 300 --days 2
 python3 tools/analytics/metrics.py "$TMP/events.jsonl" --truth "$TMP/events.truth.json" | tail -1
 rm -rf "$TMP"
 
+echo "== perspective cards (기획서 0-3): flips, turn rates, per-profile dominance"
+dotnet run --project sim -- --modes --runs 1000 | grep -E "뒤집힘 판당|반전율 ≥|늘 맞춤|warnings|WARNINGS"
+
 echo "== balance (2000 runs per policy)"
 dotnet run --project sim -- --runs 2000 --json sim/out_report.json | grep -E "policy:|dating_|maybe_later|friend_zone|ghosted|broke|burnout|warnings"

@@ -20,6 +20,8 @@ namespace LoveSurvival.Sim
         public List<string> Rolls = new List<string>();        // "cardId#index:Outcome"
         public List<string> Warnings = new List<string>();
         public int MineHits, LoveHits, Minigames, Haptics;
+        /// <summary>Perspective cards (기획서 0-3): "cardId#choice:mode:tier" per decision.</summary>
+        public List<string> Outcomes = new List<string>();
         public List<string> Log = new List<string>();
     }
 
@@ -92,13 +94,21 @@ namespace LoveSurvival.Sim
                         if (log)
                         {
                             var c = s.Data.CardMap[e.Id];
-                            res.Log.Add("  [" + c.Id + "] " + s.SpeakerName(c.Speaker) + ": " + e.Text.Replace("\n", " / "));
+                            res.Log.Add("  [" + c.Id + "] " + s.SpeakerName(c.Speaker) + ": " + e.Text.Replace("\n", " / ")
+                                        + (e.Face != null ? "   (표정: " + e.Face + ")" : ""));
                         }
                         break;
                     case GameEventType.Roll:
                         if (pendingChoice != null) res.Rolls.Add(pendingChoice + ":" + e.Roll.Outcome);
                         if (log) res.Log.Add("      🎲 d20 " + e.Roll.Natural + " + " + e.Roll.Modifier + " = " + e.Roll.Total + " vs " + e.Roll.Dc + " → " + e.Roll.Outcome
                                              + (e.Roll.Terms.Count > 0 ? "  (" + string.Join(", ", e.Roll.Terms.Select(t => t.Key + (t.Value >= 0 ? "+" : "") + t.Value)) + ")" : ""));
+                        break;
+                    case GameEventType.Outcome:
+                        res.Outcomes.Add(e.Id + "#" + e.New + ":" + e.Mode + ":" + e.Extra);
+                        if (log) res.Log.Add("      👁 그날의 관점: " + e.Mode + " → " + e.Extra);
+                        break;
+                    case GameEventType.Forecast:
+                        if (log) res.Log.Add("  ☂ 일기예보 확인: 강수확률 " + e.New + "%" + (e.Extra == "umbrella" ? " · 우산 챙김" : ""));
                         break;
                     case GameEventType.Reply:
                         if (log) res.Log.Add("      💬 " + e.Text);
@@ -213,6 +223,8 @@ namespace LoveSurvival.Sim
             string placesDir = Arg(args, "--places");
             if (placesDir != null) return StageSheet.Places(data, placesDir);
 
+            if (args.Contains("--modes")) return ModesReport.Run(data, int.Parse(Arg(args, "--runs") ?? "2000"), seed0, jsonOut);
+
             if (story != null)
             {
                 int sd = int.Parse(story);
@@ -258,6 +270,12 @@ namespace LoveSurvival.Sim
                 case "random": return new RandomPolicy(seed);
                 case "casual": return new SmartPolicy(seed, "casual", skill: 0.4, noise: 0.3, shops: false);
                 case "smart": return new SmartPolicy(seed);
+                case "always_her":
+                case "always_keep":
+                case "history":
+                case "reader":
+                case "coin":
+                    return new PerspectivePolicy(seed, name);
                 default: throw new ArgumentException("unknown policy " + name);
             }
         }

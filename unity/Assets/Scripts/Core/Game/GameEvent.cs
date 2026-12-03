@@ -26,6 +26,10 @@ namespace LoveSurvival.Core
         Warning,
         /// <summary>Player picked a choice (Id = card id, New = choice index, Extra = choice type). Emitted before its effects.</summary>
         ChoiceMade,
+        /// <summary>A perspective outcome resolved (Id = card id, New = choice index, Mode = perspective, Extra = tier).</summary>
+        Outcome,
+        /// <summary>The player looked at the forecast (New = rain chance %, Extra = "umbrella" when one was packed).</summary>
+        Forecast,
     }
 
     /// <summary>
@@ -47,6 +51,10 @@ namespace LoveSurvival.Core
         public double Score;
         public string Extra;
         public RollResult Roll;
+        /// <summary>CardShown / Outcome: the perspective drawn for the card (null for cards without modes).</summary>
+        public string Mode;
+        /// <summary>CardShown: her expression cue for that perspective (null = view decides).</summary>
+        public string Face;
 
         public override string ToString()
         {

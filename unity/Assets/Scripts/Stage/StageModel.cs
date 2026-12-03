@@ -77,6 +77,7 @@ namespace LoveSurvival.Stage
         string _ending;
         bool _settling;
         bool _sideCard;
+        bool _cueFace;   // her face is showing a perspective cue (cleared when she answers)
         string _sideName;
         string _observed;
         bool _observeHint;
@@ -149,6 +150,13 @@ namespace LoveSurvival.Stage
                     else if (c.Speaker == "her")
                     {
                         _her.Do("talk", 1.8f);
+                    }
+                    // Perspective cards (기획서 0-3): her expression is the only cue to the day's perspective. It stays
+                    // until she answers; several perspectives share a face, so it hints without telling.
+                    if (!_sideCard && e.Face != null && e.Face != "neutral")
+                    {
+                        _her.Mood(FaceCue(e.Face), 999f);
+                        _cueFace = true;
                     }
                     _observed = e.Extra;
                     _observeHint = st.Current != null && st.Current.ObserveHint;
@@ -246,8 +254,29 @@ namespace LoveSurvival.Stage
 
         float _herAwayLeft;
 
+        static Face FaceCue(string id)
+        {
+            switch (id)
+            {
+                case "happy": return Face.Make(Eyes.Happy, Mouth.Smile, 0.4f);
+                case "shy": return Face.Make(Eyes.Love, Mouth.Smile, 0.9f);
+                case "sad": return Face.Make(Eyes.Sad, Mouth.Flat);
+                case "pout": return Face.Make(Eyes.Dot, Mouth.Pout);
+                case "cold": return Face.Make(Eyes.Away, Mouth.Flat);
+                case "angry": return Face.Make(Eyes.Angry, Mouth.Frown);
+                case "surprised": return Face.Make(Eyes.Wide, Mouth.O);
+                default: return Face.Make(Eyes.Dot, Mouth.Smile);
+            }
+        }
+
         void EndCardScope()
         {
+            if (_cueFace)
+            {
+                _cueFace = false;
+                // Still the cue (a reaction such as a love hit would have replaced the long timer): back to her own face.
+                if (_her.FaceLeft > 100f) { _her.FaceOverride = null; _her.FaceLeft = 0; }
+            }
             if (_sideCard)
             {
                 _sideCard = false;

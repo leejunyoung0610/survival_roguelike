@@ -57,6 +57,15 @@ namespace LoveSurvival.Core
         public Dictionary<string, int> ActionLastWeek = new Dictionary<string, int>();
         public string LastPlace;
 
+        /// <summary>topic → last week its cooldown applies (after a "worse" outcome on a card with that topic).</summary>
+        public Dictionary<string, int> TopicCooldownUntil = new Dictionary<string, int>();
+
+        // Weather (rolled at the start of each week)
+        public int RainChance;
+        public bool Rain;
+        public bool ForecastChecked;
+        public bool Umbrella;
+
         public CardInstance Current;
         public PendingMinigame Pending;
 
@@ -79,6 +88,12 @@ namespace LoveSurvival.Core
             int v;
             return Items.TryGetValue(id, out v) ? v : 0;
         }
+
+        /// <summary>Things I actually did (counted): fact.&lt;id&gt; counters.</summary>
+        public int Fact(string id) { return Counter("fact." + id); }
+
+        /// <summary>What she was left feeling (counted): imp.&lt;id&gt; counters.</summary>
+        public int Impression(string id) { return Counter("imp." + id); }
 
         public bool HasMemory(string id)
         {
@@ -128,6 +143,8 @@ namespace LoveSurvival.Core
         /// <summary>true when the card took one of the week's card slots.</summary>
         public bool UsedSlot;
         public int ChosenIndex = -1;
+        /// <summary>Perspective drawn when the card opened (cards with modes); saved so a reload continues the same scene.</summary>
+        public string Mode;
     }
 
     public sealed class PendingMinigame

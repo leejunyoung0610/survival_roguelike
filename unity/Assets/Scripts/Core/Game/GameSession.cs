@@ -70,9 +70,42 @@ namespace LoveSurvival.Core
             s.CardSlotsLeft = cfg.CardsPerWeek;
             s.CardsThisWeek = 0;
             s.BeatRollsThisWeek.Clear();
+            RollWeather();
             UpdateStage();
             s.Phase = Phase.Actions;
             Emit(new GameEvent { Type = GameEventType.WeekStarted, New = week, Id = s.Stage });
+        }
+
+        void RollWeather()
+        {
+            var s = State;
+            var w = Data.Config.Weather;
+            s.ForecastChecked = false;
+            s.Umbrella = false;
+            s.RainChance = 0;
+            s.Rain = false;
+            if (w == null || w.Chances == null || w.Chances.Length == 0) return;
+            var weights = new List<double>();
+            for (int i = 0; i < w.Chances.Length; i++) weights.Add(w.ChanceWeights != null && i < w.ChanceWeights.Length ? w.ChanceWeights[i] : 1);
+            int k = Rng.WeightedIndex(weights);
+            s.RainChance = w.Chances[k < 0 ? 0 : k];
+            s.Rain = Rng.Chance(s.RainChance / 100.0);
+        }
+
+        /// <summary>
+        /// The player looks at this week's forecast (a tap on the weather widget). Only this unlocks "I checked, it said 10%"
+        /// lines. takeUmbrella packs an umbrella for the week (costs a little stamina).
+        /// </summary>
+        public void CheckForecast(bool takeUmbrella)
+        {
+            if (State == null || State.Phase == Phase.Ended || State.Phase == Phase.NotStarted) return;
+            State.ForecastChecked = true;
+            if (takeUmbrella && !State.Umbrella)
+            {
+                State.Umbrella = true;
+                ApplyStatDelta("stamina", -Data.Config.Weather.UmbrellaStamina, ApplyOpts.Plain("umbrella"));
+            }
+            Emit(new GameEvent { Type = GameEventType.Forecast, New = State.RainChance, Extra = State.Umbrella ? "umbrella" : null });
         }
 
         void UpdateStage()

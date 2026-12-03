@@ -18,6 +18,8 @@ namespace LoveSurvival.Core
     {
         public readonly Dictionary<string, double> ExpectedStats = new Dictionary<string, double>();
         public readonly Dictionary<string, double> EndingChance = new Dictionary<string, double>();
+        /// <summary>Perspective cards: chance of each result tier (worse / mend / turn / plain) as the previewer sees it.</summary>
+        public readonly Dictionary<string, double> TierChance = new Dictionary<string, double>();
         public double SuccessChance = 1.0;
 
         public double Stat(string id)
@@ -37,6 +39,8 @@ namespace LoveSurvival.Core
         /// Set true only for debugging/oracle analysis.
         /// </summary>
         public bool PreviewKnowsHidden = false;
+        /// <summary>Perspective cards: whether previews narrow the perspectives by the face cue on screen.</summary>
+        public bool PreviewSeesFace = false;
 
         // ------------------------------------------------------------ text
 
@@ -61,6 +65,8 @@ namespace LoveSurvival.Core
                         ? Data.Strings.Raw("observe." + State.Current.ObservedPart) : null;
                 case "place":
                     return State != null && State.LastPlace != null ? PlaceName(State.LastPlace) : null;
+                case "rainChance":
+                    return State != null ? State.RainChance.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
             }
             return null;
         }
@@ -121,6 +127,20 @@ namespace LoveSurvival.Core
             var pv = new ChoicePreview();
             var branches = new List<Branch>();
             string type = ch.Type ?? "safe";
+
+            // Perspective cards: the draw is hidden, so the preview averages over what the previewer could guess.
+            if (inst.Mode != null && ch.ByMode != null && ch.ByMode.ContainsKey(inst.Mode))
+            {
+                Accumulate(pv, 1, ch.Effects, opts);
+                foreach (var b in ModeBeliefs(card, PreviewKnowsHidden, PreviewSeesFace ? CurrentFace : null))
+                {
+                    var fx = ModeOutcomeFor(ch, b.Mode.Id);
+                    string tier = fx != null && fx["tier"] != null ? (string)fx["tier"] : "plain";
+                    Add(pv.TierChance, tier, b.P);
+                    Accumulate(pv, b.P, WithAffectionBy(fx, ch), opts);
+                }
+                return pv;
+            }
 
             switch (type)
             {

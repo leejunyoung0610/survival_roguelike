@@ -2,8 +2,8 @@
 """
 Spreadsheet ⇄ game JSON for cards and strings (기획서 19-3).
 
-Writers work in one spreadsheet (Google Sheets / Excel) with three tabs — cards, choices, strings — and short
-notation in condition/effect cells. This tool turns it into cards/<pack>.json + strings/<lang>.json, refuses to
+Writers work in one spreadsheet (Google Sheets / Excel) with tabs — cards, choices, strings, and for perspective
+cards (기획서 0-3) modes and outcomes — and short notation in condition/effect cells. This tool turns it into cards/<pack>.json + strings/<lang>.json, refuses to
 write anything when a row is wrong (tab + row + column in every message), and then runs tools/validate.py on the
 result before copying it into the game.
 
@@ -21,13 +21,21 @@ Short notation (cells; `;` separates terms, `|` separates alternatives; a cell s
                week:1-2  week:3   stage:some   her.situation=grad   her.mine=late|phone
                routine.night_call=daily|alt   flag:x  !flag:x   memory:x  !memory:x   trait:x
                lastAction:date   lastPlace:restaurant   lastPlace:cafe|movie   beatDone:first_date
+               fact:said_whatever  !fact:x  fact.put_off_her>=2   impression:x   weather:rain|checked|umbrella
+               weather.chance>=30
                any(flag:a; flag:b)   all(...)   not(flag:x)        — several terms in a cell = all of them
   effects      affection+5  money-30000  tension+1   setFlag:x  clearFlag:x|y   remember:x  remember:x@permanent
                forget:x   addItem:ring  addItem:ring*2   useItem:x   schedule:c12_card@2   setRoutine:night_call=daily
                addTrait:x   incr:boss_annoyed   incr:k+3   setCounter:k=2   fx:hearts   haptic:pop   reply:key
-               date:cafe   ending:friend_zone   endingCheck
+               date:cafe   ending:friend_zone   endingCheck   fact:went_out_at_bday   impression:takes_plans_lightly
   affectionBy  contact.frequent+2; personality.tsundere-1
   statMods     affection*0.1; looks*0.05
+
+Perspective cards: `modes` tab = card, mode, weight, requires, mods ("her.sensitive=loyalty *3; fact.put_off_her>=2 *1.5"),
+face (her expression cue), plain (true = nothing rides on it), note. `outcomes` tab = card, mode, no (choice number),
+if (optional; several rows for one mode × choice are checked top to bottom), tier (worse | mend | turn | plain),
+effects, reply. The choice's own `effects` column is applied first whatever the perspective; `stance` (her | keep | own)
+tells the simulator's strategies which way an answer leans.
 """
 import csv
 import io
@@ -44,16 +52,23 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DATA = os.path.join(ROOT, "unity", "Assets", "StreamingAssets", "data")
 
 CARD_COLS = ["pack", "id", "category", "stage", "tone", "speaker", "scene", "pool", "repeatable", "source",
-             "trigger", "weight", "cooldown", "chance", "onShow", "text", "text_key", "variants", "observe", "extra"]
+             "trigger", "weight", "cooldown", "chance", "onShow", "text", "text_key", "variants", "observe",
+             "topics", "tier", "extra"]
 CHOICE_COLS = ["card", "no", "type", "label", "label_key", "requires", "effects", "dc", "mods", "statMods", "critMargin",
                "onSuccess", "onFail", "onCrit", "onCritFail", "affectionBy", "love", "mine", "reply", "reply_key",
-               "minigame", "answer", "branches", "extra"]
+               "minigame", "answer", "branches", "stance", "extra"]
 STRING_COLS = ["key", "ko", "note"]
+# Perspective cards (docs: 기획서 0-3). One row per perspective, and one row per perspective × choice outcome
+# (several rows with an "if" for the same perspective × choice = branches checked top to bottom).
+MODE_COLS = ["card", "mode", "weight", "requires", "mods", "face", "plain", "note"]
+OUTCOME_COLS = ["card", "mode", "no", "if", "tier", "effects", "reply", "reply_key", "note"]
+TIERS = ("worse", "mend", "turn", "plain")
 
 CARD_KNOWN = {"id", "schema", "category", "stage", "tone", "speaker", "scene", "pool", "repeatable", "source", "trigger",
-              "onShow", "text", "variants", "observe", "choices"}
+              "onShow", "text", "variants", "observe", "choices", "topics", "tier", "modes"}
 CHOICE_KNOWN = {"label", "type", "requires", "effects", "dc", "mods", "statMods", "critMargin", "onSuccess", "onFail",
-                "onCrit", "onCritFail", "affectionBy", "love", "mine", "reply", "minigame", "answer", "branches"}
+                "onCrit", "onCritFail", "affectionBy", "love", "mine", "reply", "minigame", "answer", "branches",
+                "stance", "byMode"}
 TRIGGER_META = ("weight", "cooldown", "chance")
 OPS = [(">=", "gte"), ("<=", "lte"), ("!=", "ne"), ("==", "eq"), (">", "gt"), ("<", "lt")]
 OP_SYM = {v: k for k, v in OPS}
@@ -122,8 +137,12 @@ def parse_cond_term(t, stats):
     if m:
         key = ("not" + m.group(1)[0].upper() + m.group(1)[1:]) if neg else m.group(1)
         return {key: m.group(2).strip()}
+    m = re.fullmatch(r"(fact|impression|weather):([\w.]+)", body)
+    if m:
+        leaf = {m.group(1): m.group(2)}
+        return {"not": leaf} if neg else leaf
     if neg:
-        raise SheetError(f"'!' only works with flag:/memory: (got '{t}')")
+        raise SheetError(f"'!' only works with flag:/memory:/fact:/impression:/weather: (got '{t}')")
     m = re.fullmatch(r"week:(\d+)(?:-(\d+))?", t)
     if m:
         return {"week": [int(m.group(1)), int(m.group(2))]} if m.group(2) else {"week": int(m.group(1))}
@@ -151,6 +170,11 @@ def parse_cond_term(t, stats):
                 return {"counter": left[len("counter."):], op: val}
             if left.startswith("item."):
                 return {"item": left[len("item."):], op: val}
+            for pre in ("fact", "impression"):
+                if left.startswith(pre + "."):
+                    return {pre: left[len(pre) + 1:], op: val}
+            if left == "weather.chance":
+                return {"weather": "chance", op: val}
             if left not in stats:
                 raise SheetError(f"unknown stat '{left}' (counters: counter.<name>, items: item.<id>)")
             return {"stat": left, op: val}
@@ -201,9 +225,13 @@ def parse_effects(cell, stats):
         if not m:
             raise SheetError(f"can't read effect '{t}'")
         k, v = m.group(1), m.group(2).strip()
-        if k in ("setFlag", "clearFlag", "forget", "useItem", "addTrait"):
+        if k in ("setFlag", "clearFlag", "forget", "useItem", "addTrait", "fact", "impression"):
             vals = alts(v)
             put(fx, k, vals[0] if len(vals) == 1 else vals)
+        elif k == "tier":
+            if v not in TIERS:
+                raise SheetError(f"tier must be one of {', '.join(TIERS)} (got '{v}')")
+            put(fx, "tier", v)
         elif k == "remember":
             name, _, slot = v.partition("@")
             put(fx, "remember", name.strip())
@@ -270,6 +298,10 @@ def fmt_cond_term(c, top=False):
     if set(c) == {"any"}:
         return "any(" + "; ".join(fmt_cond_term(x) for x in c["any"]) + ")"
     if set(c) == {"not"}:
+        inner = c["not"]
+        if isinstance(inner, dict) and len(inner) == 1 and next(iter(inner)) in ("fact", "impression", "weather"):
+            (k2, v2), = inner.items()
+            return f"!{k2}:{v2}"
         return "not(" + fmt_cond_term(c["not"]) + ")"
     keys = set(c)
     one = lambda k: keys == {k}
@@ -291,9 +323,13 @@ def fmt_cond_term(c, top=False):
         if isinstance(v, list) and len(v) == 1:
             return json.dumps(c, ensure_ascii=False)
         return "stage:" + ("|".join(v) if isinstance(v, list) else v)
-    for k in ("item", "trait", "lastAction", "beatDone"):
+    for k in ("item", "trait", "lastAction", "beatDone", "fact", "impression", "weather"):
         if one(k): return f"{k}:{c[k]}"
-    for k in ("stat", "counter", "item"):
+    if set(c) == {"not"} and isinstance(c["not"], dict) and len(c["not"]) == 1:
+        (k2, v2), = c["not"].items()
+        if k2 in ("fact", "impression", "weather"):
+            return f"!{k2}:{v2}"
+    for k in ("stat", "counter", "item", "fact", "impression", "weather"):
         if k in keys and len(keys) == 2:
             op = next(iter(keys - {k}))
             if op in OP_SYM:
@@ -329,8 +365,10 @@ def fmt_effects(fx, stats):
             if v is not True:
                 return json.dumps(fx, ensure_ascii=False)
             out.append("endingCheck")
-        elif k in ("setFlag", "clearFlag", "forget", "useItem", "addTrait"):
+        elif k in ("setFlag", "clearFlag", "forget", "useItem", "addTrait", "fact", "impression"):
             out.append(f"{k}:" + ("|".join(v) if isinstance(v, list) else str(v)))
+        elif k == "tier":
+            out.append(f"tier:{v}")
         elif k == "remember":
             out.append(f"remember:{v}" + (f"@{fx['slot']}" if "slot" in fx else ""))
         elif k == "slot":
@@ -381,17 +419,23 @@ def read_tabs(src):
     if src.lower().endswith(".xlsx"):
         import openpyxl
         wb = openpyxl.load_workbook(src, read_only=True, data_only=True)
-        for name in ("cards", "choices", "strings"):
+        for name in ("cards", "choices", "strings", "modes", "outcomes"):
             if name not in wb.sheetnames:
+                if name in ("modes", "outcomes"):
+                    tabs[name] = []
+                    continue
                 raise SheetError(f"{src}: missing tab '{name}'")
             rows = list(wb[name].iter_rows(values_only=True))
             head = [str(h or "").strip() for h in rows[0]]
             tabs[name] = [(i + 2, {h: ("" if v is None else str(v)) for h, v in zip(head, r) if h})
                           for i, r in enumerate(rows[1:]) if any(v not in (None, "") for v in r)]
         return tabs
-    for name in ("cards", "choices", "strings"):
+    for name in ("cards", "choices", "strings", "modes", "outcomes"):
         path = os.path.join(src, name + ".csv")
         if not os.path.exists(path):
+            if name in ("modes", "outcomes"):
+                tabs[name] = []
+                continue
             raise SheetError(f"missing {path}")
         with open(path, encoding="utf-8-sig", newline="") as f:
             rows = list(csv.DictReader(f))
@@ -426,7 +470,7 @@ def load_data(data_dir):
 def export(out_dir, data_dir=DATA):
     manifest, stats, packs, strings = load_data(data_dir)
     os.makedirs(out_dir, exist_ok=True)
-    cards_rows, choice_rows, owned = [], [], set()
+    cards_rows, choice_rows, mode_rows, outcome_rows, owned = [], [], [], [], set()
     for rel, doc in packs:
         pack = doc.get("pack") or os.path.splitext(os.path.basename(rel))[0]
         for c in doc["cards"]:
@@ -441,8 +485,15 @@ def export(out_dir, data_dir=DATA):
                 "weight": meta.get("weight", ""), "cooldown": meta.get("cooldown", ""), "chance": meta.get("chance", ""),
                 "onShow": fmt_effects(c.get("onShow"), stats), "text": strings.get(c.get("text"), ""),
                 "text_key": c.get("text", ""), "variants": jcell(c.get("variants")), "observe": jcell(c.get("observe")),
+                "topics": "|".join(c.get("topics") or []), "tier": c.get("tier", ""),
                 "extra": jcell(extra) if extra else "",
             }
+            for m in c.get("modes") or []:
+                mode_rows.append({
+                    "card": c["id"], "mode": m["id"], "weight": m.get("weight", ""), "requires": fmt_cond(m.get("requires")),
+                    "mods": "; ".join(f"{fmt_cond_term(md['if'], top=True)} *{md.get('x', 1)}" for md in m.get("mods") or []),
+                    "face": m.get("face", ""), "plain": "true" if m.get("plain") else "", "note": m.get("note", ""),
+                })
             owned.add(c.get("text"))
             cards_rows.append(row)
             for i, ch in enumerate(c.get("choices") or []):
@@ -458,8 +509,22 @@ def export(out_dir, data_dir=DATA):
                     "affectionBy": fmt_affection_by(ch.get("affectionBy")), "love": ch.get("love", ""), "mine": ch.get("mine", ""),
                     "reply": strings.get(ch.get("reply"), "") if ch.get("reply") else "", "reply_key": ch.get("reply", ""),
                     "minigame": jcell(ch.get("minigame")), "answer": ch.get("answer", ""), "branches": jcell(ch.get("branches")),
+                    "stance": ch.get("stance", ""),
                     "extra": jcell(cextra) if cextra else "",
                 })
+                for mid, out in (ch.get("byMode") or {}).items():
+                    branches = out if isinstance(out, list) else [{"then": out}]
+                    for b in branches:
+                        fx = OrderedDict(b.get("then") or {})
+                        tier = fx.pop("tier", "")
+                        rkey = fx.pop("reply", "")
+                        outcome_rows.append({
+                            "card": c["id"], "mode": mid, "no": i + 1, "if": fmt_cond(b.get("if")) if "if" in b else "",
+                            "tier": tier, "effects": fmt_effects(fx, stats), "reply": strings.get(rkey, "") if rkey else "",
+                            "reply_key": rkey,
+                        })
+                        if rkey:
+                            owned.add(rkey)
                 owned.add(ch.get("label"))
                 if ch.get("reply"):
                     owned.add(ch["reply"])
@@ -467,7 +532,10 @@ def export(out_dir, data_dir=DATA):
     write_csv(os.path.join(out_dir, "cards.csv"), CARD_COLS, cards_rows)
     write_csv(os.path.join(out_dir, "choices.csv"), CHOICE_COLS, choice_rows)
     write_csv(os.path.join(out_dir, "strings.csv"), STRING_COLS, string_rows)
-    print(f"exported {len(cards_rows)} cards, {len(choice_rows)} choices, {len(string_rows)} other strings → {out_dir}")
+    write_csv(os.path.join(out_dir, "modes.csv"), MODE_COLS, mode_rows)
+    write_csv(os.path.join(out_dir, "outcomes.csv"), OUTCOME_COLS, outcome_rows)
+    print(f"exported {len(cards_rows)} cards, {len(choice_rows)} choices, {len(mode_rows)} perspectives, "
+          f"{len(outcome_rows)} outcomes, {len(string_rows)} other strings → {out_dir}")
 
 
 # ============================================================ build
@@ -542,6 +610,10 @@ def build(src, data_dir=DATA, out_dir=None, check_only=False, quiet=False):
         fx = cell(r, "onShow", where, parse_effects, stats)
         if fx:
             c["onShow"] = fx
+        if r.get("topics", "").strip():
+            c["topics"] = alts(r["topics"])
+        if r.get("tier", "").strip():
+            c["tier"] = r["tier"].strip()
         for col in ("variants", "observe", "extra"):
             v = r.get(col, "").strip()
             if v:
@@ -611,7 +683,7 @@ def build(src, data_dir=DATA, out_dir=None, check_only=False, quiet=False):
         ab = cell(r, "affectionBy", where, parse_affection_by)
         if ab:
             ch["affectionBy"] = ab
-        for col in ("love", "mine", "answer"):
+        for col in ("love", "mine", "answer", "stance"):
             v = r.get(col, "").strip()
             if v:
                 ch[col] = v
@@ -634,6 +706,95 @@ def build(src, data_dir=DATA, out_dir=None, check_only=False, quiet=False):
             errors.append(f"choices for {cid}: numbers {nos} — must be 1..n without gaps")
         if not c["choices"]:
             errors.append(f"cards: {cid} has no choices")
+
+    # ---- perspectives (modes tab) and their outcomes (outcomes tab)
+    for rn, r in tabs.get("modes", []):
+        where = f"modes row {rn}"
+        cid = r.get("card", "").strip()
+        if cid not in cards:
+            errors.append(f"{where} [card]: unknown card '{cid}'")
+            continue
+        mid = r.get("mode", "").strip()
+        if not mid:
+            errors.append(f"{where} [mode]: empty")
+            continue
+        m = OrderedDict([("id", mid)])
+        if r.get("weight", "").strip():
+            try:
+                m["weight"] = num(r["weight"])
+            except SheetError as e:
+                errors.append(f"{where} [weight]: {e}")
+        req = cell(r, "requires", where, parse_cond, stats)
+        if req is not None:
+            m["requires"] = req
+        mods = []
+        for term in split_top(r.get("mods", "") or ""):
+            term = term.strip()
+            if not term:
+                continue
+            mm = re.fullmatch(r"(.+?)\s*\*\s*(\d+(?:\.\d+)?)", term, re.S)
+            if not mm:
+                errors.append(f"{where} [mods]: '{term}' — write condition *multiplier, e.g. her.sensitive=loyalty *3")
+                continue
+            try:
+                mods.append(OrderedDict([("if", parse_cond_term(mm.group(1), stats)), ("x", num(mm.group(2)))]))
+            except SheetError as e:
+                errors.append(f"{where} [mods]: {e}")
+        if mods:
+            m["mods"] = mods
+        if r.get("face", "").strip():
+            m["face"] = r["face"].strip()
+        if r.get("plain", "").strip().lower() == "true":
+            m["plain"] = True
+        if r.get("note", "").strip():
+            m["note"] = r["note"].strip()
+        modes = cards[cid].setdefault("modes", [])
+        if any(x["id"] == mid for x in modes):
+            errors.append(f"{where} [mode]: {cid} already has perspective '{mid}'")
+            continue
+        modes.append(m)
+
+    outs = OrderedDict()
+    for rn, r in tabs.get("outcomes", []):
+        where = f"outcomes row {rn}"
+        cid = r.get("card", "").strip()
+        if cid not in cards:
+            errors.append(f"{where} [card]: unknown card '{cid}'")
+            continue
+        mid = r.get("mode", "").strip()
+        if mid not in [m["id"] for m in cards[cid].get("modes", [])]:
+            errors.append(f"{where} [mode]: {cid} has no perspective '{mid}' (add it to the modes tab)")
+            continue
+        try:
+            no = int(r.get("no", "").strip())
+        except ValueError:
+            errors.append(f"{where} [no]: choice number 1, 2, 3…")
+            continue
+        if not 1 <= no <= len(cards[cid]["choices"]):
+            errors.append(f"{where} [no]: {cid} has no choice {no}")
+            continue
+        fx = cell(r, "effects", where, parse_effects, stats) or OrderedDict()
+        fx = OrderedDict(fx)
+        tier = r.get("tier", "").strip()
+        if tier not in TIERS:
+            errors.append(f"{where} [tier]: one of {', '.join(TIERS)}")
+            continue
+        fx["tier"] = tier
+        branch_list = outs.setdefault((cid, mid, no), [])
+        if r.get("reply", "").strip() or r.get("reply_key", "").strip():
+            rkey = r.get("reply_key", "").strip() or f"card.{cid}.{mid}.{no}" + (f".{len(branch_list) + 1}" if branch_list or r.get("if", "").strip() else "")
+            fx["reply"] = rkey
+            add_string(rkey, r.get("reply", ""), where)
+        b = OrderedDict()
+        cond = cell(r, "if", where, parse_cond, stats)
+        if cond is not None:
+            b["if"] = cond
+        b["then"] = fx
+        branch_list.append(b)
+    for (cid, mid, no), bl in outs.items():
+        ch = cards[cid]["choices"][no - 1]
+        val = bl[0]["then"] if len(bl) == 1 and "if" not in bl[0] else bl
+        ch.setdefault("byMode", OrderedDict())[mid] = val
 
     for rn, r in tabs["strings"]:
         k = r.get("key", "").strip()
@@ -787,7 +948,8 @@ def export_xlsx(path, data_dir=DATA):
         widths = {"id": 24, "card": 24, "text": 60, "label": 44, "reply": 44, "ko": 70, "key": 30, "trigger": 40,
                   "requires": 32, "effects": 44, "onSuccess": 36, "onFail": 36, "affectionBy": 36, "onShow": 30}
         head_fill = PatternFill("solid", fgColor="FFE3EA")
-        for name, cols in (("cards", CARD_COLS), ("choices", CHOICE_COLS), ("strings", STRING_COLS)):
+        for name, cols in (("cards", CARD_COLS), ("choices", CHOICE_COLS), ("modes", MODE_COLS),
+                           ("outcomes", OUTCOME_COLS), ("strings", STRING_COLS)):
             ws = wb.create_sheet(name)
             with open(os.path.join(tmp, name + ".csv"), encoding="utf-8-sig", newline="") as f:
                 for row in csv.reader(f):
@@ -808,6 +970,10 @@ def export_xlsx(path, data_dir=DATA):
                 dv.add(f"C2:C2000")
             if name == "cards":
                 dv = DataValidation(type="list", formula1='"positive,neutral,negative"', allow_blank=True)
+                ws.add_data_validation(dv)
+                dv.add(f"E2:E2000")
+            if name == "outcomes":
+                dv = DataValidation(type="list", formula1='"worse,mend,turn,plain"', allow_blank=False)
                 ws.add_data_validation(dv)
                 dv.add(f"E2:E2000")
         help_ws = wb.create_sheet("표기법")

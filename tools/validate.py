@@ -21,15 +21,19 @@ from collections import Counter, defaultdict
 
 COND_COMBINATORS = {"all", "any", "not"}
 COND_LEAVES = {"stat", "counter", "week", "stage", "her", "flag", "notFlag", "item", "trait",
-               "routine", "lastAction", "lastPlace", "memory", "notMemory", "beatDone"}
+               "routine", "lastAction", "lastPlace", "memory", "notMemory", "beatDone", "fact", "impression", "weather"}
 COND_OPS = {"gte", "gt", "lte", "lt", "eq", "ne"}
 COND_OPERANDS = COND_OPS | {"is", "in"}
 TRIGGER_META = {"weight", "cooldown", "chance"}
 
 EFFECT_KEYS = {"tension", "setFlag", "clearFlag", "remember", "slot", "forget", "addItem", "useItem", "schedule",
-               "setRoutine", "addTrait", "incr", "setCounter", "fx", "haptic", "reply", "date", "ending", "endingCheck"}
+               "setRoutine", "addTrait", "incr", "setCounter", "fx", "haptic", "reply", "date", "ending", "endingCheck",
+               "fact", "impression", "tier"}
+TIERS = {"worse", "mend", "turn", "plain"}
+STANCES = {"her", "keep", "own", ""}
+WEATHER = {"rain", "checked", "umbrella", "chance"}
 CHOICE_TYPES = {"safe", "roll", "observe", "minigame", "branch"}
-MOD_SPECIAL = {"items", "flags", "memory", "traits"}
+MOD_SPECIAL = {"items", "flags", "memory", "traits", "facts", "impressions"}
 TONES = {"positive", "negative", "neutral"}
 MINIGAME_KINDS = {"tap", "hold", "cut", "photo"}
 
@@ -38,7 +42,7 @@ ENGINE_FLAGS = {"dated_this_week", "first_date_done", "knows_date_taste"}
 ENGINE_FLAG_PREFIXES = ("knows_place.",)
 ENGINE_COUNTERS = {"broke_weeks", "date"}
 ENGINE_READ_FLAGS = {"has_memo"}  # read in GameSession.DoDate
-TOKENS = {"her", "herFood", "herPlace", "observed", "place", "mine", "love"}
+TOKENS = {"her", "herFood", "herPlace", "observed", "place", "mine", "love", "rainChance"}
 PARTICLES = {"이가", "을를", "은는", "과와", "아야", "이여"}
 
 
@@ -97,6 +101,8 @@ class Data:
 
         self.stats = set(self.config.get("startStats", {}).keys())
         self.her_cats = {cat: {e["id"] for e in lst} for cat, lst in self.her.get("elements", {}).items()}
+        # Stress topics (기획서 0-1 필수 태그: 스트레스 분류) — the ids cards may use in "topics".
+        self.topics = set(self.config.get("topics", []))
         self.item_ids = {i["id"] for i in self.items}
         self.place_ids = {p["id"] for p in self.places}
         self.routine_opts = {r["id"]: {o["id"] for o in r.get("options", [])} for r in self.routines}
@@ -110,6 +116,8 @@ class Data:
         self.flags_read, self.flags_written = defaultdict(set), defaultdict(set)
         self.mem_read, self.mem_written = defaultdict(set), defaultdict(set)
         self.counters_read, self.counters_written = defaultdict(set), defaultdict(set)
+        self.facts_read, self.facts_written = defaultdict(set), defaultdict(set)
+        self.imps_read, self.imps_written = defaultdict(set), defaultdict(set)
         self.strings_used = set()
         self.scheduled_cards = set()
         self.endings_triggered = set()
@@ -222,6 +230,15 @@ def check_condition(d, where, cond, allow_meta=False):
     elif leaf == "beatDone":
         if v not in d.beat_ids:
             d.rep.err(where, f"unknown beat '{v}'")
+    elif leaf == "fact":
+        d.facts_read[v].add(where)
+    elif leaf == "impression":
+        d.imps_read[v].add(where)
+    elif leaf == "weather":
+        if v not in WEATHER:
+            d.rep.err(where, f"weather must be one of {sorted(WEATHER)}")
+        if v == "chance" and not keys & COND_OPS:
+            d.rep.err(where, "weather:chance needs an operator")
 
 
 def as_list(v):
@@ -290,6 +307,15 @@ def check_effects(d, where, fx, card=None):
         elif k == "fx":
             if d.haptics.get("patterns") and v not in d.haptics["patterns"]:
                 d.rep.info(w, f"fx '{v}' has no haptic pattern (visual only)")
+        elif k == "fact":
+            for f in as_list(v):
+                d.facts_written[f].add(where)
+        elif k == "impression":
+            for f in as_list(v):
+                d.imps_written[f].add(where)
+        elif k == "tier":
+            if v not in TIERS:
+                d.rep.err(w, f"tier must be one of {sorted(TIERS)}")
 
 
 def check_her_map(d, where, m, value_is_effects=False):
@@ -351,6 +377,10 @@ def check_choice(d, card, idx, ch):
                         d.flags_read[i].add(where)
                     if cat == "memory":
                         d.mem_read[i].add(where)
+                    if cat == "facts":
+                        d.facts_read[i].add(where)
+                    if cat == "impressions":
+                        d.imps_read[i].add(where)
             elif cat in d.her_cats:
                 for i in byid:
                     if i not in d.her_cats[cat]:
@@ -427,6 +457,72 @@ def check_card(d, c):
         d.rep.err(cid, "every choice has 'requires' — the card can show with nothing to pick")
     for i, ch in enumerate(choices):
         check_choice(d, c, i, ch)
+    check_modes(d, c)
+
+
+def check_modes(d, c):
+    """Perspective cards (기획서 0-3): every perspective × choice has an outcome with a tier; a plain perspective exists."""
+    cid = c.get("id", "?")
+    modes = c.get("modes") or []
+    choices = c.get("choices") or []
+    for t in c.get("topics") or []:
+        if t not in d.topics:
+            d.rep.err(cid, f"unknown topic '{t}' (known: {', '.join(sorted(d.topics))})")
+    if c.get("tier") not in (None, "", "core"):
+        d.rep.err(cid, f"tier '{c.get('tier')}' — only 'core' or empty")
+    for i, ch in enumerate(choices):
+        if ch.get("stance", "") not in STANCES:
+            d.rep.err(f"{cid}.choices[{i}]", f"stance '{ch.get('stance')}' — one of her, keep, own")
+        if ch.get("byMode") and not modes:
+            d.rep.err(f"{cid}.choices[{i}]", "byMode on a card without perspectives")
+    if not modes:
+        if c.get("tier") == "core":
+            d.rep.err(cid, "tier core needs perspectives (modes)")
+        return
+    ids = [m.get("id") for m in modes]
+    if len(set(ids)) != len(ids):
+        d.rep.err(cid, f"duplicate perspective ids {ids}")
+    if not any(m.get("plain") for m in modes):
+        d.rep.err(cid, "no plain perspective — not every question should be a test (0-3 item 1)")
+    for m in modes:
+        mw = f"{cid}.modes.{m.get('id')}"
+        if m.get("weight", 1) <= 0:
+            d.rep.err(mw, "weight must be > 0")
+        check_condition(d, f"{mw}.requires", m.get("requires"))
+        for j, md in enumerate(m.get("mods") or []):
+            check_condition(d, f"{mw}.mods[{j}]", md.get("if"))
+            if not isinstance(md.get("x"), (int, float)) or md["x"] < 0:
+                d.rep.err(f"{mw}.mods[{j}]", "x must be a number ≥ 0")
+    for i, ch in enumerate(choices):
+        bm = ch.get("byMode") or {}
+        w = f"{cid}.choices[{i}]"
+        for mid in ids:
+            if mid not in bm:
+                d.rep.err(w, f"no outcome for perspective '{mid}'")
+        for mid, out in bm.items():
+            if mid not in ids:
+                d.rep.err(w, f"outcome for unknown perspective '{mid}'")
+                continue
+            branches = out if isinstance(out, list) else [{"then": out}]
+            for k, b in enumerate(branches):
+                bw = f"{w}.byMode.{mid}" + (f"[{k}]" if isinstance(out, list) else "")
+                if "if" in b:
+                    check_condition(d, f"{bw}.if", b["if"])
+                elif isinstance(out, list) and k != len(branches) - 1:
+                    d.rep.err(bw, "only the last branch may omit 'if'")
+                fx = b.get("then") or {}
+                if fx.get("tier") not in TIERS:
+                    d.rep.err(bw, f"outcome needs a tier ({', '.join(sorted(TIERS))})")
+                check_effects(d, bw, fx, c)
+    # each choice should be the best answer somewhere (no dominant choice) — reported by the simulator's
+    # --modes report with weights; here only the cheap structural check: a choice that is "worse" everywhere.
+    for i, ch in enumerate(choices):
+        tiers = set()
+        for out in (ch.get("byMode") or {}).values():
+            for b in (out if isinstance(out, list) else [{"then": out}]):
+                tiers.add((b.get("then") or {}).get("tier"))
+        if tiers == {"worse"}:
+            d.rep.warn(f"{cid}.choices[{i}]", "worse under every perspective — nobody would pick it twice")
 
 
 def main():
@@ -556,6 +652,13 @@ def main():
     for c, where in sorted(d.counters_read.items()):
         if c not in d.counters_written and not c.startswith("action.") and c not in ENGINE_COUNTERS:
             rep.err(f"counter '{c}'", "read but never written")
+    for kind, read, written in (("fact", d.facts_read, d.facts_written), ("impression", d.imps_read, d.imps_written)):
+        for f, where in sorted(read.items()):
+            if f not in written:
+                rep.err(f"{kind} '{f}'", f"read at {sorted(where)[0]} but nothing records it")
+        for f in sorted(written):
+            if f not in read:
+                rep.warn(f"{kind} '{f}'", "recorded but never read — a memory nobody brings back (0-1 rule)")
     for e in d.endings:
         if e.get("kind") == "triggered" and e["id"] not in d.endings_triggered:
             rep.err(f"ending '{e['id']}'", "triggered ending that no effect triggers")

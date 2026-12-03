@@ -22,6 +22,8 @@ namespace LoveSurvival.Core
     ///   {"lastPlace":"restaurant"} / {"lastPlace":"any","in":["restaurant","cafe"]}   (place of the latest date)
     ///   {"memory":"said_whatever"}  {"notMemory":"x"}
     ///   {"beatDone":"first_date"}
+    ///   {"fact":"said_whatever"} (count ≥ 1, or with ops)   {"impression":"takes_plans_lightly"} (same)
+    ///   {"weather":"rain"|"checked"|"umbrella"}  {"weather":"chance","gte":30}
     /// Trigger meta keys (weight, cooldown, chance) are ignored here.
     /// Unknown keys make the condition false (the validator reports them before shipping).
     /// </summary>
@@ -30,7 +32,7 @@ namespace LoveSurvival.Core
         public static readonly string[] LeafKeys =
         {
             "stat", "counter", "week", "stage", "her", "flag", "notFlag", "item", "trait",
-            "routine", "lastAction", "lastPlace", "memory", "notMemory", "beatDone"
+            "routine", "lastAction", "lastPlace", "memory", "notMemory", "beatDone", "fact", "impression", "weather"
         };
 
         public static readonly string[] OpKeys = { "gte", "gt", "lte", "lt", "eq", "ne" };
@@ -138,6 +140,19 @@ namespace LoveSurvival.Core
                     return !s.HasMemory(v.ToString());
                 case "beatDone":
                     return s.BeatsDone.Contains(v.ToString());
+                case "fact":
+                    return HasOp(o) ? Compare(s.Fact(v.ToString()), o, false) : s.Fact(v.ToString()) > 0;
+                case "impression":
+                    return HasOp(o) ? Compare(s.Impression(v.ToString()), o, false) : s.Impression(v.ToString()) > 0;
+                case "weather":
+                    switch (v.ToString())
+                    {
+                        case "rain": return s.Rain;
+                        case "checked": return s.ForecastChecked;
+                        case "umbrella": return s.Umbrella;
+                        case "chance": return Compare(s.RainChance, o, true);
+                    }
+                    return false;
             }
             return false;
         }

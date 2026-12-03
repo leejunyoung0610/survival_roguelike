@@ -27,6 +27,7 @@ namespace LoveSurvival.Sim
         {
             foreach (var r in s.Data.RoutineList)
                 if (_r.Chance(0.3)) s.SetRoutine(r.Id, _r.Pick(r.Options).Id);
+            if (_r.Chance(0.5)) s.CheckForecast(_r.Chance(0.3));
             if (_r.Chance(0.25)) s.Buy(_r.Pick(s.Data.ItemList).Id);
         }
 
@@ -77,6 +78,9 @@ namespace LoveSurvival.Sim
             if (her.Has("contact", "frequent")) s.SetRoutine("reply", "fast");
             else if (her.Has("contact", "batch")) s.SetRoutine("reply", "batch");
             else s.SetRoutine("reply", "normal");
+
+            // Weather widget: a habit, not a certainty (0-2 rule 3 — the unchecked "안 봤어요" path must stay reachable).
+            if (_r.Chance(0.6)) s.CheckForecast(st.RainChance >= 60);
 
             s.SetRoutine("report", her.Has("personality", "spontaneous") ? "loose" : "careful");
             s.SetRoutine("payment", her.Has("personality", "planner") || her.Has("situation", "jobseeker") ? "split"

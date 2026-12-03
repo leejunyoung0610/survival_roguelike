@@ -3,7 +3,7 @@
 카드와 대사는 **시트가 원본**이다. 게임이 읽는 JSON은 시트에서 만들어지는 결과물이다.
 
 ```
-content/sheets/cards.csv  choices.csv  strings.csv     ← 작성 (또는 한 파일 content/cards.xlsx, 탭 3개)
+content/sheets/cards.csv  choices.csv  modes.csv  outcomes.csv  strings.csv   ← 작성 (또는 한 파일 content/cards.xlsx)
         │  python3 tools/content/sheets.py build content/sheets
         ▼   행 단위 검사 → 실패하면 아무것도 쓰지 않음 (탭·행·칸을 알려줌)
         ▼   임시 폴더에서 tools/validate.py 통과해야 복사
@@ -40,6 +40,8 @@ unity/Assets/StreamingAssets/data/cards/*.json, strings/ko.json, manifest.json
 | `routine.night_call=daily|alt` | 루틴 설정 |
 | `flag:x` `!flag:x` `memory:x` `!memory:x` | 플래그·기억 (있음/없음) |
 | `lastAction:date` `lastPlace:restaurant` `lastPlace:cafe|movie` `beatDone:first_date` | 이번 주 행동·마지막 장소·지난 비트 |
+| `fact:told_her_plans` `!fact:x` `fact.put_off_her>=2` `impression:rain_memory` | 사실(내가 실제로 한 일)·인상(그날 그녀에게 남은 느낌), 횟수 비교 |
+| `weather:rain` `weather:checked` `weather:umbrella` `weather.chance>=30` | 이번 주 비·예보를 봤는지·우산을 챙겼는지·강수확률 |
 | `any(flag:a; flag:b)` `all(...)` `not(flag:x)` | 묶기 |
 
 ### 효과 (`effects`, `onSuccess`, `onFail`, `onCrit`, `onCritFail`, `onShow`)
@@ -53,11 +55,37 @@ unity/Assets/StreamingAssets/data/cards/*.json, strings/ko.json, manifest.json
 | `schedule:c12_card@2` | 2주 뒤에 카드 예약 (여러 번 쓰면 여러 개) |
 | `setRoutine:night_call=daily` `addTrait:x` `incr:boss_annoyed` `incr:k+3` `setCounter:k=2` | 루틴·특성·카운터 |
 | `fx:hearts` `haptic:pop` `reply:<문자열 키>` `date:cafe` `ending:friend_zone` `endingCheck` | 연출·데이트·엔딩 |
+| `fact:put_off_her` `fact:a|b` `impression:friends_first` | 사실·인상 기록 (+1). 기록만 하고 아무 데서도 안 읽으면 경고, 읽는데 기록하는 곳이 없으면 오류 |
 
 ### 그 밖의 칸
 
 - `affectionBy`: `contact.frequent+2; personality.tsundere-1` (그녀 요소별 호감 가감)
 - `statMods`: `affection*0.1; looks*0.05` (판정 보정: 호감 10당 +1)
+- `mods` (판정 보정, JSON): 그녀 요소·`flags`·`memory`·`items`·`traits`·`facts`·`impressions`별 가감.
+  예: 고백 카드의 `"impressions": {"rain_memory": 2, "friends_first": -3}` — 반전으로 남은 인상이 고백 판정에 돌아온다
+- `stance`: `her`(그녀에게 맞춤) · `keep`(선약을 지킴) · `own`(내 입장·내 방식). 시뮬레이터의 '늘 맞춤 / 늘 선약' 전략이 읽는다
+- `topics` (카드): 스트레스 분류 (`config.json`의 `topics`). 관점 카드가 '악화'로 끝나면 같은 분류 카드가 한 주 동안 덜 뽑힌다
+- `tier` (카드): `core` = 관점 표를 다 쓰는 핵심 카드 (기획서 0-3, 첫 빌드 12장 중 4~5장)
+
+### 관점 카드 (`modes`, `outcomes` 탭 — 기획서 0-3)
+
+카드가 열릴 때 그날 그녀 눈에 들어오는 것(관점) 하나를 뽑아 세이브에 저장한다. 플레이어는 관점을 모르고, 표정 단서만 본다.
+
+| 탭 | 칸 | 뜻 |
+| --- | --- | --- |
+| modes | `card` `mode` `weight` | 관점과 기본 가중치 |
+| | `requires` | 이 관점이 나올 수 있는 조건 (비우면 늘) |
+| | `mods` | `her.sensitive=loyalty *3; fact.put_off_her>=1 *2.5; flag:dated_this_week *0.5` — 조건이 맞으면 곱한다 |
+| | `face` | 표정 단서 (`neutral happy sad pout cold shy surprised angry`). 여러 관점이 같은 표정을 나눠 써야 단서가 정답이 되지 않는다 |
+| | `plain` | `true` = '별 뜻 없음' 관점. 카드마다 하나는 반드시 있다 (검사기) |
+| outcomes | `card` `mode` `no` | 관점 × 선택지 번호 |
+| | `if` | 같은 관점 × 선택지에 여러 줄을 쓰면 위에서부터 처음 맞는 줄 (마지막 줄만 `if`를 비울 수 있다) |
+| | `tier` | `worse`(악화) · `mend`(봉합) · `turn`(반전) · `plain`(평범) |
+| | `effects` `reply` | 결과 효과와 그녀의 다음 말. 선택지 자체의 `effects`가 먼저 적용되므로 `if`의 `fact.said_whatever>=2`는 '이번까지 두 번'이다 |
+
+검사기: 관점 × 선택지 칸이 다 채워졌는지, 모든 관점에서 '악화'인 선택지(경고), 읽히지 않는 사실·인상(경고), 기록되지 않는 사실·인상을
+읽는 조건(오류). 시뮬레이터 `--modes`: 카드가 읽는 그녀 성향 조합 × 이력(사실·인상·플래그·예보·호감) 전부에서 '늘 맞춤'이 늘 이기는
+성향이 있으면 실패, 어느 경우에도 최선이 아닌 선택지를 알려준다.
 
 ## 명령
 

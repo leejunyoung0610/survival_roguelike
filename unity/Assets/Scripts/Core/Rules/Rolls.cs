@@ -73,6 +73,8 @@ namespace LoveSurvival.Core
                             case "flags": hit = s.Flags.Contains(p.Name); key = "flag." + p.Name; break;
                             case "memory": hit = s.HasMemory(p.Name); key = "memory." + p.Name; break;
                             case "traits": hit = s.Traits.Contains(p.Name); key = "trait." + p.Name; break;
+                            case "facts": hit = s.Fact(p.Name) > 0; key = "fact." + p.Name; break;
+                            case "impressions": hit = s.Impression(p.Name) > 0; key = "imp." + p.Name; break;
                             default: hit = s.Her != null && s.Her.Has(cat.Name, p.Name); key = "her." + cat.Name + "." + p.Name; break;
                         }
                         if (hit) terms.Add(new RollTerm(key, v));

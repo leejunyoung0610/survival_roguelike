@@ -48,6 +48,9 @@ namespace LoveSurvival.Core
         ///   fx: "name"   haptic: "name"   reply: "string.key"
         ///   date: "placeId" | "her_favorite"
         ///   ending: "endingId"                endingCheck: true (evaluate final endings now)
+        ///   fact: "id" | ["id"]               what I actually did (counts up fact.&lt;id&gt;)
+        ///   impression: "id" | ["id"]         what she was left feeling (counts up imp.&lt;id&gt;)
+        ///   tier: "worse"|"mend"|"turn"|"plain"   outcome tier of a perspective outcome (read by Choose, no effect here)
         /// </summary>
         public void ApplyEffects(JObject fx, ApplyOpts o)
         {
@@ -129,6 +132,14 @@ namespace LoveSurvival.Core
                         break;
                     case "endingCheck":
                         if (JsonUtil.IsTruthy(v)) _pendingFinalCheck = true;
+                        break;
+                    case "fact":
+                        foreach (var f in JsonUtil.AsStrings(v)) State.Counters["fact." + f] = State.Fact(f) + 1;
+                        break;
+                    case "impression":
+                        foreach (var f in JsonUtil.AsStrings(v)) State.Counters["imp." + f] = State.Impression(f) + 1;
+                        break;
+                    case "tier":
                         break;
                     default:
                         Warn("unknown effect '" + key + "' from " + o.Source);

@@ -124,6 +124,18 @@ namespace LoveSurvival.Core
                 double w = c.Weight;
                 if (s.Tension >= t.High && c.Tone == "positive") w *= t.HighPositiveWeight;
                 if (s.Tension <= t.Low && c.Tone == "negative") w *= t.LowNegativeWeight;
+                if (c.Topics != null)
+                {
+                    foreach (var topic in c.Topics)
+                    {
+                        int until;
+                        if (s.TopicCooldownUntil.TryGetValue(topic, out until) && s.Week <= until)
+                        {
+                            w *= d.Config.Director.TopicCooldownFactor;
+                            break;
+                        }
+                    }
+                }
                 if (w <= 0) continue;
                 candidates.Add(c);
                 weights.Add(w);
