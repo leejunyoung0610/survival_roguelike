@@ -21,6 +21,15 @@
       "doneFlag": "first_date_done"
     },
     {
+      "id": "friend_bday",
+      "card": "c21_bday_heads_up",
+      "weeks": [
+        1,
+        3
+      ],
+      "required": false
+    },
+    {
       "id": "confession",
       "card": "c19_confession",
       "weeks": [

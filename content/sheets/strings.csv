@@ -146,6 +146,10 @@ ending.friend_zone.text,"""정말 좋은 사람이에요."" 세상에서 제일 
 ui.week,{0}주차,
 ui.actionsLeft,남은 행동 {0},
 ui.startCards,이번 주 이벤트 보기,
+ui.weather.check,이번 주 일기예보 보기,행동 화면 날씨 버튼 (0-2 규칙 3)
+ui.weather.chance,이번 주 강수확률 {0}%,
+ui.weather.umbrella,우산 챙기기 (체력 -{0}),
+ui.weather.packed,우산 챙김,
 ui.shop,상점,
 ui.routines,루틴,
 ui.restart,다시 하기,
@@ -158,14 +162,6 @@ card.c02.b.ok,아 미안해요! 일하느라 폰을 못 봤어요ㅠ,
 card.c02.b.fail,…네 좀 바빴어요. (온도 영하 10도),
 card.c02.c.ok,(다음 날) 어제 바빴어요? ㅎㅎ 연락 없길래…,
 card.c02.c.fail,(이틀 뒤) 네.,
-card.c04.a.ok,오 완전 좋아요! 저 {herFood} 진짜 좋아하는데,
-card.c04.a.fail,아… 저 그거 잘 못 먹어요 ㅎㅎ,
-card.c04.c.ok,오 여기 분위기 좋다! 이런 데 어떻게 알아요?,
-card.c04.c.fail,(웨이팅 1시간 10분) …다리 아파요.,
-card.c05.c.ok,오 이 집 별점 좋네요! 노력했네~,
-card.c05.c.fail,(검색해서 찾아갔더니 오늘 휴무),
-card.c05.d.ok,ㅋㅋㅋ 아 진짜 웃겨. 좋아요,
-card.c05.d.fail,…진 사람이 계산이죠? (2만 원),
 card.c06.a.ok,오 저도 1번 생각했는데! 통했다,
 card.c06.a.fail,음… 2번 입으려고 했던 건데…,
 card.c06.b.ok,역시 2번이죠? ㅎㅎ 고마워요,
@@ -216,3 +212,46 @@ ui.reason.phase,지금은 못 함,
 ui.reason.stack,더 못 삼,
 ui.reason.unknown,?,
 action.date.locked,첫 데이트는 그녀가 먼저 제안한다,
+her.sensitive.loyalty,선약·의리에 예민,
+her.sensitive.loyalty.desc,친구와의 약속을 어떻게 대하는지 본다. 잘 챙기면 좋아하고 가볍게 여기면 정이 떨어진다.,
+her.sensitive.plans,약속 변경에 예민,
+her.sensitive.plans.desc,정한 약속이 바뀌는 게 제일 싫다. 질투는 거의 없다.,
+her.sensitive.contact,연락에 예민,
+her.sensitive.contact.desc,답장 속도와 먼저 연락하는지를 본다.,
+her.sensitive.money,돈 씀씀이에 예민,
+her.sensitive.money.desc,낭비도 짠돌이도 신경 쓰인다.,
+her.sensitive.jealousy,질투가 얼굴에 다 남,
+her.sensitive.jealousy.desc,티는 바로 나는데 풀리는 것도 빠르다.,
+her.asks.direct,바로 묻고 금방 푼다,
+her.asks.direct.desc,"궁금한 건 바로 물어보고, 답을 들으면 끝.",
+her.asks.holds,담아뒀다가 다른 일로 꺼낸다,
+her.asks.holds.desc,"그때는 넘어가고, 나중에 다른 일에서 서운함이 나온다.",
+her.asks.quick,단정이 빠르다,
+her.asks.quick.desc,확인하기 전에 결론부터 낸다. 대신 틀리면 먼저 인정한다.,
+her.repair.her_first,그녀가 먼저 손을 내민다,
+her.repair.her_first.desc,"다투고 나면 먼저 ""아까 내가 좀 그랬지"" 하고 연락한다.",
+her.repair.me_first,내가 먼저 가야 풀린다,
+her.repair.me_first.desc,먼저 연락하는 쪽이 이긴 게 아니라는 걸 아는 사람이다. 그래도 먼저 와주길 바란다.,
+her.repair.time,시간이 필요하다,
+her.repair.time.desc,하루 이틀은 혼자 정리하고 돌아온다. 그 사이 재촉하면 덧난다.,
+card.c22.text.told,"준호 생일. 케이크에 초를 다 꽂고 라이터를 켜는 순간, 폰이 울린다.
+{her}: 오늘 친구 생일이라고 했죠? 알아요 ㅎㅎ
+{her}: 근데 저 지금 이 근처라서… 잠깐 볼래요?",c22 — 미리 말해둔 판
+card.c12.text.left_bday,"야 너 생일날 케이크 놔두고 튀더니… 너 너무 들이대.
+밀당 몰라? 3일만 연락 끊어봐. 그럼 걔가 먼저 연락 온다니까?",c12 — 친구 생일 도중 나간 판
+card.c12.text.introduced,"야 그날 데려온 그분, 괜찮던데? 근데 너 너무 들이대.
+밀당 몰라? 3일만 연락 끊어봐. 그럼 걔가 먼저 연락 온다니까?",c12 — 친구 생일에 그녀를 불렀던 판
+card.c19.text.talked,"4주째. 한강 편의점 앞 벤치, 바람이 좋다.
+새벽에 서로 미안하다고 했던 날 이후로, {her:은는} 조금 더 편해졌다. …지금이다.",c19 — 다툼을 말로 푼 판
+card.c19.text.friends_first,"4주째. 한강 편의점 앞 벤치, 바람이 좋다.
+'친구가 먼저죠 뭐.' 그 말이 아직 조금 걸린다. …그래도, 지금이다.",c19 — 친구 생일에서 서운함이 남은 판
+card.c19.text.rain,"4주째. 한강 편의점 앞 벤치, 바람이 좋다.
+그날 소나기 맞고 웃던 {her:이가} 생각난다. …지금이다.",c19 — 소나기에서 반전이 난 판
+card.c19.text.friends,"4주째. 한강 편의점 앞 벤치, 바람이 좋다.
+준호가 '형수님'이라고 불렀을 때 웃던 얼굴이 떠오른다. …지금이다.",c19 — 친구 생일에 불렀던 판
+card.c19.text.came,"4주째. 한강 편의점 앞 벤치, 바람이 좋다.
+생일 파티 도중에 뛰어나갔던 밤이 떠오른다. …지금이다.",c19 — 친구 생일 도중 나가서 풀린 판
+card.c25.text.umbrella_home,"데이트 끝나고 나오는 길, 또 소나기다. 지난번에 산 9천 원짜리 우산은 지금 우리 집 현관에 있다.
+{her}: …일기예보 안 봤어요?","c25 — 두 번째 비, 지난번에 우산을 샀던 판"
+card.c25.text.again,"데이트 끝나고 나오는 길, 또 소나기다. 둘 다 또 반쯤 젖었다.
+{her}: 우리 비 몰고 다녀요? …일기예보 안 봤어요?",c25 — 두 번째 비

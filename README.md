@@ -2,7 +2,7 @@
 
 [![checks](https://github.com/leejunyoung0610/survival_roguelike/actions/workflows/checks.yml/badge.svg)](https://github.com/leejunyoung0610/survival_roguelike/actions/workflows/checks.yml)
 
-남자 시점 연애 생존 시뮬레이터(모바일·스팀 출시 목표)의 플레이 가능한 첫 슬라이스다. 썸 4주(소개팅 다음 날 → 고백)를 카드 20장으로 끝까지 플레이할 수 있다.
+남자 시점 연애 생존 시뮬레이터(모바일·스팀 출시 목표)의 플레이 가능한 첫 슬라이스다. 썸 4주(소개팅 다음 날 → 고백)를 카드 24장으로 끝까지 플레이할 수 있다.
 게임 규칙은 Unity에 의존하지 않는 C# 엔진(`Core`)에 있고, Unity 화면·밸런스 시뮬레이터·CI가 **같은 엔진 코드**를 돌린다.
 
 ## 숫자로 보는 현재 상태
@@ -12,17 +12,18 @@
 
 | 항목 | 내용 | 확인 명령 |
 | --- | --- | --- |
-| 엔진 | C# 3,314줄, UnityEngine 참조 없음 — netstandard2.1 + C# 9로 따로 컴파일 | `dotnet build sim/CoreCheck` |
+| 엔진 | C# 3,670줄, UnityEngine 참조 없음 — netstandard2.1 + C# 9로 따로 컴파일 | `dotnet build sim/CoreCheck` |
 | Unity 연결부 | 에디터 없이 UnityEngine 참조 DLL로 타입 체크, 컴파일 경로 4종(에디터·iOS·Android·2023+) 오류 0 | `dotnet build sim/UnityCheck` |
 | 결정성 | 시드 50개 전체 이벤트 로그 동일, 3주차에 저장→불러오기 한 판 = 끊지 않은 판 | `--selftest` |
 | 무작위 플레이 | 3,000판 경고 0·진행 멈춤 0, 그녀 조합 1,920가지 전부 등장 | `--selftest` |
-| 무대 | 무작위 300판을 매 단계 그려서 7,902회 예외 0, 요청된 스프라이트 102종 누락 0 | `--selftest` |
+| 무대 | 무작위 300판을 매 단계 그려서 7,970회 예외 0, 요청된 스프라이트 104종 누락 0 | `--selftest` |
 | 콘텐츠 | 시트(CSV) → 게임 JSON 변환 왕복 일치, RSA-SHA256 서명 팩의 변조·앱 버전·해시·바뀐 파일만 받기 검사 | `sheets.py roundtrip`, `--selftest` |
-| 분석 | 가상 유저 300명·21일 이벤트 52,172건에서 지표 스크립트가 정답(설치·D1·D7·완주율·엔딩) 복원 | `--analytics`, `metrics.py` |
-| 밸런스 | 전략 3종 × 1만 판: 연애 성사율 무작위 25.7% · 보통 55.2% · 잘하는 플레이 76.7% | `--runs 10000` (약 7초) |
+| 분석 | 가상 유저 300명·21일 이벤트 51,214건에서 지표 스크립트가 정답(설치·D1·D7·완주율·엔딩) 복원 | `--analytics`, `metrics.py` |
+| 밸런스 | 전략 3종 × 1만 판: 연애 성사율 무작위 29.3% · 보통 55.5% · 잘하는 플레이 75.7% | `--runs 10000` (약 7초) |
+| 관점 카드 (기획서 0-3) | 핵심 카드 4장 × 전략 5종 × 2,000판: 뒤집힘(그 선택지의 가장 흔한 결과와 다른 결과) 판당 1.01회, 단서를 읽는 전략의 반전율 55.4% = 무작위(21.1%)의 2.63배. 카드가 읽는 그녀 성향 조합 × 이력 전부를 따져 '늘 맞춤'이 모든 이력에서 이기는 프로필 0 (있으면 CI 실패) | `--modes --runs 2000` |
 | 그림 정렬 | 따로 생성한 표정 이미지를 기준 이미지에 자동 정렬, 합성 테스트에서 얼굴 위치 오차 0.5px 미만 | `import_private.py --selftest` |
 
-아직 아닌 것: 카드는 20장(출시 목표 250장), Unity 화면은 IMGUI 디버그 UI, 실기기 진동·원격 팩 서버는 미확인 (아래 [검증 상태](#검증-상태)).
+아직 아닌 것: 카드는 24장(출시 목표 250장), Unity 화면은 IMGUI 디버그 UI, 실기기 진동·원격 팩 서버는 미확인 (아래 [검증 상태](#검증-상태)).
 이 저장소에는 이미지 파일이 없다. 그녀 일러스트는 별도 비공개 저장소에 있고, 임시 그림은 코드(`tools/art/build_art.py`)로 생성한다
 ([그림](#그림-주인공은-액자-밖-졸라맨-그녀는-카드-안-일러스트)).
 
@@ -35,9 +36,9 @@ unity/Assets/
   StreamingAssets/data/        ← 게임 데이터 전부 (JSON, 코드 수정 없이 콘텐츠 추가)
     manifest.json              파일 목록 (카드 팩·언어 추가 = 여기에 한 줄)
     config.json                주차·수치 범위·배율·판정·디렉터 설정
-    her_gen.json               그녀 랜덤 생성 (성격5 × 상황4 × 연락4 × 사랑의 언어4 × 지뢰6 = 1,920)
+    her_gen.json               그녀 랜덤 생성 (성격5 × 상황4 × 연락4 × 사랑의 언어4 × 지뢰6 = 1,920, 숨은 3축: 예민한 것5 × 묻는 방식3 × 수습3)
     actions.json routines.json places.json items.json endings.json beats.json haptics.json
-    cards/slice.json           슬라이스 카드 20장 (content/sheets에서 생성)
+    cards/slice.json           슬라이스 카드 24장 (content/sheets에서 생성)
     strings/ko.json            한국어 문자열 ({her:이가} 같은 조사 자동 처리, content/sheets에서 생성)
     content.json               콘텐츠 버전 + 파일별 SHA-256 (원격 팩 기준점)
     remote.json                원격 팩 주소·서명 공개키·분석 전송 설정 (기본: 꺼짐)
@@ -100,7 +101,8 @@ tools/check_all.sh                                   # 검사기 + 자체 테스
 cd sim
 dotnet run -- --selftest                             # 결정성 · 세이브/로드 · 조사 · 1,920 조합 · 무작위 3,000판
 dotnet run -- --runs 10000                           # 전략 3종 × 1만 판: 엔딩 분포, 카드 등장률, 판정 성공률
-dotnet run -- --story 7 --policy casual              # 한 판을 대사·주사위·수치 변화까지 글로 출력
+dotnet run -- --story 7 --policy casual              # 한 판을 대사·주사위·수치 변화까지 글로 출력 (관점 카드는 그날의 관점·결과 단계도)
+dotnet run -- --modes --runs 2000                    # 관점 카드: 뒤집힘·반전율, 프로필 × 이력 전수 지배 검사 (기획서 0-3)
 dotnet run -- --snapshots out                        # 포즈·표정·머리·옷 전부를 out/figures.png로
 dotnet run -- --places out                           # 장소 5곳 × 화면 비율 2종을 out/places.png로
 dotnet run -- --stage out --seed 7                   # 실제 한 판 + 엔딩 7종을 무대 그림으로 out/stage.png
@@ -157,16 +159,22 @@ Package Manager → **+** → Install package by name… → `com.unity.nuget.ne
 2. `python3 tools/content/sheets.py build content/sheets` — 틀린 칸은 "choices row 12 [effects]: unknown stat 'charm'"처럼 알려주고
    아무것도 쓰지 않는다. 통과하면 게임 JSON을 쓰고 콘텐츠 버전을 올린다.
 3. `cd sim && dotnet run -- --runs 10000` — 새 카드가 실제로 나오는지, 엔딩 분포가 무너지지 않았는지 본다.
+   관점 카드를 고쳤다면 `dotnet run -- --modes` — 어떤 답이 한 성향의 모든 이력에서 이기지 않는지 본다.
 4. (출시 후) `pack.py publish` → 정적 호스팅에 올리면 설치된 앱이 다음 실행부터 새 카드를 쓴다.
 
 스키마 요약 (자세한 표는 기획서 19-1):
 
 - 조건: `all/any/not`, `stat`·`counter` (+ `gte gt lte lt eq ne`), `week`, `stage`, `her` (+ `is`/`in`), `flag`, `notFlag`,
-  `item`, `trait`, `routine`, `lastAction`, `lastPlace`, `memory`, `notMemory`, `beatDone`
+  `item`, `trait`, `routine`, `lastAction`, `lastPlace`, `memory`, `notMemory`, `beatDone`,
+  `fact`·`impression` (내가 한 일 / 그녀에게 남은 인상, 횟수 비교 가능), `weather` (`rain` `checked` `umbrella` `chance`)
 - 효과: 수치 이름(`affection` 등), `setFlag`, `clearFlag`, `remember`(+`slot`), `forget`, `addItem`, `useItem`, `schedule`,
-  `setRoutine`, `addTrait`, `incr`, `setCounter`, `fx`, `haptic`, `reply`, `date`, `ending`, `endingCheck`, `tension`
+  `setRoutine`, `addTrait`, `incr`, `setCounter`, `fx`, `haptic`, `reply`, `date`, `ending`, `endingCheck`, `tension`,
+  `fact`, `impression`
 - 선택지 유형: `safe`, `roll`(dc·mods·statMods·critMargin), `observe`, `minigame`, `branch`
-- 선택지 태그: `affectionBy`(그녀 요소별 호감 가감), `love`(맞으면 얻는 호감 ×1.5), `mine`(맞으면 잃는 호감 ×2)
+- 선택지 태그: `affectionBy`(그녀 요소별 호감 가감), `love`(맞으면 얻는 호감 ×1.5), `mine`(맞으면 잃는 호감 ×2),
+  `stance`(her / keep / own — 시뮬레이터 전략이 어느 쪽 답인지 읽음)
+- 관점 카드(기획서 0-3): `modes` 탭에 그날의 관점(가중치 × 그녀 성향 × 내 이력, 표정 단서, '별 뜻 없음' 필수),
+  `outcomes` 탭에 관점 × 선택지 결과(악화 / 봉합 / 반전 / 평범). 카드가 열릴 때 관점을 뽑아 세이브에 저장한다.
 
 ## 확장 지점
 

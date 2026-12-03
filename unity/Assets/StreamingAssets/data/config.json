@@ -116,6 +116,42 @@
     "nonSideSpeakers": [
       "her",
       "me"
-    ]
-  }
+    ],
+    "topicCooldownWeeks": 1,
+    "topicCooldownFactor": 0.3
+  },
+  "weather": {
+    "chances": [
+      10,
+      30,
+      60
+    ],
+    "chanceWeights": [
+      0.6,
+      0.3,
+      0.1
+    ],
+    "umbrellaStamina": 2
+  },
+  "topics": [
+    "contact",
+    "signals",
+    "money",
+    "time",
+    "comparison",
+    "people",
+    "self",
+    "conflict",
+    "anniversary",
+    "jealousy",
+    "past",
+    "taste",
+    "habits",
+    "family",
+    "future",
+    "sns",
+    "distance",
+    "weather",
+    "food"
+  ]
 }

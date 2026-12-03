@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "version": 4,
+ "version": 11,
  "minApp": "0.1.0",
- "created": "2026-12-03T17:41:50Z",
+ "created": "2026-12-03T20:16:32Z",
  "files": [
   {
    "path": "manifest.json",
@@ -11,13 +11,13 @@
   },
   {
    "path": "config.json",
-   "sha256": "4a0f428a2aa671a169800c0343c0bb85de9f24ec923d1b64b4d1a694ce92b227",
-   "bytes": 1817
+   "sha256": "1e9493cc3602669b7cbbc3c082fc9f2db30ed89db17c879a549bbae6adccf098",
+   "bytes": 2327
   },
   {
    "path": "her_gen.json",
-   "sha256": "8ffdd100f6773ab1a80c47dd5fa9c237ca6c2e5f5ea8552f61108e67ae645f18",
-   "bytes": 3123
+   "sha256": "f73c0adee054ccba18f85c4fb602122a271ed967dd95fee7a5c6a08c1c0957e7",
+   "bytes": 4267
   },
   {
    "path": "actions.json",
@@ -46,8 +46,8 @@
   },
   {
    "path": "beats.json",
-   "sha256": "1464efb9317257394838cd60164bc2110dfe924d06a21a2c1262d924171adf87",
-   "bytes": 529
+   "sha256": "51c81e0431deaf215698a581d050d58334a23b12ea71350d326fb3520a234a15",
+   "bytes": 675
   },
   {
    "path": "haptics.json",
@@ -56,13 +56,13 @@
   },
   {
    "path": "cards/slice.json",
-   "sha256": "6b4be7afc1ccc794fd9864a9ac60844314d46935b98040eea27d9ff87f80d929",
-   "bytes": 35649
+   "sha256": "9c253c7688f1a280961e5ab21090063d0629b665487128d46e014be89c4648b6",
+   "bytes": 65153
   },
   {
    "path": "strings/ko.json",
-   "sha256": "f9594833727ce6f7934a7d5884aadd9c264ed54de337ed598169f6a4a08221e1",
-   "bytes": 21054
+   "sha256": "e3895131029390ad2d9edb68d46d7f909579be89aa8683bb6339483fea1c1adc",
+   "bytes": 34501
   }
  ]
 }

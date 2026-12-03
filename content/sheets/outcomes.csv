@@ -1,0 +1,95 @@
+﻿card,mode,no,if,tier,effects,reply,reply_key,note
+c04_what_to_eat,again,1,fact:said_whatever,turn,affection+4; impression:reads_me,오 골라주니까 너무 좋다. 저번엔 제가 다 골랐잖아요 ㅋㅋ 국밥이요!,card.c04.again.1.1,
+c04_what_to_eat,again,1,,turn,affection+4; impression:reads_me,오 골라주니까 편하다. 국밥이요!,card.c04.again.1.2,
+c04_what_to_eat,again,2,fact.said_whatever>=2,worse,affection-4; stress+2; impression:no_opinion,"또 아무거나예요? ㅋㅋ 저번에도 그랬잖아요.
+…저도 매번 고르는 거 일이에요.",card.c04.again.2.1,
+c04_what_to_eat,again,2,,worse,affection-2,음… 그럼 제가 고를게요. (살짝 실망한 눈치),card.c04.again.2.2,
+c04_what_to_eat,again,3,,mend,affection+2,오 오늘은 그냥 따라갈래요. (근데 웨이팅 20분이네요…),card.c04.again.3,
+c04_what_to_eat,craving,1,,plain,,"둘 다 좋아요! 음… 국밥이요.
+(아까부터 {herFood} 사진을 보고 있었던 것 같은데)",card.c04.craving.1,
+c04_what_to_eat,craving,2,fact.said_whatever>=2,mend,affection+1,또 아무거나네 ㅋㅋ 근데 오늘은 봐줄게요. {herFood} 먹어요!,card.c04.craving.2.1,
+c04_what_to_eat,craving,2,,turn,affection+4; impression:easy_to_be_with,아무거나요? 그 말 기다렸어요. 오늘 {herFood} 먹어요 ㅎㅎ,card.c04.craving.2.2,
+c04_what_to_eat,craving,3,,worse,affection-2; stress+1,"아… 저 오늘 땡기는 거 있었는데. 아니에요, 가요.
+(밥 먹는 내내 {herFood} 얘기를 두 번 했다)",card.c04.craving.3,
+c04_what_to_eat,tired,1,,worse,affection-2; stress+1,고르는 것도 일이에요ㅠ 그냥 아무 데나 데려가 줘요…,card.c04.tired.1,
+c04_what_to_eat,tired,2,,worse,affection-2; stress+2; stamina-3,저도 아무거나요… (둘이 편의점 앞에서 10분째 폰만 본다),card.c04.tired.2,
+c04_what_to_eat,tired,3,,turn,affection+4; impression:reads_me,와… 진짜 좋다. 오늘 아무 생각도 하기 싫었거든요.,card.c04.tired.3,
+c04_what_to_eat,casual,1,,plain,affection+1,파스타요!,card.c04.casual.1,
+c04_what_to_eat,casual,2,,plain,,그럼 저기 가요. 저 거기 한 번 가보고 싶었어요,card.c04.casual.2,
+c04_what_to_eat,casual,3,,plain,affection+1,오 좋아요. 가요!,card.c04.casual.3,
+c22_bday_cake,miss_you,1,fact.put_off_her>=2,worse,affection-4; stress+3; impression:friends_first; schedule:c23_bday_after@0,"…근데 지난번에도 다음에 보자고 했잖아요.
+(읽음 표시만 남고 답이 없다)",card.c22.miss_you.1.1,
+c22_bday_cake,miss_you,1,,plain,affection-1,"아 그쵸 ㅎㅎ 알겠어요. 토요일에 봐요!
+(이모티콘이 평소보다 하나 적다)",card.c22.miss_you.1.2,
+c22_bday_cake,miss_you,2,,turn,affection+5; impression:came_when_called,"…진짜 나왔네요. 그냥 얼굴 보고 싶었어요.
+(돌아와 단톡을 여니, 내가 사 온 케이크 앞 단체 사진에 나만 없다)",card.c22.miss_you.2,
+c22_bday_cake,miss_you,3,,worse,affection-2,"거길요? 아… 아니에요. 그냥 놀아요 ㅎㅎ
+(둘이 보고 싶었던 거였나 보다)",card.c22.miss_you.3,
+c22_bday_cake,loyalty,1,,turn,affection+4; impression:loyal_friend,오… 친구 생일 끝까지 챙기는 거 좋다. 토요일에 봐요 ㅎㅎ,card.c22.loyalty.1,
+c22_bday_cake,loyalty,2,,worse,affection-3,"친구 생일인데 나와도 돼요? …좀 의리 없다.
+(돌아와 단톡을 여니, 내가 사 온 케이크 앞 단체 사진에 나만 없다)",card.c22.loyalty.2,
+c22_bday_cake,loyalty,3,,mend,affection+1,"생일인데 제가 가도 돼요? …친구분들이 괜찮다면 잠깐만요.
+(준호보다 그녀가 더 주목받았다. 준호 표정이 묘하다)",card.c22.loyalty.3,
+c22_bday_cake,curious,1,,plain,,넹 재밌게 놀아요~ 친구분들 궁금했는데 ㅋㅋ 다음에요!,card.c22.curious.1,
+c22_bday_cake,curious,2,,mend,affection+2,"어 나왔어요? 친구분들은요? …아 그렇구나 ㅎㅎ
+(돌아와 단톡을 여니, 내가 사 온 케이크 앞 단체 사진에 나만 없다)",card.c22.curious.2,
+c22_bday_cake,curious,3,,turn,affection+5; impression:let_me_in,"헐 가도 돼요? …사실 친구분들 어떤 사람들인지 궁금했어요.
+(다음 날 준호가 단톡에 썼다. '형수님 다음에도 오세요')",card.c22.curious.3,
+c22_bday_cake,bad_day,1,fact:told_her_plans,worse,affection-2; stress+2; schedule:c23_bday_after@0,…알아요. 말했었죠. 그냥 오늘은 좀 서운하네요.,card.c22.bad_day.1.1,
+c22_bday_cake,bad_day,1,,worse,affection-3; stress+3; impression:friends_first; schedule:c23_bday_after@0,됐어요. 친구가 먼저죠 뭐.,card.c22.bad_day.1.2,
+c22_bday_cake,bad_day,2,,mend,affection+2,"…왔네요. 오늘 그냥 하루가 좀 그랬어요.
+(돌아와 단톡을 여니, 내가 사 온 케이크 앞 단체 사진에 나만 없다)",card.c22.bad_day.2,
+c22_bday_cake,bad_day,3,,worse,affection-2,지금 그런 데 갈 기분 아니에요. 놀아요.,card.c22.bad_day.3,
+c22_bday_cake,passing,1,,plain,affection+1,넹 재밌게 놀아요~ 생일 축하한다고 전해줘요 ㅎㅎ,card.c22.passing.1,
+c22_bday_cake,passing,2,,plain,,"생일인데 벌써 나와요? 재미없게 ㅋㅋ 빨리 들어가요.
+(돌아와 단톡을 여니, 내가 사 온 케이크 앞 단체 사진에 나만 없다)",card.c22.passing.2,
+c22_bday_cake,passing,3,,plain,,ㅋㅋ 아니에요 무슨~ 그냥 근처라 연락해본 거예요. 놀아요!,card.c22.passing.3,
+c23_bday_after,softens,1,,turn,affection+4; impression:talked_it_out,…맞아요. 말해줬었는데. 사실 오늘 하루가 너무 별로여서 괜히 그랬어요. 미안해요.,card.c23.softens.1,
+c23_bday_after,softens,2,fact.put_off_her>=2,worse,affection-2,갑자기요? …지난번에도 그랬던 건 기억 안 나요?,card.c23.softens.2.1,
+c23_bday_after,softens,2,,turn,affection+3; impression:talked_it_out,"…그건 그렇네요. 제가 갑자기 연락해놓고. 미안해요, 오늘 좀 예민했어요.",card.c23.softens.2.2,
+c23_bday_after,softens,3,,mend,affection+2,아니에요ㅠ 제가 미안하죠. 토요일에 봐요.,card.c23.softens.3,
+c23_bday_after,softens,4,,mend,affection+1,"(아침 8시, 그녀가 먼저) 어제 미안해요ㅠ 잘 들어갔어요?",card.c23.softens.4,
+c23_bday_after,wants_apology,1,,turn,affection+3; impression:talked_it_out,…맞아요. 말해줬었는데. 먼저 말 걸어줘서 다행이에요. 저 이런 거 먼저 잘 못 하거든요.,card.c23.wants_apology.1,
+c23_bday_after,wants_apology,2,,worse,affection-3; stress+3,갑자기 연락한 제 잘못이라는 거네요. …알겠어요.,card.c23.wants_apology.2,
+c23_bday_after,wants_apology,3,fact:told_her_plans,mend,affection+1,왜 사과해요… 제가 괜히 그런 건데. 토요일에 봐요.,card.c23.wants_apology.3.1,
+c23_bday_after,wants_apology,3,,turn,affection+3; impression:talked_it_out,…밥은 됐고요. 다음엔 미리 말해줘요. 그럼 저도 안 서운하잖아요.,card.c23.wants_apology.3.2,
+c23_bday_after,wants_apology,4,,worse,affection-3; stress+4,(다음 날 오후 3시까지 답이 없다. 프로필 사진이 바뀌었다),card.c23.wants_apology.4,
+c23_bday_after,needs_time,1,,mend,affection+1,"(읽음. 답은 다음 날 저녁에 왔다) …생각해봤는데, 맞는 말이에요.",card.c23.needs_time.1,
+c23_bday_after,needs_time,2,,mend,affection+1,(읽음. 답은 다음 날 저녁에 왔다) …생각해보니 제가 갑자기 연락하긴 했네요.,card.c23.needs_time.2,
+c23_bday_after,needs_time,3,,plain,,(읽음) …네. 잘 자요.,card.c23.needs_time.3,
+c23_bday_after,needs_time,4,,turn,affection+3; impression:gave_space,"(이틀 뒤, 그녀가 먼저) 그때 재촉 안 해줘서 고마웠어요. 이번 주말에 뭐 먹을래요? ㅎㅎ",card.c23.needs_time.4,
+c23_bday_after,over_it,1,,plain,,ㅋㅋ 아 그거요? 그냥 피곤해서 그랬어요. 잘 자요~,card.c23.over_it.1,
+c23_bday_after,over_it,2,,plain,,ㅋㅋ 아 그거요? 그냥 피곤해서 그랬어요. 잘 자요~,card.c23.over_it.1,
+c23_bday_after,over_it,3,,plain,affection+1,오 밥은 좋아요 ㅋㅋ 잘 자요,card.c23.over_it.3,
+c23_bday_after,over_it,4,,plain,,(아침에 보니 그녀가 고양이 짤을 하나 보내놨다),card.c23.over_it.4,
+c25_sudden_rain,blame,1,weather.chance>=30,worse,affection-4; stress+3,…{rainChance}%를 보고도 우산 없이 나왔다고요?,card.c25.blame.1.1,
+c25_sudden_rain,blame,1,,worse,affection-3; stress+3,그럼 비 올 수도 있다는 건 봤네요?,card.c25.blame.1.2,
+c25_sudden_rain,blame,2,fact.promised_umbrella>=2,worse,affection-3; stress+2,저번에도 다음엔 본다고 했잖아요.,card.c25.blame.2.1,
+c25_sudden_rain,blame,2,,mend,affection-1,…네. 다음엔 봐요. (머리를 짠다),card.c25.blame.2.2,
+c25_sudden_rain,blame,3,,mend,affection+1,(9천 원짜리 우산을 사 왔다) …고마워요. (표정은 아직 그대로다),card.c25.blame.3,
+c25_sudden_rain,blame,4,weather:checked; weather.chance<=10,turn,affection+4; impression:rain_memory,"…그쵸. 10%면 저라도 안 챙겼겠다. 미안해요, 괜히 짜증 냈어요.",card.c25.blame.4.1,
+c25_sudden_rain,blame,4,weather:checked,worse,affection-4; stress+3,{rainChance}%인 거 알면서 우산을 안 챙겼다고요?,card.c25.blame.4.2,
+c25_sudden_rain,blame,4,her.repair=her_first,mend,affection+1,…그건 그렇네요. 미안해요.,card.c25.blame.4.3,
+c25_sudden_rain,blame,4,,worse,affection-3; stress+3,예보도 안 봤으면서요?,card.c25.blame.4.4,
+c25_sudden_rain,worried,1,weather.chance>=30,mend,affection+1,…{rainChance}%면 우산 좀 챙기지. 감기 걸려요.,card.c25.worried.1.1,
+c25_sudden_rain,worried,1,,mend,affection+1,아 봤구나 ㅋㅋ 그럼 어쩔 수 없죠. 감기 조심해요.,card.c25.worried.1.2,
+c25_sudden_rain,worried,2,,turn,affection+3; impression:rain_memory,ㅋㅋ 다음엔 제가 알려줄게요. 아침마다 '오늘 비 옴' 보내줄까요?,card.c25.worried.2,
+c25_sudden_rain,worried,3,,plain,,(9천 원짜리 우산을 사 왔다) 저 괜찮은데… 본인이나 써요 ㅋㅋ 머리 다 젖었잖아요.,card.c25.worried.3,
+c25_sudden_rain,worried,4,,worse,affection-3,…걱정돼서 한 말인데요. 됐어요.,card.c25.worried.4,
+c25_sudden_rain,fun,1,weather.chance>=60,turn,affection+4; impression:rain_memory,ㅋㅋㅋㅋ {rainChance}% 보고 우산 없이 나온 거예요? 아 진짜… 근데 좀 웃기다,card.c25.fun.1.1,
+c25_sudden_rain,fun,1,,plain,affection+1,ㅋㅋㅋ 그 {rainChance}%에 우리가 당첨된 거네요,card.c25.fun.1.2,
+c25_sudden_rain,fun,2,,plain,affection+1,ㅋㅋ 괜찮아요. 어차피 다 젖었는데요 뭐,card.c25.fun.2,
+c25_sudden_rain,fun,3,fact.bought_umbrella>=2,plain,affection+1,"(또 9천 원. 이번엔 비가 안 그친다)
+…우산 모으세요? ㅋㅋ 집에 몇 개예요?",card.c25.fun.3.0,
+c25_sudden_rain,fun,3,weather.chance>=60,plain,affection+1,(우산을 사 왔다. 비는 그칠 생각이 없다) 고마워요 ㅎㅎ 근데 우산이 하나네요?,card.c25.fun.3.1,
+c25_sudden_rain,fun,3,,turn,affection+5; impression:rain_memory,"(9천 원짜리 우산을 사서 비닐을 뜯는 순간, 비가 그쳤다)
+…ㅋㅋㅋㅋㅋ 아 배 아파. 이 우산 제가 가질래요. 기념품.",card.c25.fun.3.2,
+c25_sudden_rain,fun,4,,plain,affection-1,ㅋㅋㅋ 누가 뭐래요~ 그냥 물어본 거예요,card.c25.fun.4,
+c25_sudden_rain,just_asking,1,,plain,,아 그래요? 운 없었네요 ㅋㅋ,card.c25.just_asking.1,
+c25_sudden_rain,just_asking,2,,plain,,저도 안 봤어요 ㅋㅋ 비겼다,card.c25.just_asking.2,
+c25_sudden_rain,just_asking,3,fact.bought_umbrella>=2,plain,,"(또 9천 원. 현관 우산이 두 개가 된다)
+아 고마워요 ㅎㅎ",card.c25.just_asking.3.0,
+c25_sudden_rain,just_asking,3,weather.chance>=60,plain,affection+1,(우산을 사 왔다) 오 고마워요. 비 진짜 많이 오네요,card.c25.just_asking.3.1,
+c25_sudden_rain,just_asking,3,,plain,affection+1,"(9천 원짜리 우산을 사서 비닐을 뜯는 순간, 비가 그쳤다)
+…아. ㅋㅋ",card.c25.just_asking.3.2,
+c25_sudden_rain,just_asking,4,,plain,affection-1,엥 그냥 물어본 건데요? ㅋㅋ,card.c25.just_asking.4,

@@ -34,10 +34,27 @@
       { "id": "cancel", "name": "her.mine.cancel", "desc": "her.mine.cancel.desc" },
       { "id": "forget", "name": "her.mine.forget", "desc": "her.mine.forget.desc" },
       { "id": "lie", "name": "her.mine.lie", "desc": "her.mine.lie.desc" }
+    ],
+    "sensitive": [
+      { "id": "loyalty", "name": "her.sensitive.loyalty", "desc": "her.sensitive.loyalty.desc" },
+      { "id": "plans", "name": "her.sensitive.plans", "desc": "her.sensitive.plans.desc" },
+      { "id": "contact", "name": "her.sensitive.contact", "desc": "her.sensitive.contact.desc" },
+      { "id": "money", "name": "her.sensitive.money", "desc": "her.sensitive.money.desc" },
+      { "id": "jealousy", "name": "her.sensitive.jealousy", "desc": "her.sensitive.jealousy.desc" }
+    ],
+    "asks": [
+      { "id": "direct", "name": "her.asks.direct", "desc": "her.asks.direct.desc" },
+      { "id": "holds", "name": "her.asks.holds", "desc": "her.asks.holds.desc" },
+      { "id": "quick", "name": "her.asks.quick", "desc": "her.asks.quick.desc" }
+    ],
+    "repair": [
+      { "id": "her_first", "name": "her.repair.her_first", "desc": "her.repair.her_first.desc" },
+      { "id": "me_first", "name": "her.repair.me_first", "desc": "her.repair.me_first.desc" },
+      { "id": "time", "name": "her.repair.time", "desc": "her.repair.time.desc" }
     ]
   },
-  "pick": { "personality": 1, "situation": 1, "contact": 1, "love": 1, "mine": 1 },
-  "hidden": ["love", "mine"],
+  "pick": { "personality": 1, "situation": 1, "contact": 1, "love": 1, "mine": 1, "sensitive": 1, "asks": 1, "repair": 1 },
+  "hidden": ["love", "mine", "sensitive", "asks", "repair"],
   "taste": {
     "places": { "like": 2, "dislike": 1, "pool": ["cafe", "restaurant", "movie", "hangang"] },
     "food": { "like": 1, "dislike": 0, "pool": ["korean", "japanese", "western", "spicy", "dessert"] }

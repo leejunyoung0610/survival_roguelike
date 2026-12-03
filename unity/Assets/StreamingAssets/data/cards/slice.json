@@ -247,7 +247,8 @@
             ]
           }
         ],
-        "weight": 9
+        "weight": 9,
+        "cooldown": 2
       },
       "speaker": "her",
       "text": "card.c04.text",
@@ -255,23 +256,43 @@
       "choices": [
         {
           "label": "card.c04.a",
-          "type": "roll",
-          "onSuccess": {
-            "affection": 3,
-            "setFlag": "knows_food",
-            "reply": "card.c04.a.ok"
-          },
-          "onFail": {
-            "affection": -2,
-            "reply": "card.c04.a.fail"
-          },
-          "dc": 10,
-          "mods": {
-            "personality": {
-              "planner": 2
+          "type": "safe",
+          "byMode": {
+            "again": [
+              {
+                "if": {
+                  "fact": "said_whatever"
+                },
+                "then": {
+                  "affection": 4,
+                  "impression": "reads_me",
+                  "tier": "turn",
+                  "reply": "card.c04.again.1.1"
+                }
+              },
+              {
+                "then": {
+                  "affection": 4,
+                  "impression": "reads_me",
+                  "tier": "turn",
+                  "reply": "card.c04.again.1.2"
+                }
+              }
+            ],
+            "craving": {
+              "tier": "plain",
+              "reply": "card.c04.craving.1"
             },
-            "flags": {
-              "knows_food": 10
+            "tired": {
+              "affection": -2,
+              "stress": 1,
+              "tier": "worse",
+              "reply": "card.c04.tired.1"
+            },
+            "casual": {
+              "affection": 1,
+              "tier": "plain",
+              "reply": "card.c04.casual.1"
             }
           }
         },
@@ -279,131 +300,166 @@
           "label": "card.c04.b",
           "type": "safe",
           "effects": {
-            "affection": -2,
-            "stress": -2,
-            "remember": "said_whatever"
+            "fact": "said_whatever"
           },
-          "affectionBy": {
-            "personality": {
-              "spontaneous": 2,
-              "planner": -1
+          "mine": "forget",
+          "stance": "her",
+          "byMode": {
+            "again": [
+              {
+                "if": {
+                  "fact": "said_whatever",
+                  "gte": 2
+                },
+                "then": {
+                  "affection": -4,
+                  "stress": 2,
+                  "impression": "no_opinion",
+                  "tier": "worse",
+                  "reply": "card.c04.again.2.1"
+                }
+              },
+              {
+                "then": {
+                  "affection": -2,
+                  "tier": "worse",
+                  "reply": "card.c04.again.2.2"
+                }
+              }
+            ],
+            "craving": [
+              {
+                "if": {
+                  "fact": "said_whatever",
+                  "gte": 2
+                },
+                "then": {
+                  "affection": 1,
+                  "tier": "mend",
+                  "reply": "card.c04.craving.2.1"
+                }
+              },
+              {
+                "then": {
+                  "affection": 4,
+                  "impression": "easy_to_be_with",
+                  "tier": "turn",
+                  "reply": "card.c04.craving.2.2"
+                }
+              }
+            ],
+            "tired": {
+              "affection": -2,
+              "stress": 2,
+              "stamina": -3,
+              "tier": "worse",
+              "reply": "card.c04.tired.2"
+            },
+            "casual": {
+              "tier": "plain",
+              "reply": "card.c04.casual.2"
             }
-          },
-          "reply": "card.c04.b.reply"
+          }
         },
         {
           "label": "card.c04.c",
-          "type": "roll",
-          "onSuccess": {
-            "affection": 5,
-            "reply": "card.c04.c.ok"
+          "type": "safe",
+          "effects": {
+            "stamina": -3
           },
-          "onFail": {
-            "affection": -3,
-            "stress": 4,
-            "stamina": -5,
-            "reply": "card.c04.c.fail"
-          },
-          "dc": 13,
-          "mods": {
-            "personality": {
-              "spontaneous": 2,
-              "homebody": -1,
-              "planner": -1
+          "stance": "own",
+          "byMode": {
+            "again": {
+              "affection": 2,
+              "tier": "mend",
+              "reply": "card.c04.again.3"
+            },
+            "craving": {
+              "affection": -2,
+              "stress": 1,
+              "tier": "worse",
+              "reply": "card.c04.craving.3"
+            },
+            "tired": {
+              "affection": 4,
+              "impression": "reads_me",
+              "tier": "turn",
+              "reply": "card.c04.tired.3"
+            },
+            "casual": {
+              "affection": 1,
+              "tier": "plain",
+              "reply": "card.c04.casual.3"
             }
           }
         }
-      ]
-    },
-    {
-      "id": "c05_whatever_again",
-      "schema": 1,
-      "category": "memory",
-      "stage": [
-        "some"
       ],
-      "tone": "negative",
-      "trigger": {
-        "all": [
-          {
-            "memory": "said_whatever"
-          },
-          {
-            "week": [
-              2,
-              4
-            ]
-          }
-        ],
-        "weight": 16
-      },
-      "speaker": "her",
-      "text": "card.c05.text",
-      "source": "community",
-      "choices": [
+      "repeatable": true,
+      "topics": [
+        "food",
+        "taste"
+      ],
+      "tier": "core",
+      "modes": [
         {
-          "label": "card.c05.a",
-          "type": "safe",
-          "requires": {
-            "flag": "knows_food"
-          },
-          "effects": {
-            "affection": 4,
-            "sense": 1,
-            "forget": "said_whatever"
-          },
-          "reply": "card.c05.a.reply"
-        },
-        {
-          "label": "card.c05.b",
-          "type": "safe",
-          "effects": {
-            "affection": -3
-          },
-          "mine": "forget",
-          "reply": "card.c05.b.reply"
-        },
-        {
-          "label": "card.c05.c",
-          "type": "roll",
-          "onSuccess": {
-            "affection": 3,
-            "sense": 1,
-            "forget": "said_whatever",
-            "reply": "card.c05.c.ok"
-          },
-          "onFail": {
-            "affection": -2,
-            "stress": 3,
-            "reply": "card.c05.c.fail"
-          },
-          "dc": 12,
-          "mods": {
-            "personality": {
-              "planner": 2
+          "id": "again",
+          "weight": 1,
+          "mods": [
+            {
+              "if": {
+                "fact": "said_whatever"
+              },
+              "x": 3
+            },
+            {
+              "if": {
+                "impression": "no_opinion"
+              },
+              "x": 1.5
             }
-          }
+          ],
+          "face": "neutral",
+          "note": "결정하는 데 지쳤음. 지난번에도 그녀가 골랐으면 커진다"
         },
         {
-          "label": "card.c05.d",
-          "type": "roll",
-          "onSuccess": {
-            "affection": 4,
-            "reply": "card.c05.d.ok"
-          },
-          "onFail": {
-            "stress": 2,
-            "money": -20000,
-            "reply": "card.c05.d.fail"
-          },
-          "dc": 10,
-          "mods": {
-            "personality": {
-              "social": 2,
-              "spontaneous": 2,
-              "planner": -2
+          "id": "craving",
+          "weight": 1,
+          "mods": [
+            {
+              "if": {
+                "her": "personality",
+                "is": "spontaneous"
+              },
+              "x": 2
             }
-          }
+          ],
+          "face": "happy",
+          "note": "이미 먹고 싶은 게 있음"
+        },
+        {
+          "id": "tired",
+          "weight": 1,
+          "mods": [
+            {
+              "if": {
+                "her": "situation",
+                "in": [
+                  "newbie",
+                  "shift"
+                ]
+              },
+              "x": 1.5
+            }
+          ],
+          "face": "sad",
+          "note": "오늘 녹초라 아무 생각 하기 싫음"
+        },
+        {
+          "id": "casual",
+          "weight": 1.3,
+          "face": "neutral",
+          "plain": true,
+          "note": "별 뜻 없음"
         }
       ]
     },
@@ -879,13 +935,9 @@
       ],
       "tone": "neutral",
       "trigger": {
-        "all": [
-          {
-            "week": [
-              2,
-              3
-            ]
-          }
+        "week": [
+          2,
+          4
         ],
         "weight": 8
       },
@@ -935,6 +987,20 @@
             "stress": -4
           },
           "reply": "card.c12.c.reply"
+        }
+      ],
+      "variants": [
+        {
+          "if": {
+            "fact": "left_friends_bday"
+          },
+          "text": "card.c12.text.left_bday"
+        },
+        {
+          "if": {
+            "fact": "introduced_friends"
+          },
+          "text": "card.c12.text.introduced"
         }
       ]
     },
@@ -1086,7 +1152,8 @@
             "money": 120000,
             "stamina": -15,
             "affection": -2,
-            "setFlag": "weekend_busy"
+            "setFlag": "weekend_busy",
+            "fact": "put_off_her"
           },
           "affectionBy": {
             "personality": {
@@ -1252,7 +1319,8 @@
           "label": "card.c16.c",
           "type": "safe",
           "effects": {
-            "affection": -2
+            "affection": -2,
+            "fact": "put_off_her"
           },
           "affectionBy": {
             "personality": {
@@ -1468,6 +1536,18 @@
               "freeloader": -3,
               "solution_mode": -2,
               "ghosted_3days": -3
+            },
+            "impressions": {
+              "reads_me": 2,
+              "easy_to_be_with": 1,
+              "came_when_called": 2,
+              "loyal_friend": 1,
+              "let_me_in": 2,
+              "talked_it_out": 2,
+              "gave_space": 1,
+              "rain_memory": 2,
+              "no_opinion": -2,
+              "friends_first": -3
             }
           },
           "statMods": {
@@ -1498,6 +1578,18 @@
               "lied_sleep": -3,
               "freeloader": -3,
               "ghosted_3days": -3
+            },
+            "impressions": {
+              "reads_me": 2,
+              "easy_to_be_with": 1,
+              "came_when_called": 2,
+              "loyal_friend": 1,
+              "let_me_in": 2,
+              "talked_it_out": 2,
+              "gave_space": 1,
+              "rain_memory": 2,
+              "no_opinion": -2,
+              "friends_first": -3
             }
           },
           "statMods": {
@@ -1537,6 +1629,18 @@
               "noticed_change": 2,
               "lied_sleep": -3,
               "freeloader": -3
+            },
+            "impressions": {
+              "reads_me": 2,
+              "easy_to_be_with": 1,
+              "came_when_called": 2,
+              "loyal_friend": 1,
+              "let_me_in": 2,
+              "talked_it_out": 2,
+              "gave_space": 1,
+              "rain_memory": 2,
+              "no_opinion": -2,
+              "friends_first": -3
             }
           },
           "statMods": {
@@ -1553,7 +1657,39 @@
         }
       ],
       "scene": "hangang",
-      "pool": false
+      "pool": false,
+      "variants": [
+        {
+          "if": {
+            "impression": "talked_it_out"
+          },
+          "text": "card.c19.text.talked"
+        },
+        {
+          "if": {
+            "impression": "friends_first"
+          },
+          "text": "card.c19.text.friends_first"
+        },
+        {
+          "if": {
+            "impression": "rain_memory"
+          },
+          "text": "card.c19.text.rain"
+        },
+        {
+          "if": {
+            "impression": "let_me_in"
+          },
+          "text": "card.c19.text.friends"
+        },
+        {
+          "if": {
+            "impression": "came_when_called"
+          },
+          "text": "card.c19.text.came"
+        }
+      ]
     },
     {
       "id": "c20_small_gift",
@@ -1636,6 +1772,1025 @@
           "type": "safe",
           "reply": "card.c20.d.reply"
         }
+      ]
+    },
+    {
+      "id": "c21_bday_heads_up",
+      "schema": 1,
+      "category": "chain",
+      "stage": [
+        "some"
+      ],
+      "tone": "neutral",
+      "trigger": {
+        "week": [
+          1,
+          3
+        ]
+      },
+      "speaker": "me",
+      "text": "card.c21.text",
+      "source": "original",
+      "choices": [
+        {
+          "label": "card.c21.a",
+          "type": "safe",
+          "effects": {
+            "fact": "told_her_plans",
+            "schedule": {
+              "card": "c22_bday_cake",
+              "inWeeks": 1
+            }
+          },
+          "reply": "card.c21.a.reply"
+        },
+        {
+          "label": "card.c21.b",
+          "type": "safe",
+          "effects": {
+            "schedule": {
+              "card": "c22_bday_cake",
+              "inWeeks": 1
+            }
+          },
+          "reply": "card.c21.b.reply"
+        }
+      ],
+      "pool": false,
+      "topics": [
+        "time",
+        "people"
+      ]
+    },
+    {
+      "id": "c22_bday_cake",
+      "schema": 1,
+      "category": "chain",
+      "stage": [
+        "some"
+      ],
+      "tone": "neutral",
+      "trigger": {},
+      "speaker": "her",
+      "text": "card.c22.text",
+      "source": "original",
+      "choices": [
+        {
+          "label": "card.c22.a",
+          "type": "safe",
+          "effects": {
+            "fact": "put_off_her"
+          },
+          "stance": "keep",
+          "byMode": {
+            "miss_you": [
+              {
+                "if": {
+                  "fact": "put_off_her",
+                  "gte": 2
+                },
+                "then": {
+                  "affection": -4,
+                  "stress": 3,
+                  "impression": "friends_first",
+                  "schedule": {
+                    "card": "c23_bday_after",
+                    "inWeeks": 0
+                  },
+                  "tier": "worse",
+                  "reply": "card.c22.miss_you.1.1"
+                }
+              },
+              {
+                "then": {
+                  "affection": -1,
+                  "tier": "plain",
+                  "reply": "card.c22.miss_you.1.2"
+                }
+              }
+            ],
+            "loyalty": {
+              "affection": 4,
+              "impression": "loyal_friend",
+              "tier": "turn",
+              "reply": "card.c22.loyalty.1"
+            },
+            "curious": {
+              "tier": "plain",
+              "reply": "card.c22.curious.1"
+            },
+            "bad_day": [
+              {
+                "if": {
+                  "fact": "told_her_plans"
+                },
+                "then": {
+                  "affection": -2,
+                  "stress": 2,
+                  "schedule": {
+                    "card": "c23_bday_after",
+                    "inWeeks": 0
+                  },
+                  "tier": "worse",
+                  "reply": "card.c22.bad_day.1.1"
+                }
+              },
+              {
+                "then": {
+                  "affection": -3,
+                  "stress": 3,
+                  "impression": "friends_first",
+                  "schedule": {
+                    "card": "c23_bday_after",
+                    "inWeeks": 0
+                  },
+                  "tier": "worse",
+                  "reply": "card.c22.bad_day.1.2"
+                }
+              }
+            ],
+            "passing": {
+              "affection": 1,
+              "tier": "plain",
+              "reply": "card.c22.passing.1"
+            }
+          }
+        },
+        {
+          "label": "card.c22.b",
+          "type": "safe",
+          "effects": {
+            "fact": "left_friends_bday",
+            "stamina": -4,
+            "stress": 2
+          },
+          "love": "time",
+          "stance": "her",
+          "byMode": {
+            "miss_you": {
+              "affection": 5,
+              "impression": "came_when_called",
+              "tier": "turn",
+              "reply": "card.c22.miss_you.2"
+            },
+            "loyalty": {
+              "affection": -3,
+              "tier": "worse",
+              "reply": "card.c22.loyalty.2"
+            },
+            "curious": {
+              "affection": 2,
+              "tier": "mend",
+              "reply": "card.c22.curious.2"
+            },
+            "bad_day": {
+              "affection": 2,
+              "tier": "mend",
+              "reply": "card.c22.bad_day.2"
+            },
+            "passing": {
+              "tier": "plain",
+              "reply": "card.c22.passing.2"
+            }
+          }
+        },
+        {
+          "label": "card.c22.c",
+          "type": "safe",
+          "effects": {
+            "fact": "introduced_friends",
+            "stress": 2
+          },
+          "stance": "own",
+          "byMode": {
+            "miss_you": {
+              "affection": -2,
+              "tier": "worse",
+              "reply": "card.c22.miss_you.3"
+            },
+            "loyalty": {
+              "affection": 1,
+              "tier": "mend",
+              "reply": "card.c22.loyalty.3"
+            },
+            "curious": {
+              "affection": 5,
+              "impression": "let_me_in",
+              "tier": "turn",
+              "reply": "card.c22.curious.3"
+            },
+            "bad_day": {
+              "affection": -2,
+              "tier": "worse",
+              "reply": "card.c22.bad_day.3"
+            },
+            "passing": {
+              "tier": "plain",
+              "reply": "card.c22.passing.3"
+            }
+          }
+        }
+      ],
+      "pool": false,
+      "topics": [
+        "time",
+        "people"
+      ],
+      "tier": "core",
+      "variants": [
+        {
+          "if": {
+            "fact": "told_her_plans"
+          },
+          "text": "card.c22.text.told"
+        }
+      ],
+      "modes": [
+        {
+          "id": "miss_you",
+          "weight": 1,
+          "mods": [
+            {
+              "if": {
+                "fact": "put_off_her",
+                "gte": 1
+              },
+              "x": 2.5
+            },
+            {
+              "if": {
+                "her": "love",
+                "is": "time"
+              },
+              "x": 1.5
+            },
+            {
+              "if": {
+                "flag": "dated_this_week"
+              },
+              "x": 0.5
+            }
+          ],
+          "face": "neutral",
+          "note": "얼굴이 보고 싶음. 전에 미뤘던 적이 있으면 커지고, 이번 주에 이미 만났으면 작아진다"
+        },
+        {
+          "id": "loyalty",
+          "weight": 0.8,
+          "mods": [
+            {
+              "if": {
+                "her": "sensitive",
+                "is": "loyalty"
+              },
+              "x": 3
+            }
+          ],
+          "face": "neutral",
+          "note": "친구를 대하는 태도가 눈에 들어옴"
+        },
+        {
+          "id": "curious",
+          "weight": 0.7,
+          "mods": [
+            {
+              "if": {
+                "her": "personality",
+                "is": "social"
+              },
+              "x": 2
+            },
+            {
+              "if": {
+                "fact": "told_her_plans"
+              },
+              "x": 1.3
+            }
+          ],
+          "face": "happy",
+          "note": "내 친구들이 궁금함"
+        },
+        {
+          "id": "bad_day",
+          "weight": 0.6,
+          "face": "neutral",
+          "note": "그날 기분이 안 좋음 (그날 기분, 알 수 없음)"
+        },
+        {
+          "id": "passing",
+          "weight": 1.2,
+          "face": "happy",
+          "plain": true,
+          "note": "그냥 근처라 연락함 (별 뜻 없음)"
+        }
+      ]
+    },
+    {
+      "id": "c23_bday_after",
+      "schema": 1,
+      "category": "chain",
+      "stage": [
+        "some"
+      ],
+      "tone": "negative",
+      "trigger": {},
+      "speaker": "me",
+      "text": "card.c23.text",
+      "source": "original",
+      "choices": [
+        {
+          "label": "card.c23.a",
+          "type": "safe",
+          "requires": {
+            "fact": "told_her_plans"
+          },
+          "stance": "own",
+          "byMode": {
+            "softens": {
+              "affection": 4,
+              "impression": "talked_it_out",
+              "tier": "turn",
+              "reply": "card.c23.softens.1"
+            },
+            "wants_apology": {
+              "affection": 3,
+              "impression": "talked_it_out",
+              "tier": "turn",
+              "reply": "card.c23.wants_apology.1"
+            },
+            "needs_time": {
+              "affection": 1,
+              "tier": "mend",
+              "reply": "card.c23.needs_time.1"
+            },
+            "over_it": {
+              "tier": "plain",
+              "reply": "card.c23.over_it.1"
+            }
+          }
+        },
+        {
+          "label": "card.c23.b",
+          "type": "safe",
+          "requires": {
+            "not": {
+              "fact": "told_her_plans"
+            }
+          },
+          "stance": "own",
+          "byMode": {
+            "softens": [
+              {
+                "if": {
+                  "fact": "put_off_her",
+                  "gte": 2
+                },
+                "then": {
+                  "affection": -2,
+                  "tier": "worse",
+                  "reply": "card.c23.softens.2.1"
+                }
+              },
+              {
+                "then": {
+                  "affection": 3,
+                  "impression": "talked_it_out",
+                  "tier": "turn",
+                  "reply": "card.c23.softens.2.2"
+                }
+              }
+            ],
+            "wants_apology": {
+              "affection": -3,
+              "stress": 3,
+              "tier": "worse",
+              "reply": "card.c23.wants_apology.2"
+            },
+            "needs_time": {
+              "affection": 1,
+              "tier": "mend",
+              "reply": "card.c23.needs_time.2"
+            },
+            "over_it": {
+              "tier": "plain",
+              "reply": "card.c23.over_it.1"
+            }
+          }
+        },
+        {
+          "label": "card.c23.c",
+          "type": "safe",
+          "effects": {
+            "money": -30000
+          },
+          "stance": "her",
+          "byMode": {
+            "softens": {
+              "affection": 2,
+              "tier": "mend",
+              "reply": "card.c23.softens.3"
+            },
+            "wants_apology": [
+              {
+                "if": {
+                  "fact": "told_her_plans"
+                },
+                "then": {
+                  "affection": 1,
+                  "tier": "mend",
+                  "reply": "card.c23.wants_apology.3.1"
+                }
+              },
+              {
+                "then": {
+                  "affection": 3,
+                  "impression": "talked_it_out",
+                  "tier": "turn",
+                  "reply": "card.c23.wants_apology.3.2"
+                }
+              }
+            ],
+            "needs_time": {
+              "tier": "plain",
+              "reply": "card.c23.needs_time.3"
+            },
+            "over_it": {
+              "affection": 1,
+              "tier": "plain",
+              "reply": "card.c23.over_it.3"
+            }
+          }
+        },
+        {
+          "label": "card.c23.d",
+          "type": "safe",
+          "effects": {
+            "stamina": 3
+          },
+          "byMode": {
+            "softens": {
+              "affection": 1,
+              "tier": "mend",
+              "reply": "card.c23.softens.4"
+            },
+            "wants_apology": {
+              "affection": -3,
+              "stress": 4,
+              "tier": "worse",
+              "reply": "card.c23.wants_apology.4"
+            },
+            "needs_time": {
+              "affection": 3,
+              "impression": "gave_space",
+              "tier": "turn",
+              "reply": "card.c23.needs_time.4"
+            },
+            "over_it": {
+              "tier": "plain",
+              "reply": "card.c23.over_it.4"
+            }
+          }
+        }
+      ],
+      "pool": false,
+      "topics": [
+        "conflict",
+        "time"
+      ],
+      "tier": "core",
+      "modes": [
+        {
+          "id": "softens",
+          "weight": 1,
+          "mods": [
+            {
+              "if": {
+                "her": "repair",
+                "is": "her_first"
+              },
+              "x": 3
+            }
+          ],
+          "face": "sad",
+          "note": "그녀가 먼저 손을 내미는 사람"
+        },
+        {
+          "id": "wants_apology",
+          "weight": 1,
+          "mods": [
+            {
+              "if": {
+                "her": "repair",
+                "is": "me_first"
+              },
+              "x": 3
+            }
+          ],
+          "face": "cold",
+          "note": "내가 먼저 손 내밀기를 기다리는 사람"
+        },
+        {
+          "id": "needs_time",
+          "weight": 1,
+          "mods": [
+            {
+              "if": {
+                "her": "repair",
+                "is": "time"
+              },
+              "x": 3
+            }
+          ],
+          "face": "cold",
+          "note": "풀리는 데 시간이 필요한 사람"
+        },
+        {
+          "id": "over_it",
+          "weight": 0.8,
+          "face": "neutral",
+          "plain": true,
+          "note": "그냥 피곤했던 날 (별 뜻 없음)"
+        }
+      ]
+    },
+    {
+      "id": "c25_sudden_rain",
+      "schema": 1,
+      "category": "date",
+      "stage": [
+        "some"
+      ],
+      "tone": "negative",
+      "trigger": {
+        "all": [
+          {
+            "weather": "rain"
+          },
+          {
+            "flag": "dated_this_week"
+          },
+          {
+            "not": {
+              "weather": "umbrella"
+            }
+          }
+        ],
+        "weight": 150,
+        "cooldown": 1
+      },
+      "speaker": "her",
+      "text": "card.c25.text",
+      "source": "original",
+      "choices": [
+        {
+          "label": "card.c25.a",
+          "type": "safe",
+          "requires": {
+            "weather": "checked"
+          },
+          "effects": {
+            "fact": "rained_on_date"
+          },
+          "stance": "own",
+          "byMode": {
+            "blame": [
+              {
+                "if": {
+                  "weather": "chance",
+                  "gte": 30
+                },
+                "then": {
+                  "affection": -4,
+                  "stress": 3,
+                  "tier": "worse",
+                  "reply": "card.c25.blame.1.1"
+                }
+              },
+              {
+                "then": {
+                  "affection": -3,
+                  "stress": 3,
+                  "tier": "worse",
+                  "reply": "card.c25.blame.1.2"
+                }
+              }
+            ],
+            "worried": [
+              {
+                "if": {
+                  "weather": "chance",
+                  "gte": 30
+                },
+                "then": {
+                  "affection": 1,
+                  "tier": "mend",
+                  "reply": "card.c25.worried.1.1"
+                }
+              },
+              {
+                "then": {
+                  "affection": 1,
+                  "tier": "mend",
+                  "reply": "card.c25.worried.1.2"
+                }
+              }
+            ],
+            "fun": [
+              {
+                "if": {
+                  "weather": "chance",
+                  "gte": 60
+                },
+                "then": {
+                  "affection": 4,
+                  "impression": "rain_memory",
+                  "tier": "turn",
+                  "reply": "card.c25.fun.1.1"
+                }
+              },
+              {
+                "then": {
+                  "affection": 1,
+                  "tier": "plain",
+                  "reply": "card.c25.fun.1.2"
+                }
+              }
+            ],
+            "just_asking": {
+              "tier": "plain",
+              "reply": "card.c25.just_asking.1"
+            }
+          }
+        },
+        {
+          "label": "card.c25.b",
+          "type": "safe",
+          "requires": {
+            "not": {
+              "weather": "checked"
+            }
+          },
+          "effects": {
+            "fact": [
+              "promised_umbrella",
+              "rained_on_date"
+            ]
+          },
+          "stance": "her",
+          "byMode": {
+            "blame": [
+              {
+                "if": {
+                  "fact": "promised_umbrella",
+                  "gte": 2
+                },
+                "then": {
+                  "affection": -3,
+                  "stress": 2,
+                  "tier": "worse",
+                  "reply": "card.c25.blame.2.1"
+                }
+              },
+              {
+                "then": {
+                  "affection": -1,
+                  "tier": "mend",
+                  "reply": "card.c25.blame.2.2"
+                }
+              }
+            ],
+            "worried": {
+              "affection": 3,
+              "impression": "rain_memory",
+              "tier": "turn",
+              "reply": "card.c25.worried.2"
+            },
+            "fun": {
+              "affection": 1,
+              "tier": "plain",
+              "reply": "card.c25.fun.2"
+            },
+            "just_asking": {
+              "tier": "plain",
+              "reply": "card.c25.just_asking.2"
+            }
+          }
+        },
+        {
+          "label": "card.c25.c",
+          "type": "safe",
+          "effects": {
+            "money": -9000,
+            "stamina": -2,
+            "fact": [
+              "rained_on_date",
+              "bought_umbrella"
+            ]
+          },
+          "love": "care",
+          "stance": "her",
+          "byMode": {
+            "blame": {
+              "affection": 1,
+              "tier": "mend",
+              "reply": "card.c25.blame.3"
+            },
+            "worried": {
+              "tier": "plain",
+              "reply": "card.c25.worried.3"
+            },
+            "fun": [
+              {
+                "if": {
+                  "fact": "bought_umbrella",
+                  "gte": 2
+                },
+                "then": {
+                  "affection": 1,
+                  "tier": "plain",
+                  "reply": "card.c25.fun.3.0"
+                }
+              },
+              {
+                "if": {
+                  "weather": "chance",
+                  "gte": 60
+                },
+                "then": {
+                  "affection": 1,
+                  "tier": "plain",
+                  "reply": "card.c25.fun.3.1"
+                }
+              },
+              {
+                "then": {
+                  "affection": 5,
+                  "impression": "rain_memory",
+                  "tier": "turn",
+                  "reply": "card.c25.fun.3.2"
+                }
+              }
+            ],
+            "just_asking": [
+              {
+                "if": {
+                  "fact": "bought_umbrella",
+                  "gte": 2
+                },
+                "then": {
+                  "tier": "plain",
+                  "reply": "card.c25.just_asking.3.0"
+                }
+              },
+              {
+                "if": {
+                  "weather": "chance",
+                  "gte": 60
+                },
+                "then": {
+                  "affection": 1,
+                  "tier": "plain",
+                  "reply": "card.c25.just_asking.3.1"
+                }
+              },
+              {
+                "then": {
+                  "affection": 1,
+                  "tier": "plain",
+                  "reply": "card.c25.just_asking.3.2"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "label": "card.c25.d",
+          "type": "safe",
+          "effects": {
+            "fact": "rained_on_date"
+          },
+          "stance": "own",
+          "byMode": {
+            "blame": [
+              {
+                "if": {
+                  "all": [
+                    {
+                      "weather": "checked"
+                    },
+                    {
+                      "weather": "chance",
+                      "lte": 10
+                    }
+                  ]
+                },
+                "then": {
+                  "affection": 4,
+                  "impression": "rain_memory",
+                  "tier": "turn",
+                  "reply": "card.c25.blame.4.1"
+                }
+              },
+              {
+                "if": {
+                  "weather": "checked"
+                },
+                "then": {
+                  "affection": -4,
+                  "stress": 3,
+                  "tier": "worse",
+                  "reply": "card.c25.blame.4.2"
+                }
+              },
+              {
+                "if": {
+                  "her": "repair",
+                  "is": "her_first"
+                },
+                "then": {
+                  "affection": 1,
+                  "tier": "mend",
+                  "reply": "card.c25.blame.4.3"
+                }
+              },
+              {
+                "then": {
+                  "affection": -3,
+                  "stress": 3,
+                  "tier": "worse",
+                  "reply": "card.c25.blame.4.4"
+                }
+              }
+            ],
+            "worried": {
+              "affection": -3,
+              "tier": "worse",
+              "reply": "card.c25.worried.4"
+            },
+            "fun": {
+              "affection": -1,
+              "tier": "plain",
+              "reply": "card.c25.fun.4"
+            },
+            "just_asking": {
+              "affection": -1,
+              "tier": "plain",
+              "reply": "card.c25.just_asking.4"
+            }
+          }
+        }
+      ],
+      "repeatable": true,
+      "topics": [
+        "weather",
+        "conflict"
+      ],
+      "tier": "core",
+      "variants": [
+        {
+          "if": {
+            "fact": "bought_umbrella"
+          },
+          "text": "card.c25.text.umbrella_home"
+        },
+        {
+          "if": {
+            "fact": "rained_on_date"
+          },
+          "text": "card.c25.text.again"
+        }
+      ],
+      "modes": [
+        {
+          "id": "blame",
+          "weight": 0.8,
+          "mods": [
+            {
+              "if": {
+                "her": "asks",
+                "is": "quick"
+              },
+              "x": 2
+            },
+            {
+              "if": {
+                "fact": "promised_umbrella"
+              },
+              "x": 3
+            },
+            {
+              "if": {
+                "fact": "rained_on_date"
+              },
+              "x": 1.5
+            }
+          ],
+          "face": "pout",
+          "note": "짜증 나서 누구 탓이라도 하고 싶음. 지난번 '다음엔 볼게요'가 있거나 또 비를 맞으면 커진다"
+        },
+        {
+          "id": "worried",
+          "weight": 0.8,
+          "mods": [
+            {
+              "if": {
+                "her": "love",
+                "is": "care"
+              },
+              "x": 2
+            }
+          ],
+          "face": "pout",
+          "note": "내가 감기 걸릴까 걱정됨 (말투만 뾰족함)"
+        },
+        {
+          "id": "fun",
+          "weight": 0.7,
+          "mods": [
+            {
+              "if": {
+                "her": "personality",
+                "is": "spontaneous"
+              },
+              "x": 2
+            },
+            {
+              "if": {
+                "stat": "affection",
+                "gte": 50
+              },
+              "x": 2
+            }
+          ],
+          "face": "happy",
+          "note": "비 맞는 게 오히려 웃김. 호감이 높으면 커진다 (0-2 규칙 9)"
+        },
+        {
+          "id": "just_asking",
+          "weight": 1,
+          "face": "neutral",
+          "plain": true,
+          "note": "그냥 물어본 것 (별 뜻 없음)"
+        }
+      ]
+    },
+    {
+      "id": "c26_one_umbrella",
+      "schema": 1,
+      "category": "date",
+      "stage": [
+        "some"
+      ],
+      "tone": "positive",
+      "trigger": {
+        "all": [
+          {
+            "weather": "rain"
+          },
+          {
+            "weather": "umbrella"
+          },
+          {
+            "flag": "dated_this_week"
+          }
+        ],
+        "weight": 150,
+        "cooldown": 1
+      },
+      "speaker": "me",
+      "text": "card.c26.text",
+      "source": "original",
+      "choices": [
+        {
+          "label": "card.c26.a",
+          "type": "safe",
+          "effects": {
+            "affection": 3,
+            "stamina": -4
+          },
+          "reply": "card.c26.a.reply"
+        },
+        {
+          "label": "card.c26.b",
+          "type": "safe",
+          "effects": {
+            "affection": 1
+          },
+          "reply": "card.c26.b.reply"
+        },
+        {
+          "label": "card.c26.c",
+          "type": "safe",
+          "effects": {
+            "affection": -1,
+            "stamina": -6
+          },
+          "reply": "card.c26.c.reply"
+        }
+      ],
+      "repeatable": true,
+      "topics": [
+        "weather"
       ]
     }
   ]
