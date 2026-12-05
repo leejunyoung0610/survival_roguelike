@@ -52,9 +52,11 @@ if [[ ! -f "$PROJECT/Assets/Resources/Art/sprites.json" ]]; then
   ( cd "$ROOT" && python3 tools/art/build_art.py ) || fail "tools/art/build_art.py failed (pip install -r tools/requirements.txt?)"
 fi
 echo "✓ placeholder art"
-if [[ -d "$ROOT/art_private/her" ]]; then
-  echo "… importing private character art (art_private/her)"
-  ( cd "$ROOT" && python3 tools/art/import_private.py ) || fail "tools/art/import_private.py failed"
+if [[ -f "$PROJECT/Assets/Resources/ArtPrivate/sprites.json" ]]; then
+  echo "✓ her illustrations (already imported — delete unity/Assets/Resources/ArtPrivate to import again)"
+elif [[ -d "$ROOT/art_private/her" ]]; then
+  echo "… importing private character art (art_private/her; needs numpy, scipy, pillow)"
+  ( cd "$ROOT" && python3 tools/art/import_private.py ) || fail "tools/art/import_private.py failed (pip install -r tools/requirements.txt?)"
 else
   echo "· art_private/her not found — the build uses placeholder art for her"
 fi
