@@ -1,14 +1,18 @@
 using UnityEditor;
 
 /// <summary>
-/// Import settings for generated/commissioned stage art (Assets/Resources/Art): loaded as plain textures by the IMGUI
-/// painter, so no sprite mesh, no mipmaps, no power-of-two rescale, and high-quality compression so outlines stay crisp.
+/// Import settings for stage art: placeholder art (Assets/Resources/Art) and the private illustrations and backgrounds
+/// (Assets/Resources/ArtPrivate). Loaded as plain textures by the IMGUI painter, so no sprite mesh, no mipmaps, no
+/// power-of-two rescale, and high-quality compression so outlines stay crisp.
+/// ArtPrivate was missed before: the first APKs (2026-12-06) carried her 70 illustrations as uncompressed RGBA32
+/// (802×1400, 4.5 MB each in memory); game data was 63 MB of the 96.8 MB APK, mostly those textures.
 /// </summary>
 public sealed class ArtImportSettings : AssetPostprocessor
 {
     void OnPreprocessTexture()
     {
-        if (!assetPath.Replace('\\', '/').Contains("/Resources/Art/")) return;
+        string path = assetPath.Replace('\\', '/');
+        if (!path.Contains("/Resources/Art/") && !path.Contains("/Resources/ArtPrivate/")) return;
         var ti = (TextureImporter)assetImporter;
         ti.textureType = TextureImporterType.Default;
         ti.alphaSource = TextureImporterAlphaSource.FromInput;

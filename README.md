@@ -121,7 +121,8 @@ python3 ../tools/validate.py --verbose               # 데이터 검사 (오류�
    다른 6000.3.x 버전으로도 열리지만 버전 변경 확인 창이 뜬다. 6000.0.x에서 6.3으로 올린 이유는 아래 "Unity 버전".
 2. `git clone https://github.com/leejunyoung0610/survival_roguelike.git`
    → 저장소 폴더에서 `python3 tools/art/build_art.py`로 임시 그림을 만든다 (저장소에 그림이 없다. 위 "에디터 없이" 참고).
-   그녀 일러스트가 있으면 `art_private/her/`에 넣고 `python3 tools/art/import_private.py`.
+   그녀 일러스트가 있으면 `art_private/her/`에, 배경 일러스트가 있으면 `art_private/bg/`에 넣고 `python3 tools/art/import_private.py`
+   (배경만: `--only bg`, 규격은 `docs/ART_SPEC.md` 4-1).
 3. Unity Hub → **Add** → Add project from disk → 받은 저장소의 `unity/` 폴더를 고른다.
 4. 프로젝트를 열고 **Play**. 씬에 아무것도 놓지 않아도 `GameBootstrap`과 `DebugPlayUI`가 자동으로 생긴다.
    - Game 뷰를 세로 해상도(예: 1080×1920)로 두면 휴대폰과 같은 배치로 보인다. 가로 화면에서는 가운데에 폰 폭 칼럼으로 표시된다.

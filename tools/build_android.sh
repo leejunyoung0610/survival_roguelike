@@ -61,14 +61,23 @@ if [[ ! -f "$PROJECT/Assets/Resources/Art/sprites.json" ]]; then
   ( cd "$ROOT" && python3 tools/art/build_art.py ) || fail "tools/art/build_art.py failed (pip install -r tools/requirements.txt?)"
 fi
 echo "✓ placeholder art"
-if [[ -f "$PROJECT/Assets/Resources/ArtPrivate/sprites.json" ]]; then
-  echo "✓ her illustrations (already imported — delete unity/Assets/Resources/ArtPrivate to import again)"
-elif [[ -d "$ROOT/art_private/her" ]]; then
-  echo "… importing private character art (art_private/her; needs numpy, scipy, pillow)"
-  ( cd "$ROOT" && python3 tools/art/import_private.py ) || fail "tools/art/import_private.py failed (pip install -r tools/requirements.txt?)"
-else
-  echo "· art_private/her not found — the build uses placeholder art for her"
-fi
+# Private art (git-ignored): her illustrations and place backgrounds. A part is imported again only when a file in its
+# folder is newer than the manifest, because her import aligns 70 images and takes minutes.
+MANIFEST="$PROJECT/Assets/Resources/ArtPrivate/sprites.json"
+import_part() {   # $1 = her | bg
+  local dir="$ROOT/art_private/$1"
+  if [[ ! -d "$dir" ]]; then
+    echo "· art_private/$1 not found — the build uses placeholder art for it"
+  elif [[ -f "$MANIFEST" && -z "$(find "$dir" -name '*.png' -newer "$MANIFEST" -print -quit)" ]]; then
+    echo "✓ art_private/$1 (already imported)"
+  else
+    echo "… importing art_private/$1 (needs numpy, scipy, pillow)"
+    ( cd "$ROOT" && python3 tools/art/import_private.py --only "$1" ) \
+      || fail "tools/art/import_private.py --only $1 failed (pip install -r tools/requirements.txt?)"
+  fi
+}
+import_part her
+import_part bg
 
 # ---- build
 mkdir -p "$PROJECT/Builds/Android"

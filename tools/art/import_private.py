@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """
-Imports the private character art (one whole illustration per expression) into Unity.
+Imports the private art into Unity: her illustrations (one whole image per expression) and place backgrounds.
 
     art_private/her/her_<preset>_<expression>.png   (private repo, git-ignored here)
         → unity/Assets/Resources/ArtPrivate/her_<preset>_<expression>.png + sprites.json   (git-ignored)
+    art_private/bg/bg_<place>.png                    place: default, cafe, restaurant, movie, hangang
+        → unity/Assets/Resources/ArtPrivate/bg_<place>.png  (cropped to the stage's 1.875:1 frame, 1600×853)
+
+A private sprite replaces the placeholder with the same id (ArtAtlas), so each file can arrive on its own.
 
 Why a tool and not a copy: every expression is generated separately, so the figure drifts a few pixels and a few
 percent in size between images. The game swaps neutral ↔ blink ↔ talk several times a second, and any drift shows as
@@ -18,9 +22,14 @@ jitter. So for each preset:
   4. alpha is cleaned (a white/flat background is keyed out if the image has none; specks removed; colour bled under
      transparent pixels so bilinear filtering doesn't draw dark halos).
 
-    python3 tools/art/import_private.py                 # import, print an alignment report
+Backgrounds: the stage cover-fits the image into the card and anchors it low (StageModel.Background), and a phone
+card is 1.30:1 (20:9 and 19.5:9 phones) to 1.58:1 (16:9), so it shows the middle 69–84% of the width. The importer keeps the same 1.875:1 frame as the placeholder,
+crops a taller source from the lower part (floors and tables stay), and the preview marks what a phone card shows.
+
+    python3 tools/art/import_private.py                 # import everything, print a report
+    python3 tools/art/import_private.py --only bg       # just the backgrounds (her entries in sprites.json are kept)
     python3 tools/art/import_private.py --preview out.png   # + a contact sheet of every result (for review)
-    python3 tools/art/import_private.py --selftest      # synthetic figure with known drift → checks recovery (CI)
+    python3 tools/art/import_private.py --selftest      # synthetic figure / background → checks recovery (CI)
 """
 import argparse
 import json
@@ -41,6 +50,14 @@ FACE_ONLY = {"blink", "talk"}       # patched onto neutral inside the face box
 OUT_H = 1400                        # output height in px (the card shows ~70% of it)
 FACE_BOX = (0.30, 0.70, 0.10, 0.34)  # x0, x1, y0, y1 as fractions of the output frame (head region)
 NAME = re.compile(r"^her_([a-z0-9]+)_([a-z_]+)\.png$")
+
+BG_SRC = os.path.join(ROOT, "art_private", "bg")
+BG_PLACES = ["default", "cafe", "restaurant", "movie", "hangang"]   # bg_<place>; places.json + the street default
+BG_NAME = re.compile(r"^bg_([a-z0-9_]+)\.png$")
+BG_W, BG_H = 1600, 853          # the placeholder's 1200×640 frame (1.875:1); 1600 px wide stays sharp in a phone card
+BG_ANCHOR_Y = 0.75              # vertical crop position for taller sources: keep the lower part
+BG_GROUND = 0.8438              # same as the placeholder (build_art.py BG_GROUND / BH)
+BG_CARD_ASPECTS = (1.30, 1.58)  # card width / height: 19.5:9–20:9 phones, 16:9 phones (DebugPlayUI layout × CardFrac)
 
 
 # ---------------------------------------------------------------- alpha
@@ -254,11 +271,12 @@ def scan(src):
     return presets
 
 
-def import_all(src, out, preview=None):
+def import_her(src, out):
+    """Returns (sprites, sheet, problems) for her presets; writes the PNGs into out."""
     presets = scan(src)
     if not presets:
-        print(f"no her_<preset>_<expression>.png in {src} — nothing to import (the game uses placeholder art)")
-        return 0
+        print(f"no her_<preset>_<expression>.png in {src} — her stays placeholder art")
+        return {}, [], 0
     os.makedirs(out, exist_ok=True)
     sprites, sheet, problems = {}, [], 0
     for p, files in sorted(presets.items()):
@@ -297,13 +315,119 @@ def import_all(src, out, preview=None):
             sprites[sid] = {"w": img.width, "h": img.height, "px": img.width / 2.0, "py": 0.0,
                             "group": "her_preset", "tint": False}
             sheet.append((sid, img))
-    with open(os.path.join(out, "sprites.json"), "w", encoding="utf-8") as f:
-        json.dump({"schema": 1, "source": "tools/art/import_private.py", "sprites": sprites}, f, indent=1, sort_keys=True)
-    print(f"{len(sprites)} sprites → {os.path.relpath(out, ROOT)}" + (f", {problems} problem(s)" if problems else ""))
+    return sprites, sheet, problems
+
+
+# ---------------------------------------------------------------- backgrounds
+
+def fit_background(im, w=BG_W, h=BG_H, anchor_y=BG_ANCHOR_Y):
+    """Crop to w:h (centred horizontally; vertically at anchor_y of the spare height) and resize. Returns (image, box)."""
+    im = im.convert("RGBA")
+    flat = Image.new("RGB", im.size, (255, 255, 255))
+    flat.paste(im, (0, 0), im)                      # backgrounds are opaque; any transparency becomes white
+    sw, sh = flat.size
+    target = w / h
+    if sw / sh > target:                            # wider than the frame: trim the sides
+        cw = int(round(sh * target))
+        x0 = (sw - cw) // 2
+        box = (x0, 0, x0 + cw, sh)
+    else:                                           # taller: trim top/bottom, keeping the lower part
+        ch = int(round(sw / target))
+        y0 = int(round((sh - ch) * anchor_y))
+        box = (0, y0, sw, y0 + ch)
+    return flat.crop(box).resize((w, h), Image.LANCZOS), box
+
+
+def import_backgrounds(src, out):
+    """Returns (sprites, sheet, problems) for bg_<place>.png files; writes the PNGs into out."""
+    if not os.path.isdir(src):
+        print(f"no {os.path.relpath(src, ROOT)}/ — backgrounds stay placeholder art")
+        return {}, [], 0
+    os.makedirs(out, exist_ok=True)
+    sprites, sheet, problems = {}, [], 0
+    for fn in sorted(os.listdir(src)):
+        m = BG_NAME.match(fn)
+        if not m:
+            continue
+        place = m.group(1)
+        if place not in BG_PLACES:
+            print(f"  ? {fn}: no place '{place}' in the game (known: {', '.join(BG_PLACES)}) — imported, but unused")
+        src_im = Image.open(os.path.join(src, fn))
+        sw, sh = src_im.size
+        img, box = fit_background(src_im)
+        kept = (box[2] - box[0]) * (box[3] - box[1]) / float(sw * sh)
+        upscale = BG_W / float(box[2] - box[0])
+        flag = "✓"
+        notes = []
+        if upscale > 1.34:
+            flag = "!"
+            notes.append(f"upscaled ×{upscale:.2f} — will look soft; generate wider (≥ {int(BG_W * 0.75)} px of crop)")
+        if kept < 0.70:
+            flag = "!"
+            notes.append(f"only {kept * 100:.0f}% of the image kept — compose for a wide frame")
+        print(f"  {flag} {fn:22s} {sw}×{sh} → crop {box[2] - box[0]}×{box[3] - box[1]} at y {box[1]} → {BG_W}×{BG_H}"
+              + ("  · " + "; ".join(notes) if notes else ""))
+        sid = "bg_" + place
+        img.save(os.path.join(out, sid + ".png"), optimize=True)
+        sprites[sid] = {"w": BG_W, "h": BG_H, "px": 0, "py": 0, "group": "bg", "tint": False, "ground": BG_GROUND}
+        sheet.append((sid, img))
+    if not sprites:
+        print(f"no bg_<place>.png in {os.path.relpath(src, ROOT)}/ — backgrounds stay placeholder art")
+    return sprites, sheet, problems
+
+
+# ---------------------------------------------------------------- manifest
+
+def write_manifest(out, sprites, replaced_groups):
+    """Merges into an existing sprites.json: entries of the groups just imported are replaced, others are kept
+    (so --only bg leaves her presets alone)."""
+    path = os.path.join(out, "sprites.json")
+    merged = {}
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            old = json.load(f).get("sprites", {})
+        merged = {k: v for k, v in old.items() if v.get("group") not in replaced_groups}
+    merged.update(sprites)
+    os.makedirs(out, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({"schema": 1, "source": "tools/art/import_private.py", "sprites": merged}, f, indent=1, sort_keys=True)
+    return merged
+
+
+def import_all(src, out, preview=None, only=None, bg_src=BG_SRC):
+    sprites, sheet, problems, groups = {}, [], 0, set()
+    if only in (None, "her"):
+        sp, sh, pr = import_her(src, out)
+        sprites.update(sp); sheet += sh; problems += pr; groups.add("her_preset")
+    if only in (None, "bg"):
+        sp, sh, pr = import_backgrounds(bg_src, out)
+        sprites.update(sp); problems += pr; groups.add("bg")
+        sheet += [(sid, bg_preview(img)) for sid, img in sh]
+    if not sprites and not os.path.exists(os.path.join(out, "sprites.json")):
+        print("nothing to import (the game uses placeholder art)")
+        return 0
+    merged = write_manifest(out, sprites, groups)
+    print(f"{len(sprites)} sprites imported, {len(merged)} in {os.path.relpath(out, ROOT)}/sprites.json"
+          + (f", {problems} problem(s)" if problems else ""))
     if preview and sheet:
         contact(sheet, preview)
         print(f"preview → {preview}")
     return 1 if problems else 0
+
+
+def bg_preview(img):
+    """The background with the part a phone card shows outlined (card aspects in BG_CARD_ASPECTS, cover-fit, low anchor)."""
+    out = img.convert("RGBA").copy()
+    d = ImageDraw.Draw(out)
+    for aspect, col in zip(BG_CARD_ASPECTS, ((230, 60, 60, 255), (60, 120, 230, 255))):
+        if aspect >= BG_W / BG_H:
+            vw, vh = BG_W, BG_W / aspect
+        else:
+            vw, vh = BG_H * aspect, BG_H
+        x0 = (BG_W - vw) / 2
+        y0 = (BG_H - vh) * 0.85                     # StageModel.Background anchors at 0.85
+        d.rectangle((x0, y0, x0 + vw - 1, y0 + vh - 1), outline=col, width=6)
+    return out
 
 
 def contact(sheet, path, cell=220):
@@ -394,15 +518,59 @@ def selftest():
     ok = did and agree.mean() > 0.995
     fails += 0 if ok else 1
     print(f"  {'PASS' if ok else 'FAIL'} white background keyed out ({agree.mean() * 100:.2f}% of pixels agree)")
+    fails += _selftest_backgrounds()
     print("import_private selftest " + ("OK" if fails == 0 else f"FAILED: {fails}"))
     return 0 if fails == 0 else 1
+
+
+def _selftest_backgrounds():
+    """A GPT-sized 1536×1024 scene with a marker on the floor at the centre, and a too-wide 3000×1000 panorama:
+    output size, marker kept low and centred, sides trimmed; --only bg keeps her entries in sprites.json."""
+    import tempfile
+    fails = 0
+    tall = Image.new("RGB", (1536, 1024), (200, 220, 240))
+    d = ImageDraw.Draw(tall)
+    d.rectangle((0, 760, 1536, 1024), fill=(150, 120, 90))              # floor
+    d.ellipse((748, 880, 788, 920), fill=(255, 0, 0))                    # marker on the floor, centre
+    out, box = fit_background(tall)
+    arr = np.asarray(out).astype(int)
+    red = (arr[..., 0] > 200) & (arr[..., 1] < 80) & (arr[..., 2] < 80)
+    ys, xs = np.nonzero(red)
+    ok = out.size == (BG_W, BG_H) and red.any() and abs(xs.mean() - BG_W / 2) < 8 and ys.mean() > BG_H * 0.75
+    fails += 0 if ok else 1
+    print(f"  {'PASS' if ok else 'FAIL'} background 1536×1024 → {out.size[0]}×{out.size[1]}, crop y {box[1]}–{box[3]}, "
+          f"floor marker at ({xs.mean() if red.any() else -1:.0f}, {ys.mean() if red.any() else -1:.0f})")
+    wide, wbox = fit_background(Image.new("RGB", (3000, 1000), (90, 90, 90)))
+    ok = wide.size == (BG_W, BG_H) and wbox[1] == 0 and wbox[3] == 1000 and abs((wbox[0] + wbox[2]) / 2 - 1500) <= 1
+    fails += 0 if ok else 1
+    print(f"  {'PASS' if ok else 'FAIL'} panorama 3000×1000 → sides trimmed to {wbox[2] - wbox[0]} px, centred")
+    with tempfile.TemporaryDirectory() as tmp:
+        src, out_dir = os.path.join(tmp, "bg"), os.path.join(tmp, "out")
+        os.makedirs(src)
+        tall.save(os.path.join(src, "bg_cafe.png"))
+        os.makedirs(out_dir)
+        her = {"her_a_neutral": {"w": 802, "h": 1400, "px": 401.0, "py": 0.0, "group": "her_preset", "tint": False}}
+        with open(os.path.join(out_dir, "sprites.json"), "w") as f:
+            json.dump({"schema": 1, "sprites": her}, f)
+        import contextlib, io
+        with contextlib.redirect_stdout(io.StringIO()):
+            import_all(os.path.join(tmp, "her"), out_dir, only="bg", bg_src=src)
+        with open(os.path.join(out_dir, "sprites.json")) as f:
+            merged = json.load(f)["sprites"]
+        ok = "her_a_neutral" in merged and merged.get("bg_cafe", {}).get("group") == "bg" \
+            and os.path.exists(os.path.join(out_dir, "bg_cafe.png"))
+        fails += 0 if ok else 1
+        print(f"  {'PASS' if ok else 'FAIL'} --only bg: bg_cafe added, her entries kept ({', '.join(sorted(merged))})")
+    return fails
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--src", default=SRC)
     ap.add_argument("--out", default=OUT)
+    ap.add_argument("--bg-src", default=BG_SRC)
+    ap.add_argument("--only", choices=["her", "bg"])
     ap.add_argument("--preview")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
-    sys.exit(selftest() if a.selftest else import_all(a.src, a.out, a.preview))
+    sys.exit(selftest() if a.selftest else import_all(a.src, a.out, a.preview, a.only, a.bg_src))
