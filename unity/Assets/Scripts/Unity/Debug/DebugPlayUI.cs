@@ -51,6 +51,7 @@ namespace LoveSurvival.UnityView
         GUIStyle _title, _body, _small, _button, _choice, _bubble, _tag;
         UiSkin _skin;
         bool _styled;
+        float _headerH = 112f;
 
         static ArtAtlas _art;
 
@@ -368,6 +369,19 @@ namespace LoveSurvival.UnityView
             _bubble = _skin.Bubble;
             _tag = _skin.Tag;
             _painter.Font = _skin.TextBold;   // stage text comes from strings (names, captions) → needs the full subset
+            _headerH = HeaderHeight();
+        }
+
+        /// <summary>
+        /// Title row + four stat bars, measured from the styles. A fixed 112 hid the fourth bar (외모) under the stage
+        /// card in the first editor run (Unity 6.3, macOS): the Korean font's line height is taller than assumed.
+        /// </summary>
+        float HeaderHeight()
+        {
+            var probe = new GUIContent("가");
+            float title = Mathf.Max(_title.CalcHeight(probe, 200f) + _title.margin.vertical, 30f + _skin.Money.margin.vertical);
+            float bar = Mathf.Max(_small.CalcHeight(probe, 64f) + _small.margin.vertical, 14f);
+            return Mathf.Ceil(title + 4 * bar + 4f);
         }
 
         void OnGUI()
@@ -411,7 +425,7 @@ namespace LoveSurvival.UnityView
                 return;
             }
 
-            const float headerH = 112f;
+            float headerH = _headerH;
             // The card (place + her) needs height for her to read; the hero stands outside it, below-left.
             float stageH = Mathf.Clamp(area.height * 0.40f, 200f, 380f);
             var headerRect = new Rect(area.x, area.y, area.width, headerH);
@@ -554,6 +568,14 @@ namespace LoveSurvival.UnityView
         {
             DrawWeather(s);
             GUILayout.Label(s.Text("ui.actionsLeft", s.State.ActionsLeft), _small);
+            // With no actions left every row below is greyed out, so the way forward goes on top
+            // (first editor run: the button sat under eight disabled rows and needed a scroll to find).
+            bool spent = s.State.ActionsLeft <= 0;
+            if (spent)
+            {
+                if (StartCardsButton(s)) return;   // the week moved on: draw nothing more in this pass
+                GUILayout.Space(10);
+            }
             foreach (var a in s.Data.ActionList)
             {
                 bool needsOption = s.NeedsOption(a);
@@ -589,14 +611,20 @@ namespace LoveSurvival.UnityView
                     }
                 }
             }
+            if (spent) return;
             GUILayout.Space(10);
+            StartCardsButton(s);
+        }
+
+        bool StartCardsButton(GameSession s)
+        {
             string go = s.Text("ui.startCards") + (s.State.ActionsLeft > 0 ? "  (행동 " + s.State.ActionsLeft + "개 남음)" : "");
-            if (GUILayout.Button(go, _skin.Primary, GUILayout.Height(56)))
-            {
-                BeginPage("");
-                _boot.Do(x => x.EndActions());
-                FlushPage();
-            }
+            if (!GUILayout.Button(go, _skin.Primary, GUILayout.Height(56))) return false;
+            BeginPage("");
+            _boot.Do(x => x.EndActions());
+            FlushPage();
+            _scroll = Vector2.zero;
+            return true;
         }
 
         /// <summary>

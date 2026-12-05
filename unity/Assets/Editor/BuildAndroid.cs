@@ -17,13 +17,15 @@ namespace LoveSurvival.EditorTools
     ///   - IL2CPP + ARM64 (Mono cannot build ARM64, which this project targets)
     ///   - portrait (the debug play screen is a phone-shaped column)
     ///   - APK, not App Bundle, signed with the debug key — install with adb or by opening the file on the phone
-    ///   - a test application id only while none is set (the release id is a product decision)
+    ///   - a test application id and app name only while none is set (the release id and name are product decisions)
     /// It refuses to build without the generated placeholder art or the game data, with the command that fixes it.
     /// </summary>
     public static class BuildAndroid
     {
         /// <summary>Used only while the project has no application id of its own. Not a release id.</summary>
         const string TestApplicationId = "dev.lovesurvival.slicetest";
+        /// <summary>App name under the icon, used only while the project still carries its folder name.</summary>
+        const string TestProductName = "연애 생존기";
         const string OutputFolder = "Builds/Android";
 
         [MenuItem("LoveSurvival/Android 테스트 APK 빌드")]
@@ -56,6 +58,13 @@ namespace LoveSurvival.EditorTools
             {
                 PlayerSettings.SetApplicationIdentifier(android, TestApplicationId);
                 Debug.Log("[BuildAndroid] application id was unset → " + TestApplicationId + " (test only)");
+            }
+            // The project was created as "survival_roguelike_unity", and the first APK (c03115e) used it as the app label.
+            // Note: on desktop the product name is part of the save path, so the editor's own save starts fresh once.
+            if (PlayerSettings.productName == "survival_roguelike_unity")
+            {
+                PlayerSettings.productName = TestProductName;
+                Debug.Log("[BuildAndroid] product name was the project folder name → " + TestProductName);
             }
             PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
