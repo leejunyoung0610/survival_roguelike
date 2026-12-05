@@ -67,6 +67,9 @@ namespace LoveSurvival.Sim
 
         public string Name { get { return _name; } }
 
+        /// <summary>For leak checks: lets a caller replay a decision without consuming randomness.</summary>
+        internal IRandom Rng { get { return _r; } }
+
         public void OnWeekStart(GameSession s)
         {
             var her = s.State.Her;

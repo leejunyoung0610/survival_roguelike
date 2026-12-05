@@ -19,7 +19,14 @@ namespace LoveSurvival.Sim
     ///   coin        — uniformly random on perspective cards. The baseline for "reading beats random".
     /// A card without the stance falls back to the history rule.
     /// </summary>
-    public sealed class PerspectivePolicy : IPolicy
+    /// <summary>A policy whose decisions can be replayed: snapshot and restore every random stream it draws from.</summary>
+    public interface IReplayable
+    {
+        ulong[] SaveRng();
+        void RestoreRng(ulong[] states);
+    }
+
+    public sealed class PerspectivePolicy : IPolicy, IReplayable
     {
         readonly SmartPolicy _base;
         readonly IRandom _r;
@@ -33,6 +40,10 @@ namespace LoveSurvival.Sim
         }
 
         public string Name { get { return _name; } }
+        /// <summary>Whether this strategy may use the face cue (public). Everything else about the draw is hidden.</summary>
+        public bool SeesFace { get { return _name == "reader"; } }
+        public ulong[] SaveRng() { return new[] { _base.Rng.State, _r.State }; }
+        public void RestoreRng(ulong[] st) { _base.Rng.State = st[0]; _r.State = st[1]; }
         public void OnWeekStart(GameSession s) { _base.OnWeekStart(s); }
         public ActionChoice PickAction(GameSession s) { return _base.PickAction(s); }
         public double MinigameScore(GameSession s, MinigameDef spec) { return _base.MinigameScore(s, spec); }
@@ -65,10 +76,95 @@ namespace LoveSurvival.Sim
     }
 
     /// <summary>
+    /// Deliberately cheating strategy: reads the drawn perspective and takes the best outcome under it.
+    /// Exists only so the leak check can prove it catches a cheat (mutation test).
+    /// </summary>
+    public sealed class PeekPolicy : IPolicy, IReplayable
+    {
+        readonly SmartPolicy _base;
+        public PeekPolicy(int seed) { _base = new SmartPolicy(seed, "peek"); }
+        public string Name { get { return "peek"; } }
+        public ulong[] SaveRng() { return new[] { _base.Rng.State }; }
+        public void RestoreRng(ulong[] st) { _base.Rng.State = st[0]; }
+        public void OnWeekStart(GameSession s) { _base.OnWeekStart(s); }
+        public ActionChoice PickAction(GameSession s) { return _base.PickAction(s); }
+        public double MinigameScore(GameSession s, MinigameDef spec) { return _base.MinigameScore(s, spec); }
+        public int PickChoice(GameSession s)
+        {
+            var inst = s.State.Current;
+            if (inst.Mode == null) return _base.PickChoice(s);
+            var card = s.CurrentCard;
+            int best = inst.Visible[0];
+            double bestV = double.MinValue;
+            foreach (int i in inst.Visible)
+            {
+                var fx = s.ModeOutcomeFor(card.Choices[i], inst.Mode);
+                double v = fx != null && fx["affection"] != null ? JsonUtil.AsDouble(fx["affection"]) : 0;
+                if (v > bestV) { bestV = v; best = i; }
+            }
+            return best;
+        }
+    }
+
+    /// <summary>
+    /// Hidden-perspective leak check (기획서 0-3: the draw is hidden from the player). Wraps a strategy; at every
+    /// perspective decision it swaps the drawn perspective for each other eligible one — with the same face when the
+    /// strategy may read faces — and replays the decision with the same randomness. A different pick means the
+    /// strategy used something the player cannot see. The run itself continues exactly as without the check.
+    /// </summary>
+    public sealed class LeakCheck : IPolicy
+    {
+        readonly IPolicy _p;
+        readonly bool _sameFace;
+        public int Decisions, Swaps, Leaks, Pinned;   // Pinned: no other eligible perspective to swap in (the cue fixes it)
+        public string FirstLeak;
+
+        public LeakCheck(IPolicy p, bool sameFace) { _p = p; _sameFace = sameFace; }
+        public string Name { get { return _p.Name; } }
+        public void OnWeekStart(GameSession s) { _p.OnWeekStart(s); }
+        public ActionChoice PickAction(GameSession s) { return _p.PickAction(s); }
+        public double MinigameScore(GameSession s, MinigameDef spec) { return _p.MinigameScore(s, spec); }
+
+        public int PickChoice(GameSession s)
+        {
+            var inst = s.State.Current;
+            if (inst.Mode == null) return _p.PickChoice(s);
+            var r = (IReplayable)_p;
+            var card = s.CurrentCard;
+            string drawn = inst.Mode;
+            var drawnDef = GameSession.FindMode(card, drawn);
+            var snap = r.SaveRng();
+            int pick = _p.PickChoice(s);
+            var after = r.SaveRng();
+            Decisions++;
+            int before = Swaps;
+            foreach (var m in card.Modes)
+            {
+                if (m.Id == drawn || s.ModeWeight(m) <= 0) continue;
+                if (_sameFace && m.Face != drawnDef.Face) continue;
+                inst.Mode = m.Id;
+                r.RestoreRng(snap);
+                int alt;
+                try { alt = _p.PickChoice(s); }
+                finally { inst.Mode = drawn; }
+                Swaps++;
+                if (alt != pick)
+                {
+                    Leaks++;
+                    if (FirstLeak == null) FirstLeak = card.Id + ": " + drawn + "→" + m.Id + " 선택 " + (pick + 1) + "→" + (alt + 1);
+                }
+            }
+            if (Swaps == before) Pinned++;
+            r.RestoreRng(after);
+            return pick;
+        }
+    }
+
+    /// <summary>
     /// --modes: the 0-3 checks. Plays the five strategies on the same seeds and reports flips (a result tier other than
-    /// the one that choice most often gives), turn rates, and an exhaustive per-profile dominance table: for each
-    /// combination of the traits a card's perspectives read, every history that card can see (facts, impressions,
-    /// forecast, affection) — does one answer win in all of them?
+    /// the one that choice most often gives), turn rates, a hidden-perspective leak check (fails the run), and an
+    /// exhaustive per-profile dominance table (warns): for each combination of the traits a card's perspectives read,
+    /// every history that card can see (facts, impressions, flags, forecast, affection) — does one answer win in all?
     /// </summary>
     public static class ModesReport
     {
@@ -83,11 +179,29 @@ namespace LoveSurvival.Sim
 
             // ---- play
             var byStrategy = new Dictionary<string, List<RunResult>>();
+            var leaks = new Dictionary<string, LeakCheck>();
             foreach (var p in Strategies)
             {
                 var list = new List<RunResult>(runs);
-                for (int i = 0; i < runs; i++) list.Add(Runner.Play(data, seed0 + i, new PerspectivePolicy(seed0 + i, p)));
+                var total = new LeakCheck(null, false);
+                for (int i = 0; i < runs; i++)
+                {
+                    var pol = new PerspectivePolicy(seed0 + i, p);
+                    var lc = new LeakCheck(pol, pol.SeesFace);
+                    list.Add(Runner.Play(data, seed0 + i, lc));
+                    total.Decisions += lc.Decisions; total.Swaps += lc.Swaps; total.Leaks += lc.Leaks; total.Pinned += lc.Pinned;
+                    if (total.FirstLeak == null) total.FirstLeak = lc.FirstLeak;
+                }
                 byStrategy[p] = list;
+                leaks[p] = total;
+            }
+            // Mutation test: a strategy that peeks at the draw must be caught, or the leak check proves nothing.
+            var peek = new LeakCheck(null, true);
+            for (int i = 0; i < Math.Min(runs, 300); i++)
+            {
+                var lc = new LeakCheck(new PeekPolicy(seed0 + i), true);
+                Runner.Play(data, seed0 + i, lc);
+                peek.Decisions += lc.Decisions; peek.Swaps += lc.Swaps; peek.Leaks += lc.Leaks;
             }
             int warnings = byStrategy.Values.SelectMany(l => l).Sum(r => r.Warnings.Count);
 
@@ -155,6 +269,24 @@ namespace LoveSurvival.Sim
             Console.WriteLine("  (참고) 기억만 하는 전략: history " + Pct(turnRate["history"]) + " = ×" + hRatio.ToString("0.00"));
             report["targets"] = new { readerOverCoin = ratio, historyOverCoin = hRatio };
 
+            // ---- hidden-perspective leak check (a failure, unlike the tuning targets)
+            Console.WriteLine();
+            Console.WriteLine("숨은 관점 누출 검사 (뽑힌 관점을 바꿔 끼워도 선택이 같아야 한다. reader는 같은 표정끼리만 바꿈)");
+            int leakTotal = 0;
+            foreach (var p in Strategies)
+            {
+                var l = leaks[p];
+                leakTotal += l.Leaks;
+                Console.WriteLine("  " + p.PadRight(12) + "결정 " + l.Decisions + " · 바꿔 끼움 " + l.Swaps + " · 누출 " + l.Leaks
+                                  + (p == "reader" ? " · 표정만으로 관점이 하나로 정해진 결정 " + l.Pinned + " (" + Pct(l.Decisions > 0 ? l.Pinned / (double)l.Decisions : 0) + ")" : "")
+                                  + (l.FirstLeak != null ? "  (예: " + l.FirstLeak + ")" : ""));
+            }
+            bool caught = peek.Leaks > 0;
+            Console.WriteLine("  검사 자체 확인: 관점을 몰래 읽는 전략(peek)은 " + peek.Swaps + "번 중 " + peek.Leaks + "번 잡힘" + (caught ? "  ✓" : "  ✗ 검사가 누출을 못 잡음"));
+            Console.WriteLine(leakTotal == 0 && caught ? "✓ 숨은 관점 누출 0" : "✗ 숨은 관점 누출 검사 실패");
+            report["leaks"] = Strategies.ToDictionary(p => p, p => new { leaks[p].Decisions, leaks[p].Swaps, leaks[p].Leaks, leaks[p].Pinned });
+            report["leakCheckCatchesPeek"] = new { peek.Swaps, peek.Leaks };
+
             // ---- exhaustive dominance per profile × history
             Console.WriteLine();
             Console.WriteLine("════════ 프로필별 지배 검사 (이력을 바꿔 봐도 한 답이 늘 이기나) ════════");
@@ -175,10 +307,13 @@ namespace LoveSurvival.Sim
                 Console.WriteLine("\nreport → " + jsonOut);
             }
             Console.WriteLine(warnings == 0 ? "\nwarnings: 0" : "\nWARNINGS: " + warnings);
-            if (flagged > 0) Console.WriteLine("✗ 수정 필요: '늘 맞춤'이 모든 이력에서 이기는 프로필 " + flagged + "개 (기획서 0-3 기준)");
+            // Dominance is a warning: a character may consistently welcome being accommodated (허용한 캐릭터 차이).
+            // When it fires, change the histories that should matter for that profile and let a person decide.
+            if (flagged > 0) Console.WriteLine("⚠ 경고: '늘 맞춤'이 모든 이력에서 이기는 프로필 " + flagged + "개 — 그 프로필에서 중요해야 할 이력을 바꿔 보고 사람이 판단");
             else Console.WriteLine("✓ '늘 맞춤'이 모든 이력에서 이기는 프로필 없음");
             if (warnings > 0) return 1;
-            return flagged > 0 ? 3 : 0;
+            if (leakTotal > 0 || !caught) return 4;
+            return 0;
         }
 
         sealed class Rec { public string Card, Mode, Tier, Key; public int Choice; }
