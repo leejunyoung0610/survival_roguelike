@@ -40,6 +40,13 @@ namespace LoveSurvival.UnityView
         Vector2 _scroll;
         bool _showOdds;
         bool _showHidden;
+
+        /// <summary>
+        /// Odds, hidden traits and save/load are for the developer. A tester who taps 숨김 정보 sees the hidden perspective
+        /// before choosing, and 불러오기 undoes a choice they regret — both spoil the phone-test questions (현황 탭).
+        /// Shown in the editor and in Development builds (LoveSurvival ▸ Android 개발 APK); a tester APK has none of them.
+        /// </summary>
+        static bool DevControls { get { return UnityEngine.Debug.isDebugBuild; } }
         MinigameRunner _minigame;
         int _lastSeed;
         StageModel _stage;
@@ -819,8 +826,11 @@ namespace LoveSurvival.UnityView
         void DrawLog(GameSession s)
         {
             GUILayout.BeginHorizontal();
-            _showOdds = GUILayout.Toggle(_showOdds, "판정 확률", _button);
-            _showHidden = GUILayout.Toggle(_showHidden, "숨김 정보", _button);
+            if (DevControls)
+            {
+                _showOdds = GUILayout.Toggle(_showOdds, "판정 확률", _button);
+                _showHidden = GUILayout.Toggle(_showHidden, "숨김 정보", _button);
+            }
             if (_boot.Haptics != null)
             {
                 bool on = _boot.Haptics.Enabled;
@@ -834,13 +844,22 @@ namespace LoveSurvival.UnityView
                 if (next != on) _boot.Analytics.Enabled = next;
             }
             GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("저장", _button)) _boot.SaveToPrefs();
-            if (GUILayout.Button("불러오기", _button)) _boot.LoadFromPrefs();
-            if (GUILayout.Button("새 게임", _button)) _boot.NewRun();
-            GUILayout.EndHorizontal();
-            GUILayout.Label("seed " + s.State.Seed + " · tension " + s.State.Tension + " · 센스 " + s.State.Stat("sense") + " · 스펙 " + s.State.Stat("career")
-                            + (_boot.Content != null ? " · 콘텐츠 " + _boot.Content.Source + " v" + _boot.Content.Version : ""), _small);
+            string content = _boot.Content != null ? " · 콘텐츠 " + _boot.Content.Source + " v" + _boot.Content.Version : "";
+            if (DevControls)
+            {
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("저장", _button)) _boot.SaveToPrefs();
+                if (GUILayout.Button("불러오기", _button)) _boot.LoadFromPrefs();
+                if (GUILayout.Button("새 게임", _button)) _boot.NewRun();
+                GUILayout.EndHorizontal();
+                GUILayout.Label("seed " + s.State.Seed + " · tension " + s.State.Tension + " · 센스 " + s.State.Stat("sense") + " · 스펙 " + s.State.Stat("career")
+                                + content, _small);
+            }
+            else
+            {
+                // Seed and content version only: enough to reproduce a bug report, nothing about her hidden side.
+                GUILayout.Label("seed " + s.State.Seed + content, _small);
+            }
             for (int i = _log.Count - 1; i >= 0 && i >= _log.Count - 80; i--) GUILayout.Label(_log[i], _small);
         }
     }

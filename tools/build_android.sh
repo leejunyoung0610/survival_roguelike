@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Android test APK for the phone test (기획서 현황 탭: 다음 작업 1순위). Run on the computer that has Unity.
 #
-#   tools/build_android.sh             → unity/Builds/Android/lovesurvival-test-c<content>-<time>.apk
+#   tools/build_android.sh             → unity/Builds/Android/lovesurvival-test-c<content>-<time>.apk (for testers)
+#   tools/build_android.sh --dev       → …/lovesurvival-dev-…apk: Development build, keeps 숨김 정보·판정 확률·저장/불러오기
 #   tools/build_android.sh --install   → also installs it on the phone connected over USB (USB debugging on)
+# Give testers the test APK only: the hidden-perspective peek and reload would spoil the phone-test questions.
 #
 # Needs: Unity <version in unity/ProjectSettings/ProjectVersion.txt> with Android Build Support (OpenJDK, Android SDK &
 # NDK Tools) from Unity Hub, Python 3, and — only the first time, for the generated placeholder art — rsvg-convert
@@ -13,7 +15,14 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PROJECT="$ROOT/unity"
 INSTALL=0
-[[ "${1:-}" == "--install" ]] && INSTALL=1
+METHOD=TestApk
+for arg in "$@"; do
+  case "$arg" in
+    --install) INSTALL=1 ;;
+    --dev) METHOD=DevApk ;;
+    *) echo "usage: tools/build_android.sh [--dev] [--install]" >&2; exit 2 ;;
+  esac
+done
 
 fail() { echo "✗ $*" >&2; exit 1; }
 
@@ -66,7 +75,7 @@ mkdir -p "$PROJECT/Builds/Android"
 LOG="$PROJECT/Builds/Android/build.log"
 echo "… building (IL2CPP; the first build takes several minutes). Log: $LOG"
 if ! "$UNITY" -batchmode -quit -projectPath "$PROJECT" -buildTarget Android \
-     -executeMethod LoveSurvival.EditorTools.BuildAndroid.TestApk -logFile "$LOG"; then
+     -executeMethod "LoveSurvival.EditorTools.BuildAndroid.$METHOD" -logFile "$LOG"; then
   grep -E "error|Error|\[BuildAndroid\]" "$LOG" | tail -30 >&2 || true
   fail "build failed — full log: $LOG"
 fi

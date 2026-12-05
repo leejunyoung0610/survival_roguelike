@@ -10,9 +10,12 @@ using UnityEngine;
 namespace LoveSurvival.EditorTools
 {
     /// <summary>
-    /// Android test APK for the phone test (현황 탭: 다음 작업 1순위).
-    ///   Menu:     LoveSurvival ▸ Android 테스트 APK 빌드
-    ///   Terminal: tools/build_android.sh   (runs this in batch mode, exit code 1 on failure)
+    /// Android APKs for the phone test (현황 탭: 다음 작업 1순위).
+    ///   Menu:     LoveSurvival ▸ Android 테스트 APK 빌드 (테스터용)   → lovesurvival-test-…apk, release build
+    ///             LoveSurvival ▸ Android 개발 APK 빌드 (디버그 버튼)  → lovesurvival-dev-…apk, Development build
+    ///   Terminal: tools/build_android.sh [--dev]   (runs this in batch mode, exit code 1 on failure)
+    /// The tester build has no 숨김 정보 / 판정 확률 / 저장·불러오기 / 새 게임 in the log tab (DebugPlayUI.DevControls
+    /// follows Debug.isDebugBuild): a tester who peeks at the hidden perspective or reloads after a bad answer spoils the test.
     /// What it settles for a sideloaded test build:
     ///   - IL2CPP + ARM64 (Mono cannot build ARM64, which this project targets)
     ///   - portrait (the debug play screen is a phone-shaped column)
@@ -28,21 +31,35 @@ namespace LoveSurvival.EditorTools
         const string TestProductName = "연애 생존기";
         const string OutputFolder = "Builds/Android";
 
-        [MenuItem("LoveSurvival/Android 테스트 APK 빌드")]
+        [MenuItem("LoveSurvival/Android 테스트 APK 빌드 (테스터용)")]
         public static void TestApkFromMenu()
         {
-            string path = Build();
+            string path = Build(dev: false);
+            if (path != null) EditorUtility.RevealInFinder(path);
+        }
+
+        [MenuItem("LoveSurvival/Android 개발 APK 빌드 (디버그 버튼)")]
+        public static void DevApkFromMenu()
+        {
+            string path = Build(dev: true);
             if (path != null) EditorUtility.RevealInFinder(path);
         }
 
         /// <summary>Batch-mode entry: -executeMethod LoveSurvival.EditorTools.BuildAndroid.TestApk</summary>
         public static void TestApk()
         {
-            string path = Build();
+            string path = Build(dev: false);
             if (Application.isBatchMode) EditorApplication.Exit(path != null ? 0 : 1);
         }
 
-        static string Build()
+        /// <summary>Batch-mode entry: -executeMethod LoveSurvival.EditorTools.BuildAndroid.DevApk</summary>
+        public static void DevApk()
+        {
+            string path = Build(dev: true);
+            if (Application.isBatchMode) EditorApplication.Exit(path != null ? 0 : 1);
+        }
+
+        static string Build(bool dev)
         {
             string problem = Preflight();
             if (problem != null)
@@ -73,7 +90,7 @@ namespace LoveSurvival.EditorTools
 
             string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             string content = ContentVersion();
-            string file = "lovesurvival-test-c" + content + "-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".apk";
+            string file = "lovesurvival-" + (dev ? "dev" : "test") + "-c" + content + "-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".apk";
             Directory.CreateDirectory(OutputFolder);
             string output = Path.Combine(OutputFolder, file);
 
@@ -83,7 +100,8 @@ namespace LoveSurvival.EditorTools
                 locationPathName = output,
                 target = BuildTarget.Android,
                 targetGroup = BuildTargetGroup.Android,
-                options = BuildOptions.None,
+                // Development shows the debug controls (and Unity's "Development Build" mark); the tester build does not.
+                options = dev ? BuildOptions.Development : BuildOptions.None,
             };
             Debug.Log("[BuildAndroid] building " + output + " (" + scenes.Length + " scene(s), content v" + content + ")");
             BuildReport report = BuildPipeline.BuildPlayer(options);

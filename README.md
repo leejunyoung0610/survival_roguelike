@@ -132,13 +132,19 @@ python3 ../tools/validate.py --verbose               # 데이터 검사 (오류�
 ### Android 테스트 APK (폰 테스트용)
 
 ```bash
-tools/build_android.sh             # unity/Builds/Android/lovesurvival-test-c<콘텐츠 버전>-<시각>.apk
+tools/build_android.sh             # unity/Builds/Android/lovesurvival-test-c<콘텐츠 버전>-<시각>.apk (테스터용)
+tools/build_android.sh --dev       # lovesurvival-dev-…apk (개발용, 디버그 버튼 포함)
 tools/build_android.sh --install   # USB로 연결한 폰(USB 디버깅 켬)에 바로 설치
 ```
 
+- **테스터에게는 test APK만 준다.** dev APK의 로그 탭에는 '숨김 정보'·'판정 확률'·'저장/불러오기'·'새 게임'이 있다.
+  숨은 관점을 미리 보거나, 나쁜 결과 뒤에 불러오기로 되돌리면 폰 테스트 질문이 의미를 잃는다.
+  두 빌드의 차이는 Unity의 Development 빌드 여부(`Debug.isDebugBuild`)뿐이고, 에디터에서는 항상 개발용처럼 보인다.
+
 - 필요한 것: Unity 6000.3.30f1 + Android Build Support(OpenJDK, Android SDK & NDK Tools), Python 3, 첫 빌드 때만
   임시 그림용 `rsvg-convert`(macOS: `brew install librsvg`). 빌드하는 동안 에디터에서 이 프로젝트를 닫아 둔다.
-- 에디터 메뉴로도 된다: **LoveSurvival ▸ Android 테스트 APK 빌드** (`Assets/Editor/BuildAndroid.cs`). IL2CPP + ARM64,
+- 에디터 메뉴로도 된다: **LoveSurvival ▸ Android 테스트 APK 빌드 (테스터용)** / **Android 개발 APK 빌드 (디버그 버튼)**
+  (`Assets/Editor/BuildAndroid.cs`). IL2CPP + ARM64,
   세로 화면, 디버그 키 서명 APK. 앱 ID가 비어 있으면 테스트용 `dev.lovesurvival.slicetest`를 쓴다(출시 ID는 따로 정한다).
 - 폰 테스트 순서(기획서 현황 탭 판단 3): 자연스럽게 한 판 → 끝 화면의 **지정 장면** 버튼으로 같은 소나기 장면.
   지정 장면은 저장 슬롯을 건드리지 않고, 분석 이벤트도 `scenario_*`로 따로 남는다.
