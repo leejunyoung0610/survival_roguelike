@@ -341,9 +341,43 @@ namespace LoveSurvival.Core
             if (s == null) throw new InvalidOperationException("empty save");
             State = s;
             Rng = new SeededRandom(1) { State = s.RngState };
+            FillMissingLooks();
             _events.Clear();
             _pendingEnding = null;
             _pendingFinalCheck = false;
+        }
+
+        /// <summary>
+        /// A save made before a look part existed has no value for it. "preset" (the real character art, b6ed1dc) is the
+        /// case that bit: a 2026-12-03 save loaded in the editor kept drawing her from placeholder parts.
+        /// Missing parts are picked from the run seed with an RNG of their own, so the game's RNG state, replays and
+        /// save/load equality are untouched, and loading the same save twice gives the same look.
+        /// </summary>
+        void FillMissingLooks()
+        {
+            var her = State.Her;
+            if (her == null || Data.HerGen == null) return;
+            var parts = new List<string>(Data.HerGen.Looks.Keys);
+            parts.Sort(StringComparer.Ordinal);
+            foreach (var part in parts)
+            {
+                var variants = Data.HerGen.Looks[part];
+                if (variants.Count == 0 || her.Look.ContainsKey(part)) continue;
+                var rng = new SeededRandom(StableHash((ulong)(uint)State.Seed, part));
+                her.Look[part] = rng.Pick(variants);
+            }
+        }
+
+        /// <summary>FNV-1a over the seed and the part name (string.GetHashCode differs between runs on .NET).</summary>
+        static ulong StableHash(ulong seed, string text)
+        {
+            ulong h = 14695981039346656037UL ^ seed;
+            foreach (char c in text)
+            {
+                h ^= c;
+                h *= 1099511628211UL;
+            }
+            return h;
         }
 
         // ------------------------------------------------------------ guards

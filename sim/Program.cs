@@ -398,6 +398,39 @@ namespace LoveSurvival.Sim
             }
             check(saveOk, "save/load at week 3 card phase reproduces the uninterrupted run");
 
+            // 2b. A save from before a look part existed (no "preset": 2026-12-03) gets one from the seed on load,
+            //     the same one every time, without touching the game RNG — and the run continues identically.
+            {
+                int filled = 0, unstable = 0, rngMoved = 0, diverged = 0, total = 0;
+                var presets = data.HerGen.Looks["preset"];
+                for (int sd = 200; sd < 400; sd++)
+                {
+                    var straight = Runner.Play(data, sd, new SmartPolicy(sd), log: true);
+                    var pol = new SmartPolicy(sd);
+                    var s1 = new GameSession(data);
+                    s1.StartRun(sd);
+                    var head = Runner.Play(data, sd, pol, log: true, stopAt: x => x.State.Week == 2 && x.State.Phase == Phase.Cards, resume: s1);
+                    if (s1.IsEnded) continue;
+                    total++;
+                    var jo = Newtonsoft.Json.Linq.JObject.Parse(s1.SaveJson());
+                    ((Newtonsoft.Json.Linq.JObject)jo["Her"]["Look"]).Remove("preset");
+                    string old = jo.ToString(Formatting.None);
+                    var a = new GameSession(data); a.LoadJson(old);
+                    var b = new GameSession(data); b.LoadJson(old);
+                    string pa, pb;
+                    a.State.Her.Look.TryGetValue("preset", out pa);
+                    b.State.Her.Look.TryGetValue("preset", out pb);
+                    if (pa != null && presets.Contains(pa)) filled++;
+                    if (pa != pb) unstable++;
+                    if (a.Rng.State != s1.Rng.State) rngMoved++;
+                    var tail = Runner.Play(data, sd, pol, log: true, resume: a);
+                    if (!head.Log.Concat(tail.Log).SequenceEqual(straight.Log) || tail.Ending != straight.Ending) diverged++;
+                }
+                check(total > 0 && filled == total && unstable == 0 && rngMoved == 0 && diverged == 0,
+                      "old save without a look preset: " + filled + "/" + total + " get one on load, same twice, RNG untouched, run identical"
+                      + (unstable + rngMoved + diverged > 0 ? " — unstable " + unstable + ", rng moved " + rngMoved + ", diverged " + diverged : ""));
+            }
+
             // 3. Korean particles.
             check(Strings.Particle("지은", "이가") == "이" && Strings.Particle("수아", "이가") == "가"
                   && Strings.Particle("윤서", "을를") == "를" && Strings.Particle("혜원", "과와") == "과", "josa (이/가, 을/를, 과/와)");
