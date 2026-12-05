@@ -373,8 +373,9 @@ namespace LoveSurvival.UnityView
         }
 
         /// <summary>
-        /// Title row + four stat bars, measured from the styles. A fixed 112 hid the fourth bar (외모) under the stage
-        /// card in the first editor run (Unity 6.3, macOS): the Korean font's line height is taller than assumed.
+        /// First-frame guess for the title row + four stat bars; Header() replaces it with the height it really used.
+        /// A fixed 112 hid the fourth bar (외모) under the stage card in the first editor run (Unity 6.3, macOS).
+        /// The guess errs tall so the first frame never hides a bar.
         /// </summary>
         float HeaderHeight()
         {
@@ -471,6 +472,13 @@ namespace LoveSurvival.UnityView
             Bar(s, "stress", UiSkin.Stress);
             Bar(s, "stamina", UiSkin.Stamina);
             Bar(s, "looks", UiSkin.Looks);
+            // The style estimate (HeaderHeight) runs ~40 px tall because layout margins collapse; after the first paint
+            // the header takes the height it actually used, so the stage card sits right under the last bar.
+            if (Event.current.type == EventType.Repaint)
+            {
+                float used = Mathf.Ceil(GUILayoutUtility.GetLastRect().yMax + 4f);
+                if (Mathf.Abs(used - _headerH) >= 1f) _headerH = used;
+            }
         }
 
         void Bar(GameSession s, string stat, Color c)
