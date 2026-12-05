@@ -12,6 +12,11 @@ unity/[Ll]ogs/
 unity/[Uu]ser[Ss]ettings/
 unity/*.csproj
 unity/*.sln
+unity/*.slnx
+# Android build intermediates (Unity 6.3 writes them next to the project)
+unity/.utmp/
+# Unity 6.3 writes an obfuscated Package Manager policy blob on open; it is regenerated per machine and not reviewed, so not committed.
+unity/ProjectSettings/PackageManager.policy
 .DS_Store
 __pycache__/
 # content signing keys never go in the repo (tools/content/pack.py keygen writes them to ~/.lovesurvival)

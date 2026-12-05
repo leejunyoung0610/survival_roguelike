@@ -85,7 +85,9 @@ namespace LoveSurvival.EditorTools
                 return null;
             }
             string full = Path.GetFullPath(output);
-            Debug.Log("[BuildAndroid] OK " + full + " · " + (summary.totalSize / (1024 * 1024)) + " MB · " + summary.totalTime);
+            // summary.totalSize counts the uncompressed build output (1,146 MB for a 96.8 MB APK), so report the file itself.
+            double apkMb = new FileInfo(full).Length / 1_000_000.0;
+            Debug.Log("[BuildAndroid] OK " + full + " · APK " + apkMb.ToString("0.0") + " MB · " + summary.totalTime);
             return full;
         }
 

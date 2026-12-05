@@ -31,7 +31,7 @@
 
 ```
 unity/                         ← Unity 6 프로젝트 (Hub에서 이 폴더를 연다)
-  Packages/ ProjectSettings/   Unity 설정 (6000.0.53f1, Universal 2D, Newtonsoft 3.2.1)
+  Packages/ ProjectSettings/   Unity 설정 (6000.3.30f1, Universal 2D, Newtonsoft 3.2.2)
 unity/Assets/
   StreamingAssets/data/        ← 게임 데이터 전부 (JSON, 코드 수정 없이 콘텐츠 추가)
     manifest.json              파일 목록 (카드 팩·언어 추가 = 여기에 한 줄)
@@ -117,7 +117,8 @@ python3 ../tools/validate.py --verbose               # 데이터 검사 (오류�
 
 `unity/` 폴더가 그대로 Unity 6 프로젝트다 (Universal 2D 템플릿, Newtonsoft 패키지 포함).
 
-1. Unity Hub에서 **Unity 6000.0.53f1**을 설치한다. 다른 6000.0.x 버전으로도 열리지만 버전 변경 확인 창이 뜬다.
+1. Unity Hub에서 **Unity 6.3 LTS (6000.3.30f1)**을 설치한다. Android 빌드까지 하려면 Android Build Support(OpenJDK, Android SDK & NDK Tools) 모듈을 같이 고른다.
+   다른 6000.3.x 버전으로도 열리지만 버전 변경 확인 창이 뜬다. 6000.0.x에서 6.3으로 올린 이유는 아래 "Unity 버전".
 2. `git clone https://github.com/leejunyoung0610/survival_roguelike.git`
    → 저장소 폴더에서 `python3 tools/art/build_art.py`로 임시 그림을 만든다 (저장소에 그림이 없다. 위 "에디터 없이" 참고).
    그녀 일러스트가 있으면 `art_private/her/`에 넣고 `python3 tools/art/import_private.py`.
@@ -135,7 +136,7 @@ tools/build_android.sh             # unity/Builds/Android/lovesurvival-test-c<�
 tools/build_android.sh --install   # USB로 연결한 폰(USB 디버깅 켬)에 바로 설치
 ```
 
-- 필요한 것: Unity 6000.0.53f1 + Android Build Support(OpenJDK, Android SDK & NDK Tools), Python 3, 첫 빌드 때만
+- 필요한 것: Unity 6000.3.30f1 + Android Build Support(OpenJDK, Android SDK & NDK Tools), Python 3, 첫 빌드 때만
   임시 그림용 `rsvg-convert`(macOS: `brew install librsvg`). 빌드하는 동안 에디터에서 이 프로젝트를 닫아 둔다.
 - 에디터 메뉴로도 된다: **LoveSurvival ▸ Android 테스트 APK 빌드** (`Assets/Editor/BuildAndroid.cs`). IL2CPP + ARM64,
   세로 화면, 디버그 키 서명 APK. 앱 ID가 비어 있으면 테스트용 `dev.lovesurvival.slicetest`를 쓴다(출시 ID는 따로 정한다).
@@ -143,10 +144,20 @@ tools/build_android.sh --install   # USB로 연결한 폰(USB 디버깅 켬)에 
   지정 장면은 저장 슬롯을 건드리지 않고, 분석 이벤트도 `scenario_*`로 따로 남는다.
 - 판이 끝나면 **이번 판 기록 (인터뷰용)**: 카드마다 고른 답, 관점 카드의 결과 단계와 그날의 관점, 그녀의 첫 대답.
   같은 내용이 폰의 앱 파일 폴더 `test_records/`(Android: `Android/data/<앱 ID>/files/test_records`)에 저장되고 복사 버튼도 있다.
+- 입력 방식은 **Input Manager (Old)** 로 둔다 (Player Settings ▸ Active Input Handling). 지금 화면은 IMGUI(`OnGUI`)라서
+  Input System 패키지만 켜면 폰 터치가 들어오지 않고, 'Both'로 두면 Android 빌드 때 경고 창이 뜬다.
+  프로젝트를 열 때 Input System이 'Enable & Restart'를 물으면 **Don't Enable**. 화면을 uGUI나 UI Toolkit으로 옮길 때 Input System으로 바꾼다.
+
+### Unity 버전
+
+- 2026-12-06에 6000.0.53f1 → **6.3 LTS (6000.3.30f1)**. 53f1에는 Android 모듈이 없었고, Unity Hub가 53f1에 보안 경고를 붙인다
+  (CVE-2025-59489, 6.0 계열은 6000.0.58f2에서 수정). 6.0 LTS 지원은 2026년 10월에 끝났고, 6.3 LTS는 2027년 12월까지 지원된다.
+- 업그레이드로 바뀐 것: 패키지 (URP 17.0.4 → 17.3.0, Input System 1.14.0 → 1.20.1, Newtonsoft 3.2.1 → 3.2.2 등),
+  Android 최소 SDK 23 → 25 (Android 7.1 이상). 게임 코드는 바꾸지 않았다.
 
 자동 생성을 끄려면 씬에 `GameBootstrap`을 직접 두거나 `GameBootstrap.AutoCreate = false`.
 다른 Unity 프로젝트에 엔진만 옮길 때는 `unity/Assets/Scripts`, `StreamingAssets`, `Plugins`, `link.xml`을 복사하고
-Package Manager → **+** → Install package by name… → `com.unity.nuget.newtonsoft-json` (3.2.1)을 추가한다.
+Package Manager → **+** → Install package by name… → `com.unity.nuget.newtonsoft-json` (3.2.2)을 추가한다.
 빠뜨리면 `JObject`/`JsonSerializer`를 못 찾는 오류가 수십 개 나온다.
 
 ## 그림: 주인공은 액자 밖 졸라맨, 그녀는 카드 안 일러스트
@@ -224,7 +235,8 @@ Package Manager → **+** → Install package by name… → `com.unity.nuget.ne
 | 원격 팩 다운로드·분석 전송을 실제 서버/기기에서 | **미확인** (호스팅 주소·키 미설정, 기본 꺼짐) |
 | 데이터 검사기 (그림 누락·폰트 글자 범위 포함) | 오류 0, 경고 0 |
 | 카드 레이아웃(카드 안 그녀·액자 밖 주인공)을 Unity에서 직접 보기 | **미확인** (UnityEngine 참조 DLL 타입 체크와 시뮬레이터 렌더링까지만 확인) |
-| 실제 Unity 에디터에서 실행 | Unity 6.0 (6000.0.53f1), macOS, Universal 2D 템플릿에서 오류 0으로 실행 확인 (2026-12-03) |
+| 실제 Unity 에디터에서 실행 | Unity 6.3 LTS (6000.3.30f1), macOS: 프로젝트 업그레이드 후 컴파일 오류 0, Play에서 행동 2회 → 첫 카드까지 콘솔 오류·경고 0 (2026-12-06). 이전 슬라이스는 6000.0.53f1에서 실행 (2026-12-03) |
+| Android APK 빌드 | 6000.3.30f1, IL2CPP·ARM64, 96.8MB, minSdk 25 · targetSdk 36 (2026-12-06). 실기기 설치·플레이는 **미확인** |
 | 실기기 진동 | **미확인** |
 
 참조 DLL 패키지에는 모바일 전용 `Handheld` 클래스가 빠져 있어서, 타입 체크용으로만 `sim/UnityCheck/MobileStubs.cs`를 쓴다 (Assets에는 넣지 않는다).
