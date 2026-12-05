@@ -87,6 +87,8 @@ class Data:
         self.endings = (g("endings", "endings.json")).get("endings", [])
         self.beats = (g("beats", "beats.json")).get("beats", [])
         self.haptics = g("haptics", "haptics.json")
+        # Designated test scenes (optional file, 현황 탭 판단 3)
+        self.scenarios = (load_json(os.path.join(root, m["scenarios"]), rep) or {}).get("scenarios", []) if m.get("scenarios") else []
         self.cards = []
         for path in m.get("cards", []):
             doc = load_json(os.path.join(root, path), rep) or {}
@@ -604,8 +606,13 @@ def main():
     if not finals_without_when:
         rep.warn("endings", "no unconditional 'final' ending — engine falls back to friend_zone")
     check_effects(d, "config.weekly.effects", d.config.get("weekly", {}).get("effects"))
-    for k in ("ui.week",):
+    # Keys the code builds at run time (no card names them, so check them here).
+    for k in ("ui.week", "ui.weather.check", "ui.weather.chance", "ui.weather.umbrella", "ui.weather.packed",
+              "ui.scenarios", "ui.scenario.ended", "ui.scenario.again", "ui.scenario.back",
+              "ui.record.title", "ui.record.copy", "ui.record.saved"):
         check_string(d, "ui", k)
+    for t in TIERS:
+        check_string(d, "tier", f"tier.{t}")
 
     for c in d.cards:
         check_card(d, c)
@@ -631,6 +638,45 @@ def main():
             d.flags_read[b["doneFlag"]].add(w)
         if b.get("position") not in (None, "last"):
             rep.err(w, f"position '{b.get('position')}'")
+
+    # Designated test scenes: a fixed situation around one card (flags and counters set here are test setup, not
+    # content writes, so they do not count as "recorded somewhere").
+    seen = set()
+    for sc in d.scenarios:
+        w = f"scenario.{sc.get('id')}"
+        if sc.get("id") in seen:
+            rep.err(w, "duplicate id")
+        seen.add(sc.get("id"))
+        if sc.get("card") not in d.card_ids:
+            rep.err(w, f"unknown card '{sc.get('card')}'")
+        check_string(d, w, sc.get("title"))
+        week = sc.get("week", 1)
+        if not (isinstance(week, int) and 1 <= week <= d.config.get("weeks", 4)):
+            rep.err(w, f"week {week} outside 1..{d.config.get('weeks', 4)}")
+        if sc.get("stage") and sc["stage"] not in d.stage_ids:
+            rep.err(w, f"unknown stage '{sc['stage']}'")
+        for k, v in (sc.get("stats") or {}).items():
+            if k not in d.stats:
+                rep.err(w, f"unknown stat '{k}'")
+            if not isinstance(v, int):
+                rep.err(w, f"stat '{k}' must be an integer")
+        for k, v in (sc.get("counters") or {}).items():
+            if not isinstance(v, int):
+                rep.err(w, f"counter '{k}' must be an integer")
+            if k.startswith("fact.") and k[5:] not in d.facts_read:
+                rep.warn(w, f"presets {k} but no card reads it")
+            if k.startswith("imp.") and k[4:] not in d.imps_read:
+                rep.warn(w, f"presets {k} but no card reads it")
+        if sc.get("place") and sc["place"] not in d.place_ids:
+            rep.err(w, f"unknown place '{sc['place']}'")
+        wx = sc.get("weather") or {}
+        if wx and not (isinstance(wx.get("chance", 0), int) and 0 <= wx.get("chance", 0) <= 100):
+            rep.err(w, "weather.chance must be 0..100")
+        for k in wx:
+            if k not in ("chance", "rain", "checked", "umbrella"):
+                rep.err(w, f"weather.{k} unknown")
+        if not sc.get("note"):
+            rep.warn(w, "no note — say what the scene tests")
 
     # Story holes
     beat_cards = {b.get("card") for b in d.beats}

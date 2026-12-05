@@ -31,7 +31,9 @@
 | `minigame` | 미니게임 결과 | `kind score ok` |
 | `date` | 데이트 | `week place reaction` |
 | `mine_hit` / `love_hit` | 지뢰·사랑의 언어 | `week mine` / `week love` |
+| `card_outcome` | 관점 카드 결과 (기획서 0-3) | `week card index mode tier` — `mode`는 플레이어에게 숨겨진 그날의 관점 |
 | `run_end` | 엔딩 | `ending week affection stress money stamina looks` |
+| `scenario_start` / `scenario_choice` / `scenario_outcome` / `scenario_end` | 지정 장면 테스트 (현황 탭 판단 3) | `scenario` + 위와 같은 필드. 지정 장면은 판이 아니라서 `run_*`·`card_shown`·`choice`를 남기지 않는다 (완주율·선택 분포에 섞이지 않게) |
 
 게임 이벤트 → 분석 이벤트 변환은 엔진 쪽(`Core/Analytics/AnalyticsMapper.cs`)에 있어서 시뮬레이터도 같은 기록을 만든다.
 

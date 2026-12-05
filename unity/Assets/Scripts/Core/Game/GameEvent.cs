@@ -30,6 +30,8 @@ namespace LoveSurvival.Core
         Outcome,
         /// <summary>The player looked at the forecast (New = rain chance %, Extra = "umbrella" when one was packed).</summary>
         Forecast,
+        /// <summary>A designated test scene finished (Id = scenario id). No ending is judged.</summary>
+        ScenarioEnded,
     }
 
     /// <summary>

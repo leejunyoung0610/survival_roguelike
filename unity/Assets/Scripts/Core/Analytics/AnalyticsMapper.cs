@@ -34,6 +34,12 @@ namespace LoveSurvival.Core.Analytics
         {
             var st = _s.State;
             int week = st != null ? st.Week : 0;
+            // A designated test scene is not a run: it gets its own events so funnels and choice splits stay clean.
+            if (st != null && st.Scenario != null)
+            {
+                foreach (var a in MapScenario(e, st)) yield return a;
+                yield break;
+            }
             switch (e.Type)
             {
                 case GameEventType.RunStarted:
@@ -74,8 +80,38 @@ namespace LoveSurvival.Core.Analytics
                 case GameEventType.LoveHit:
                     yield return new AnalyticsEvent("love_hit").With("week", week).With("love", e.Id ?? "");
                     break;
+                case GameEventType.Outcome:
+                    yield return new AnalyticsEvent("card_outcome").With("week", week).With("card", e.Id).With("index", e.New)
+                        .With("mode", e.Mode ?? "").With("tier", e.Extra ?? "");
+                    break;
                 case GameEventType.Ending:
                     yield return Stats(new AnalyticsEvent("run_end").With("ending", e.Id).With("week", week));
+                    break;
+            }
+        }
+
+        IEnumerable<AnalyticsEvent> MapScenario(GameEvent e, GameState st)
+        {
+            switch (e.Type)
+            {
+                case GameEventType.RunStarted:
+                {
+                    var a = new AnalyticsEvent("scenario_start").With("scenario", st.Scenario);
+                    if (st.Her != null)
+                        foreach (var cat in new[] { "personality", "situation", "contact", "love", "mine" })
+                            a.With("her_" + cat, st.Her.First(cat));
+                    yield return a;
+                    break;
+                }
+                case GameEventType.ChoiceMade:
+                    yield return new AnalyticsEvent("scenario_choice").With("scenario", st.Scenario).With("card", e.Id).With("index", e.New);
+                    break;
+                case GameEventType.Outcome:
+                    yield return new AnalyticsEvent("scenario_outcome").With("scenario", st.Scenario).With("card", e.Id).With("index", e.New)
+                        .With("mode", e.Mode ?? "").With("tier", e.Extra ?? "");
+                    break;
+                case GameEventType.ScenarioEnded:
+                    yield return Stats(new AnalyticsEvent("scenario_end").With("scenario", st.Scenario));
                     break;
             }
         }

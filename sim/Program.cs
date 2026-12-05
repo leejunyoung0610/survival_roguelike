@@ -22,15 +22,22 @@ namespace LoveSurvival.Sim
         public int MineHits, LoveHits, Minigames, Haptics;
         /// <summary>Perspective cards (기획서 0-3): "cardId#choice:mode:tier" per decision.</summary>
         public List<string> Outcomes = new List<string>();
+        /// <summary>Set when a designated test scene finished (its id).</summary>
+        public string ScenarioEnded;
         public List<string> Log = new List<string>();
     }
 
     public static class Runner
     {
-        public static RunResult Play(GameData data, int seed, IPolicy policy, bool log = false, Func<GameSession, bool> stopAt = null, GameSession resume = null)
+        public static RunResult Play(GameData data, int seed, IPolicy policy, bool log = false, Func<GameSession, bool> stopAt = null,
+                                     GameSession resume = null, string scenario = null, Action<GameSession, GameEvent> onEvent = null)
         {
             var s = resume ?? new GameSession(data);
-            if (resume == null) s.StartRun(seed);
+            if (resume == null)
+            {
+                if (scenario != null) s.StartScenario(scenario, seed);
+                else s.StartRun(seed);
+            }
             var res = new RunResult { Seed = seed };
             int lastWeekStarted = -1;
             int guard = 0;
@@ -38,7 +45,7 @@ namespace LoveSurvival.Sim
 
             while (!s.IsEnded && guard++ < 2000)
             {
-                Collect(s, res, log, ref pendingChoice);
+                Collect(s, res, log, ref pendingChoice, onEvent);
                 if (stopAt != null && stopAt(s)) return res;
 
                 if (s.AwaitingMinigame)
@@ -52,7 +59,7 @@ namespace LoveSurvival.Sim
                     {
                         lastWeekStarted = s.State.Week;
                         policy.OnWeekStart(s);
-                        Collect(s, res, log, ref pendingChoice);
+                        Collect(s, res, log, ref pendingChoice, onEvent);
                     }
                     var a = policy.PickAction(s);
                     if (a == null || !s.DoAction(a.ActionId, a.OptionId)) s.EndActions();
@@ -68,7 +75,7 @@ namespace LoveSurvival.Sim
                     continue;
                 }
             }
-            Collect(s, res, log, ref pendingChoice);
+            Collect(s, res, log, ref pendingChoice, onEvent);
             if (!s.IsEnded) res.Warnings.Add("run did not end (guard)");
 
             var st = s.State;
@@ -83,10 +90,11 @@ namespace LoveSurvival.Sim
             return res;
         }
 
-        static void Collect(GameSession s, RunResult res, bool log, ref string pendingChoice)
+        static void Collect(GameSession s, RunResult res, bool log, ref string pendingChoice, Action<GameSession, GameEvent> onEvent)
         {
             foreach (var e in s.DrainEvents())
             {
+                if (onEvent != null) onEvent(s, e);
                 switch (e.Type)
                 {
                     case GameEventType.CardShown:
@@ -148,6 +156,10 @@ namespace LoveSurvival.Sim
                         break;
                     case GameEventType.Ending:
                         if (log) res.Log.Add("★ 엔딩: " + e.Text);
+                        break;
+                    case GameEventType.ScenarioEnded:
+                        res.ScenarioEnded = e.Id;
+                        if (log) res.Log.Add("■ 지정 장면 끝: " + e.Id);
                         break;
                 }
             }
@@ -224,16 +236,19 @@ namespace LoveSurvival.Sim
             if (placesDir != null) return StageSheet.Places(data, placesDir);
 
             if (args.Contains("--modes")) return ModesReport.Run(data, int.Parse(Arg(args, "--runs") ?? "2000"), seed0, jsonOut);
+            if (args.Contains("--scenarios")) return ScenarioReport.Run(data, int.Parse(Arg(args, "--runs") ?? "2000"), seed0, Arg(args, "--testers"));
 
             if (story != null)
             {
                 int sd = int.Parse(story);
                 var pol = MakePolicy(Arg(args, "--policy") ?? "smart", sd);
-                var r = Runner.Play(data, sd, pol, log: true);
+                string scenario = Arg(args, "--scenario");
+                var r = Runner.Play(data, sd, pol, log: true, scenario: scenario);
                 var probe = new GameSession(data); probe.StartRun(sd);
                 var her = probe.State.Her;
-                Console.WriteLine("seed " + sd + " · " + pol.Name + " · 그녀: " + her.Name + " / " + string.Join(", ",
-                    new[] { "personality", "situation", "contact", "love", "mine" }.Select(c => probe.Text("her." + c + "." + her.First(c))))
+                Console.WriteLine("seed " + sd + " · " + pol.Name + (scenario != null ? " · 지정 장면 " + scenario : "") + " · 그녀: " + her.Name + " / " + string.Join(", ",
+                    new[] { "personality", "situation", "contact", "love", "mine", "sensitive", "asks", "repair" }
+                        .Where(c => her.Elements.ContainsKey(c)).Select(c => probe.Text("her." + c + "." + her.First(c))))
                     + " · look " + string.Join(" ", her.Look.OrderBy(kv => kv.Key).Select(kv => kv.Key + "=" + kv.Value)));
                 foreach (var line in r.Log) Console.WriteLine(line);
                 foreach (var w in r.Warnings) Console.WriteLine("WARN " + w);
@@ -472,6 +487,60 @@ namespace LoveSurvival.Sim
             var noPng = NullPainter.Used.Values.Where(sp => !File.Exists(Art.PngPath(sp))).Select(sp => sp.Id).ToList();
             check(missingArt.Count == 0 && noPng.Count == 0, "art: " + NullPainter.Used.Count + " sprites used, missing ids=" + missingArt.Count
                   + (missingArt.Count > 0 ? " (" + string.Join(", ", missingArt.Take(8)) + ")" : "") + ", missing png=" + noPng.Count);
+
+            // 9b. Designated test scenes: every scene opens on its card, plays to its end with no ending judged,
+            //     and a save taken on the open card continues exactly like the uninterrupted scene.
+            foreach (var sc in data.Scenarios)
+            {
+                int bad = 0, saveBad = 0;
+                string firstBad = null;
+                for (int sd = 1; sd <= 300; sd++)
+                {
+                    var g = new GameSession(data);
+                    g.StartScenario(sc.Id, sd);
+                    var first = g.DrainEvents().FirstOrDefault(e => e.Type == GameEventType.CardShown);
+                    var r = Runner.Play(data, sd, new RandomPolicy(sd), log: true, resume: g);
+                    bool ok = first != null && first.Id == sc.Card && r.ScenarioEnded == sc.Id && r.Ending == null
+                              && r.Warnings.Count == 0 && g.IsEnded && g.State.EndingId == null;
+                    if (!ok) { bad++; if (firstBad == null) firstBad = "seed " + sd + (r.Warnings.Count > 0 ? ": " + r.Warnings[0] : ""); }
+
+                    var a = new GameSession(data);
+                    a.StartScenario(sc.Id, sd);
+                    a.DrainEvents();   // both copies continue from the open card; only what follows is compared
+                    string json = a.SaveJson();
+                    var b = new GameSession(data);
+                    b.LoadJson(json);
+                    var ra = Runner.Play(data, sd, new RandomPolicy(sd + 7), log: true, resume: a);
+                    var rb = Runner.Play(data, sd, new RandomPolicy(sd + 7), log: true, resume: b);
+                    if (!ra.Log.SequenceEqual(rb.Log) || ra.ScenarioEnded != rb.ScenarioEnded) saveBad++;
+                }
+                check(bad == 0 && saveBad == 0, "scenario " + sc.Id + ": 300 seeds open on " + sc.Card + " and end without an ending, save/load identical"
+                      + (bad > 0 ? " — " + bad + " bad (" + firstBad + ")" : "") + (saveBad > 0 ? " — save/load differs in " + saveBad : ""));
+            }
+
+            // 9c. The interview record (phone test) matches the run: one entry per decision, a tier on every perspective
+            //     outcome, and it ends with the ending or the end of the test scene.
+            {
+                int recBad = 0;
+                string recFirst = null;
+                for (int sd = 1; sd <= 300; sd++)
+                {
+                    foreach (var scen in new string[] { null }.Concat(data.Scenarios.Select(x => x.Id)))
+                    {
+                        var rec = new LoveSurvival.Core.Analytics.RunRecord();
+                        GameSession last = null;
+                        var r = Runner.Play(data, sd, new RandomPolicy(sd), scenario: scen, onEvent: (g, e) => { last = g; rec.On(g, e); });
+                        int decided = rec.Entries.Count(x => x.Choice >= 0);
+                        int tiers = rec.Entries.Count(x => x.Tier != null);
+                        string text = last != null ? rec.ToText(last) : "";
+                        bool ok = decided == r.Choices.Count && tiers == r.Outcomes.Count
+                                  && (scen == null ? rec.EndingId == r.Ending && text.Contains("엔딩: ") : rec.ScenarioEnded == scen && text.Contains("지정 장면 끝"))
+                                  && !text.Contains("[tier.") && !text.Contains("[her.");
+                        if (!ok) { recBad++; if (recFirst == null) recFirst = "seed " + sd + (scen != null ? " " + scen : "") + ": decided " + decided + "/" + r.Choices.Count + ", tiers " + tiers + "/" + r.Outcomes.Count; }
+                    }
+                }
+                check(recBad == 0, "interview record: 300 runs + 300 per test scene match decisions, tiers and ending" + (recBad > 0 ? " — " + recBad + " bad (" + recFirst + ")" : ""));
+            }
 
             // 9. Content packs: signature, app-version gate, version order, file hashes, delta download.
             string packProblem = ContentTests.SelfTest(FindDataDir());

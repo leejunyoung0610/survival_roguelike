@@ -9,6 +9,7 @@
   "endings": "endings.json",
   "beats": "beats.json",
   "haptics": "haptics.json",
+  "scenarios": "scenarios.json",
   "cards": [
     "cards/slice.json"
   ],

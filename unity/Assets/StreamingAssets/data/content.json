@@ -1,13 +1,13 @@
 {
  "schema": 1,
- "version": 11,
+ "version": 13,
  "minApp": "0.1.0",
- "created": "2026-12-03T20:16:32Z",
+ "created": "2026-12-05T16:22:28Z",
  "files": [
   {
    "path": "manifest.json",
-   "sha256": "58301cb63c9ccf70eb1eaca120879204c087af25987a7f393c97b74ae5e12bae",
-   "bytes": 371
+   "sha256": "a034f71aa7c3db93de3a8ef76f88d8969feab62a0520fa4696d2353d34863201",
+   "bytes": 404
   },
   {
    "path": "config.json",
@@ -55,14 +55,19 @@
    "bytes": 2275
   },
   {
+   "path": "scenarios.json",
+   "sha256": "f5b18a9664ba0c0e29539f68dfa30dd337596756bd0bd5538d4887799acabfbc",
+   "bytes": 1053
+  },
+  {
    "path": "cards/slice.json",
    "sha256": "9c253c7688f1a280961e5ab21090063d0629b665487128d46e014be89c4648b6",
    "bytes": 65153
   },
   {
    "path": "strings/ko.json",
-   "sha256": "e3895131029390ad2d9edb68d46d7f909579be89aa8683bb6339483fea1c1adc",
-   "bytes": 34501
+   "sha256": "4d648d1d17068f3217ff699701317bddbed867bb3cd0fdde027e25c67a352feb",
+   "bytes": 35114
   }
  ]
 }

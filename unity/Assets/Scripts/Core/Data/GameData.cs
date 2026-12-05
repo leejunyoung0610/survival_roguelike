@@ -64,6 +64,8 @@ namespace LoveSurvival.Core
         public List<CardDef> Cards = new List<CardDef>();
         public Dictionary<string, CardDef> CardMap = new Dictionary<string, CardDef>();
         public HapticsDef Haptics = new HapticsDef();
+        public List<ScenarioDef> Scenarios = new List<ScenarioDef>();
+        public Dictionary<string, ScenarioDef> ScenarioMap = new Dictionary<string, ScenarioDef>();
         public Strings Strings = new Strings();
         public string Language;
         public readonly List<string> Warnings = new List<string>();
@@ -104,6 +106,12 @@ namespace LoveSurvival.Core
             {
                 string h = src.Read(d.Manifest.Haptics);
                 if (h != null) d.Haptics = Parse<HapticsDef>(h, d.Manifest.Haptics);
+            }
+
+            if (!string.IsNullOrEmpty(d.Manifest.Scenarios))
+            {
+                string sc = src.Read(d.Manifest.Scenarios);
+                if (sc != null) d.Scenarios = ParseList<ScenarioDef>(sc, "scenarios", d.Manifest.Scenarios);
             }
 
             foreach (var path in d.Manifest.Cards)
@@ -152,6 +160,11 @@ namespace LoveSurvival.Core
             {
                 if (!CardMap.ContainsKey(b.Card)) throw new GameDataException("beat '" + b.Id + "' references missing card '" + b.Card + "'");
                 if (b.Weeks == null || b.Weeks.Length != 2) throw new GameDataException("beat '" + b.Id + "' needs weeks [from, to]");
+            }
+            foreach (var sc in Scenarios)
+            {
+                AddUnique(ScenarioMap, sc.Id, sc, "scenario");
+                if (sc.Card == null || !CardMap.ContainsKey(sc.Card)) throw new GameDataException("scenario '" + sc.Id + "' references missing card '" + sc.Card + "'");
             }
             // Endings are evaluated by priority; sort once.
             Endings.Sort((x, y) => y.Priority.CompareTo(x.Priority));

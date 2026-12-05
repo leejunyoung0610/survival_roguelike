@@ -103,6 +103,8 @@ dotnet run -- --selftest                             # 결정성 · 세이브/�
 dotnet run -- --runs 10000                           # 전략 3종 × 1만 판: 엔딩 분포, 카드 등장률, 판정 성공률
 dotnet run -- --story 7 --policy casual              # 한 판을 대사·주사위·수치 변화까지 글로 출력 (관점 카드는 그날의 관점·결과 단계도)
 dotnet run -- --modes --runs 2000                    # 관점 카드: 뒤집힘·반전율, 숨은 관점 누출 검사, 프로필 × 이력 전수 지배 검사 (기획서 0-3)
+dotnet run -- --scenarios --runs 2000 --testers 10   # 지정 장면(테스트용 소나기 등): 관점 분포, 답마다 받을 결과, 테스터 N명 기준 기대 인원
+dotnet run -- --story 3 --scenario rain_checked      # 지정 장면 한 판을 글로 출력
 dotnet run -- --snapshots out                        # 포즈·표정·머리·옷 전부를 out/figures.png로
 dotnet run -- --places out                           # 장소 5곳 × 화면 비율 2종을 out/places.png로
 dotnet run -- --stage out --seed 7                   # 실제 한 판 + 엔딩 7종을 무대 그림으로 out/stage.png
@@ -125,6 +127,22 @@ python3 ../tools/validate.py --verbose               # 데이터 검사 (오류�
    - 로그 탭: 판정 확률 보기, 숨은 정보 보기, 진동 끄기, 저장/불러오기.
 5. 휴대폰 빌드: iOS는 `LSHaptics.mm`이 자동 포함되고, Android는 진동 권한이 자동으로 들어간다.
    진동은 에디터에서는 울리지 않는다 (실기기에서 확인).
+
+### Android 테스트 APK (폰 테스트용)
+
+```bash
+tools/build_android.sh             # unity/Builds/Android/lovesurvival-test-c<콘텐츠 버전>-<시각>.apk
+tools/build_android.sh --install   # USB로 연결한 폰(USB 디버깅 켬)에 바로 설치
+```
+
+- 필요한 것: Unity 6000.0.53f1 + Android Build Support(OpenJDK, Android SDK & NDK Tools), Python 3, 첫 빌드 때만
+  임시 그림용 `rsvg-convert`(macOS: `brew install librsvg`). 빌드하는 동안 에디터에서 이 프로젝트를 닫아 둔다.
+- 에디터 메뉴로도 된다: **LoveSurvival ▸ Android 테스트 APK 빌드** (`Assets/Editor/BuildAndroid.cs`). IL2CPP + ARM64,
+  세로 화면, 디버그 키 서명 APK. 앱 ID가 비어 있으면 테스트용 `dev.lovesurvival.slicetest`를 쓴다(출시 ID는 따로 정한다).
+- 폰 테스트 순서(기획서 현황 탭 판단 3): 자연스럽게 한 판 → 끝 화면의 **지정 장면** 버튼으로 같은 소나기 장면.
+  지정 장면은 저장 슬롯을 건드리지 않고, 분석 이벤트도 `scenario_*`로 따로 남는다.
+- 판이 끝나면 **이번 판 기록 (인터뷰용)**: 카드마다 고른 답, 관점 카드의 결과 단계와 그날의 관점, 그녀의 첫 대답.
+  같은 내용이 폰의 앱 파일 폴더 `test_records/`(Android: `Android/data/<앱 ID>/files/test_records`)에 저장되고 복사 버튼도 있다.
 
 자동 생성을 끄려면 씬에 `GameBootstrap`을 직접 두거나 `GameBootstrap.AutoCreate = false`.
 다른 Unity 프로젝트에 엔진만 옮길 때는 `unity/Assets/Scripts`, `StreamingAssets`, `Plugins`, `link.xml`을 복사하고

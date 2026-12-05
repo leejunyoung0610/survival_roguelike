@@ -93,6 +93,27 @@ namespace LoveSurvival.UnityView
             Pump();
         }
 
+        /// <summary>
+        /// Designated test scene (현황 탭 판단 3): same situation for every tester, new her and perspective per seed.
+        /// It never touches the save slot, so a natural run in progress is not lost.
+        /// </summary>
+        public void StartScenario(string id, int seed = 0)
+        {
+            if (Data == null || !Data.ScenarioMap.ContainsKey(id)) return;
+            if (seed == 0) seed = (Environment.TickCount & 0x7FFFFFFF) | 1;
+            Session = new GameSession(Data);
+            if (Analytics != null) Analytics.Attach(Session);
+            Session.StartScenario(id, seed);
+            if (OnRunStarted != null) OnRunStarted();
+            Pump();
+        }
+
+        /// <summary>Back to the title screen (the save slot is left as it is).</summary>
+        public void ExitToTitle()
+        {
+            Session = null;
+        }
+
         /// <summary>Run a session command and deliver the resulting events.</summary>
         public void Do(Action<GameSession> command)
         {
@@ -128,7 +149,7 @@ namespace LoveSurvival.UnityView
 
         public void SaveToPrefs()
         {
-            if (Session == null || Session.IsEnded) return;
+            if (Session == null || Session.IsEnded || Session.IsScenario) return;
             PlayerPrefs.SetString(SaveKey, Session.SaveJson());
             PlayerPrefs.SetInt(SaveContentKey, Content != null ? Content.Version : 0);
             PlayerPrefs.Save();

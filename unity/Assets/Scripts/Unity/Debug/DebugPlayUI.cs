@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using LoveSurvival.Core;
+using LoveSurvival.Core.Analytics;
 using LoveSurvival.Stage;
 using UnityEngine;
 
@@ -94,6 +95,11 @@ namespace LoveSurvival.UnityView
 
         void OnRunStarted()
         {
+            // New runs reset the record again on their RunStarted event; a resumed save keeps it marked partial.
+            _record.Reset();
+            _record.Partial = true;
+            _recordPath = null;
+            _recordShown = false;
             _pages.Clear();
             _log.Clear();
             _discovered.Clear();
@@ -107,6 +113,53 @@ namespace LoveSurvival.UnityView
         }
 
         GameSession S { get { return _boot != null ? _boot.Session : null; } }
+
+        // ------------------------------------------------------------ phone test: interview record + test scenes
+
+        readonly RunRecord _record = new RunRecord();
+        string _recordPath;
+        bool _recordShown;
+
+        /// <summary>Writes the record to the app's files folder (Android: Android/data/&lt;package&gt;/files/test_records).</summary>
+        string SaveRecord(GameSession s)
+        {
+            try
+            {
+                string dir = System.IO.Path.Combine(Application.persistentDataPath, "test_records");
+                System.IO.Directory.CreateDirectory(dir);
+                string name = DateTime.Now.ToString("yyyyMMdd_HHmmss") + "_" + (s.State.Scenario ?? "run") + "_" + s.State.Seed + ".txt";
+                string path = System.IO.Path.Combine(dir, name);
+                System.IO.File.WriteAllText(path, _record.ToText(s));
+                return path;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[record] " + ex.Message);
+                return null;
+            }
+        }
+
+        /// <summary>The record is for after play: folded by default so a tester glancing at the screen is not told the perspective.</summary>
+        void DrawRecord(GameSession s)
+        {
+            GUILayout.Space(12);
+            _recordShown = GUILayout.Toggle(_recordShown, s.Text("ui.record.title"), _button);
+            if (!_recordShown) return;
+            GUILayout.Label(_record.ToText(s), _small);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(s.Text("ui.record.copy"), _button)) GUIUtility.systemCopyBuffer = _record.ToText(s);
+            GUILayout.EndHorizontal();
+            if (_recordPath != null) GUILayout.Label(s.Text("ui.record.saved", _recordPath), _small);
+        }
+
+        void DrawScenarioButtons(GameData d)
+        {
+            if (d.Scenarios.Count == 0) return;
+            GUILayout.Space(16);
+            GUILayout.Label(d.Strings.Raw("ui.scenarios"), _small);
+            foreach (var sc in d.Scenarios)
+                if (GUILayout.Button(d.Strings.Raw(sc.Title), _button, GUILayout.Height(48))) _boot.StartScenario(sc.Id);
+        }
 
         void Update()
         {
@@ -155,6 +208,11 @@ namespace LoveSurvival.UnityView
         {
             if (_stage != null) _stage.OnEvent(e);
             var s = S;
+            if (s != null)
+            {
+                _record.On(s, e);
+                if (e.Type == GameEventType.Ending || e.Type == GameEventType.ScenarioEnded) _recordPath = SaveRecord(s);
+            }
             switch (e.Type)
             {
                 case GameEventType.RunStarted:
@@ -348,6 +406,7 @@ namespace LoveSurvival.UnityView
                 GUILayout.Space(40);
                 if (GUILayout.Button("새 게임", _skin.Primary, GUILayout.Height(60))) _boot.NewRun();
                 if (GUILayout.Button("이어하기", _button, GUILayout.Height(60))) _boot.LoadFromPrefs();
+                DrawScenarioButtons(_boot.Data);
                 GUILayout.EndArea();
                 return;
             }
@@ -461,6 +520,19 @@ namespace LoveSurvival.UnityView
 
         void DrawEnding(GameSession s)
         {
+            if (s.IsScenario)
+            {
+                string id = s.State.Scenario;
+                ScenarioDef sc;
+                s.Data.ScenarioMap.TryGetValue(id, out sc);
+                GUILayout.Label(s.Text("ui.scenario.ended"), _title);
+                if (sc != null) GUILayout.Label(s.Text(sc.Title), _body);
+                DrawRecord(s);
+                GUILayout.Space(16);
+                if (GUILayout.Button(s.Text("ui.scenario.again"), _skin.Primary, GUILayout.Height(56))) _boot.StartScenario(id);
+                if (GUILayout.Button(s.Text("ui.scenario.back"), _button, GUILayout.Height(48))) _boot.ExitToTitle();
+                return;
+            }
             EndingDef end;
             s.Data.EndingMap.TryGetValue(s.State.EndingId ?? "", out end);
             GUILayout.Label(end != null ? s.Text(end.Title) : s.State.EndingId, _title);
@@ -471,6 +543,9 @@ namespace LoveSurvival.UnityView
             GUILayout.Space(16);
             if (GUILayout.Button(s.Text("ui.restart"), _skin.Primary, GUILayout.Height(56))) _boot.NewRun();
             if (GUILayout.Button("같은 그녀로 다시 (seed " + _lastSeed + ")", _button, GUILayout.Height(48))) _boot.NewRun(_lastSeed);
+            DrawRecord(s);
+            // Phone test order: one natural run first, then the designated scenes (현황 탭 판단 3).
+            DrawScenarioButtons(s.Data);
         }
 
         // ------------------------------------------------------------ actions

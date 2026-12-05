@@ -34,6 +34,8 @@ def data_files(data_dir):
              m["endings"], m["beats"]]
     if m.get("haptics"):
         files.append(m["haptics"])
+    if m.get("scenarios"):
+        files.append(m["scenarios"])
     files += m["cards"]
     for lang, lst in m["strings"].items():
         files += lst

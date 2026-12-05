@@ -19,6 +19,8 @@ namespace LoveSurvival.Core
         public string Endings = "endings.json";
         public string Beats = "beats.json";
         public string Haptics = "haptics.json";
+        /// <summary>Designated test scenes (optional file).</summary>
+        public string Scenarios = "scenarios.json";
         public List<string> Cards = new List<string>();
         public Dictionary<string, List<string>> Strings = new Dictionary<string, List<string>>();
 
@@ -27,6 +29,7 @@ namespace LoveSurvival.Core
         {
             var list = new List<string> { Config, HerGen, Actions, Routines, Places, Items, Endings, Beats };
             if (!string.IsNullOrEmpty(Haptics)) list.Add(Haptics);
+            if (!string.IsNullOrEmpty(Scenarios)) list.Add(Scenarios);
             list.AddRange(Cards);
             List<string> s;
             if (Strings != null && Strings.TryGetValue(lang, out s)) list.AddRange(s);
@@ -268,6 +271,37 @@ namespace LoveSurvival.Core
         public string Title;
         public string Text;
         public string Tone;
+    }
+
+    /// <summary>
+    /// A designated test scene: one card opened in a fixed situation, apart from natural play, so every tester sees
+    /// the same scene. Only the situation is fixed — her profile and the day's perspective are still drawn from the seed.
+    /// </summary>
+    public sealed class ScenarioDef
+    {
+        public string Id;
+        /// <summary>String key of the title shown in the test menu.</summary>
+        public string Title;
+        public string Card;
+        public int Week = 1;
+        /// <summary>Optional stage override (default: the stage config gives that week).</summary>
+        public string Stage;
+        /// <summary>Stat values to set after the normal start values (absolute, not deltas).</summary>
+        public Dictionary<string, int> Stats;
+        public List<string> Flags;
+        /// <summary>Counters to preset — facts and impressions too, e.g. {"fact.put_off_her": 1}.</summary>
+        public Dictionary<string, int> Counters;
+        public string Place;
+        public ScenarioWeatherDef Weather;
+        public string Note;
+    }
+
+    public sealed class ScenarioWeatherDef
+    {
+        public int Chance;
+        public bool Rain = true;
+        public bool Checked;
+        public bool Umbrella;
     }
 
     public sealed class BeatDef

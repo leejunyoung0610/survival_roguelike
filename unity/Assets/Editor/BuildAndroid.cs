@@ -1,0 +1,118 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+namespace LoveSurvival.EditorTools
+{
+    /// <summary>
+    /// Android test APK for the phone test (현황 탭: 다음 작업 1순위).
+    ///   Menu:     LoveSurvival ▸ Android 테스트 APK 빌드
+    ///   Terminal: tools/build_android.sh   (runs this in batch mode, exit code 1 on failure)
+    /// What it settles for a sideloaded test build:
+    ///   - IL2CPP + ARM64 (Mono cannot build ARM64, which this project targets)
+    ///   - portrait (the debug play screen is a phone-shaped column)
+    ///   - APK, not App Bundle, signed with the debug key — install with adb or by opening the file on the phone
+    ///   - a test application id only while none is set (the release id is a product decision)
+    /// It refuses to build without the generated placeholder art or the game data, with the command that fixes it.
+    /// </summary>
+    public static class BuildAndroid
+    {
+        /// <summary>Used only while the project has no application id of its own. Not a release id.</summary>
+        const string TestApplicationId = "dev.lovesurvival.slicetest";
+        const string OutputFolder = "Builds/Android";
+
+        [MenuItem("LoveSurvival/Android 테스트 APK 빌드")]
+        public static void TestApkFromMenu()
+        {
+            string path = Build();
+            if (path != null) EditorUtility.RevealInFinder(path);
+        }
+
+        /// <summary>Batch-mode entry: -executeMethod LoveSurvival.EditorTools.BuildAndroid.TestApk</summary>
+        public static void TestApk()
+        {
+            string path = Build();
+            if (Application.isBatchMode) EditorApplication.Exit(path != null ? 0 : 1);
+        }
+
+        static string Build()
+        {
+            string problem = Preflight();
+            if (problem != null)
+            {
+                Debug.LogError("[BuildAndroid] " + problem);
+                if (!Application.isBatchMode) EditorUtility.DisplayDialog("Android 빌드 중단", problem, "확인");
+                return null;
+            }
+
+            var android = NamedBuildTarget.Android;
+            string id = PlayerSettings.GetApplicationIdentifier(android);
+            if (string.IsNullOrEmpty(id) || id.StartsWith("com.DefaultCompany", StringComparison.Ordinal) || id.StartsWith("com.Company", StringComparison.Ordinal))
+            {
+                PlayerSettings.SetApplicationIdentifier(android, TestApplicationId);
+                Debug.Log("[BuildAndroid] application id was unset → " + TestApplicationId + " (test only)");
+            }
+            PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            EditorUserBuildSettings.buildAppBundle = false;
+
+            string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
+            string content = ContentVersion();
+            string file = "lovesurvival-test-c" + content + "-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".apk";
+            Directory.CreateDirectory(OutputFolder);
+            string output = Path.Combine(OutputFolder, file);
+
+            var options = new BuildPlayerOptions
+            {
+                scenes = scenes,
+                locationPathName = output,
+                target = BuildTarget.Android,
+                targetGroup = BuildTargetGroup.Android,
+                options = BuildOptions.None,
+            };
+            Debug.Log("[BuildAndroid] building " + output + " (" + scenes.Length + " scene(s), content v" + content + ")");
+            BuildReport report = BuildPipeline.BuildPlayer(options);
+            var summary = report.summary;
+            if (summary.result != BuildResult.Succeeded)
+            {
+                Debug.LogError("[BuildAndroid] " + summary.result + " — " + summary.totalErrors + " error(s). See the log above.");
+                return null;
+            }
+            string full = Path.GetFullPath(output);
+            Debug.Log("[BuildAndroid] OK " + full + " · " + (summary.totalSize / (1024 * 1024)) + " MB · " + summary.totalTime);
+            return full;
+        }
+
+        /// <summary>Returns what is missing, or null when the project is ready to build.</summary>
+        static string Preflight()
+        {
+            if (!File.Exists("Assets/StreamingAssets/data/manifest.json"))
+                return "게임 데이터가 없습니다 (Assets/StreamingAssets/data/manifest.json). 저장소를 다시 받으세요.";
+            if (!File.Exists("Assets/Resources/Art/sprites.json"))
+                return "임시 그림이 아직 생성되지 않았습니다 (Assets/Resources/Art). 저장소 루트에서:\n"
+                       + "python3 -m pip install -r tools/requirements.txt && python3 tools/art/build_art.py";
+            if (!EditorBuildSettings.scenes.Any(s => s.enabled))
+                return "Build Settings에 켜진 씬이 없습니다 (Assets/Scenes/SampleScene.unity를 추가하세요).";
+            return null;
+        }
+
+        static string ContentVersion()
+        {
+            try
+            {
+                var m = Regex.Match(File.ReadAllText("Assets/StreamingAssets/data/content.json"), "\"version\"\\s*:\\s*(\\d+)");
+                return m.Success ? m.Groups[1].Value : "0";
+            }
+            catch (IOException)
+            {
+                return "0";
+            }
+        }
+    }
+}

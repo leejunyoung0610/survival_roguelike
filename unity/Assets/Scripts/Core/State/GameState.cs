@@ -56,6 +56,8 @@ namespace LoveSurvival.Core
         public List<string> ActionsThisWeek = new List<string>();
         public Dictionary<string, int> ActionLastWeek = new Dictionary<string, int>();
         public string LastPlace;
+        /// <summary>Designated test scene being played (null in a normal run). Ends after that week's cards; no ending.</summary>
+        public string Scenario;
 
         /// <summary>topic → last week its cooldown applies (after a "worse" outcome on a card with that topic).</summary>
         public Dictionary<string, int> TopicCooldownUntil = new Dictionary<string, int>();

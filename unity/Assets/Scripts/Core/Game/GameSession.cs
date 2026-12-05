@@ -41,6 +41,13 @@ namespace LoveSurvival.Core
 
         public void StartRun(int seed)
         {
+            InitRun(seed);
+            BeginWeek(1);
+        }
+
+        /// <summary>Fresh state for a seed: start stats, routines, a newly generated her. Emits RunStarted.</summary>
+        void InitRun(int seed)
+        {
             Rng = new SeededRandom(SeededRandom.SeedFrom(seed));
             var s = new GameState { Seed = seed };
             State = s;
@@ -56,7 +63,6 @@ namespace LoveSurvival.Core
             s.Her = HerGenerator.Generate(Data, Rng);
 
             Emit(new GameEvent { Type = GameEventType.RunStarted, Id = s.Her.Name, TextKey = "intro.text" });
-            BeginWeek(1);
         }
 
         void BeginWeek(int week)

@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "scenarios": [
+    {
+      "id": "rain_checked",
+      "title": "scenario.rain_checked.title",
+      "card": "c25_sudden_rain",
+      "week": 2,
+      "stats": { "affection": 42, "stress": 30 },
+      "flags": [ "dated_this_week" ],
+      "place": "restaurant",
+      "weather": { "chance": 10, "rain": true, "checked": true, "umbrella": false },
+      "note": "소나기 지정 테스트 (현황 탭 판단 3). 아침에 예보를 봤고 강수확률 10%, 우산 없음. 그녀 성향과 그날의 관점은 시드대로 뽑힌다."
+    },
+    {
+      "id": "rain_unchecked",
+      "title": "scenario.rain_unchecked.title",
+      "card": "c25_sudden_rain",
+      "week": 2,
+      "stats": { "affection": 42, "stress": 30 },
+      "flags": [ "dated_this_week" ],
+      "place": "restaurant",
+      "weather": { "chance": 10, "rain": true, "checked": false, "umbrella": false },
+      "note": "같은 소나기, 예보를 안 본 경우. '봤어요, 10%였어요' 대신 '안 봤어요, 다음엔 볼게요'가 보인다."
+    }
+  ]
+}

@@ -22,7 +22,8 @@ namespace LoveSurvival.Core
             var next = Director.Next(this);
             if (next == null)
             {
-                EndWeek();
+                if (State.Scenario != null) EndScenario();
+                else EndWeek();
                 return;
             }
             ShowCard(next);
@@ -282,6 +283,12 @@ namespace LoveSurvival.Core
         void CompleteCard()
         {
             State.Current = null;
+            if (State.Scenario != null)
+            {
+                // A test scene judges no ending: only follow-ups scheduled for this week still play.
+                AdvanceCards();
+                return;
+            }
             if (ResolvePendingEnding()) return;
             if (CheckInstantEndings()) return;
             AdvanceCards();

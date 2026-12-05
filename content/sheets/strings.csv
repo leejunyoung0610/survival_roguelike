@@ -150,6 +150,19 @@ ui.weather.check,이번 주 일기예보 보기,행동 화면 날씨 버튼 (0-2
 ui.weather.chance,이번 주 강수확률 {0}%,
 ui.weather.umbrella,우산 챙기기 (체력 -{0}),
 ui.weather.packed,우산 챙김,
+ui.scenarios,지정 장면 (테스트),타이틀 화면 — 자연 플레이와 따로 보는 장면 (현황 탭 판단 3)
+ui.scenario.ended,지정 장면 끝,
+ui.scenario.again,같은 장면 다시 (다른 그녀),
+ui.scenario.back,처음 화면으로,
+scenario.rain_checked.title,소나기 — 예보 봤음 (강수확률 10%),scenarios.json
+scenario.rain_unchecked.title,소나기 — 예보 안 봄 (강수확률 10%),scenarios.json
+tier.worse,악화,관점 카드 결과 단계 (기획서 0-3) — 판 기록
+tier.mend,봉합,
+tier.turn,반전,
+tier.plain,평범,
+ui.record.title,이번 판 기록 (인터뷰용),판이 끝난 뒤에만 보인다
+ui.record.copy,기록 복사,
+ui.record.saved,기기에 저장함: {0},
 ui.shop,상점,
 ui.routines,루틴,
 ui.restart,다시 하기,

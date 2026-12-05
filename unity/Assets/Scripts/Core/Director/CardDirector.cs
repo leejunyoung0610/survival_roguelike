@@ -42,6 +42,9 @@ namespace LoveSurvival.Core
                 if (IsEligible(c, session, false)) return c;
             }
 
+            // A designated test scene plays its card and the follow-ups it schedules for this week — nothing else.
+            if (s.Scenario != null) return null;
+
             // 2. forced beats (window ends this week)
             CardDef lastForced = null;
             foreach (var b in d.Beats)
