@@ -14,7 +14,7 @@ namespace LoveSurvival.EditorTools
     /// <summary>
     /// Phone over USB, from the editor menu (no terminal needed — the Mac's Terminal can't be typed into remotely):
     ///   LoveSurvival ▸ 연결된 폰에 설치: 최신 테스터용 APK / 최신 개발용 APK   → adb install -r, then launch
-    ///   LoveSurvival ▸ 폰 로그 저장 (Unity·크래시)                         → Builds/Android/phone-log-&lt;time&gt;.txt
+    ///   LoveSurvival ▸ 폰 로그 저장 (Unity·크래시)                         → Builds/Android/phone-log-&lt;time&gt;.txt (this app's lines only)
     /// Uses the adb that comes with Unity's Android module (or the SDK set in Preferences ▸ External Tools).
     ///
     /// Phone side, once: Settings ▸ About phone ▸ Software information ▸ tap Build number 7 times; Developer options ▸
@@ -48,13 +48,41 @@ namespace LoveSurvival.EditorTools
             {
                 // -d: dump and exit. Unity's own log, Java crashes, native crashes.
                 var r = Run(Adb(), "-s " + serial + " logcat -d -v time -s Unity:V AndroidRuntime:E DEBUG:V libc:F CRASH:E", 60000);
+                var all = r.Output.Split('\n');
+                var mine = OwnLines(all);
                 Directory.CreateDirectory(BuildDir);
                 string path = Path.Combine(BuildDir, "phone-log-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".txt");
-                File.WriteAllText(path, r.Output);
-                int lines = r.Output.Split('\n').Length;
-                report.AppendLine("OK 로그 " + lines + "줄 → " + path);
+                File.WriteAllText(path, string.Join("\n", mine) + "\n");
+                report.AppendLine("OK 로그 " + mine.Count + "줄 (폰 로그 " + all.Length + "줄 중 이 앱) → " + path);
+                if (mine.Count == 0) report.AppendLine("이 앱의 로그가 없음 — 앱을 한 번 실행한 뒤 다시 저장");
             }
             Finish(report);
+        }
+
+        static readonly System.Text.RegularExpressions.Regex LogPid =
+            new System.Text.RegularExpressions.Regex(@"^\S+ \S+ [VDIWEF]/[^(]*\(\s*(\d+)\)");
+
+        /// <summary>
+        /// Only this app's lines: other apps on the phone (other Unity games, other crashes) are not ours to keep.
+        /// A process is ours if any of its lines names the package: Unity's "ApplicationInfo '…'" line at start-up,
+        /// AndroidRuntime's "Process: …", or the native crash dumper's "&gt;&gt;&gt; … &lt;&lt;&lt;" (logged under its own pid).
+        /// </summary>
+        static List<string> OwnLines(string[] lines)
+        {
+            var pids = new HashSet<string>();
+            foreach (var line in lines)
+            {
+                if (!line.Contains(Package)) continue;
+                var m = LogPid.Match(line);
+                if (m.Success) pids.Add(m.Groups[1].Value);
+            }
+            var own = new List<string>();
+            foreach (var line in lines)
+            {
+                var m = LogPid.Match(line);
+                if (m.Success && pids.Contains(m.Groups[1].Value)) own.Add(line.TrimEnd('\r'));
+            }
+            return own;
         }
 
         static void Install(string prefix)
