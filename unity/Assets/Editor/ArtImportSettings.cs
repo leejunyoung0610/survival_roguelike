@@ -9,6 +9,12 @@ using UnityEditor;
 /// </summary>
 public sealed class ArtImportSettings : AssetPostprocessor
 {
+    /// <summary>
+    /// Bumped whenever the rules change so Unity re-imports the affected textures by itself
+    /// (2: ArtPrivate added — without the bump the already-imported illustrations stayed uncompressed).
+    /// </summary>
+    public override uint GetVersion() { return 2; }
+
     void OnPreprocessTexture()
     {
         string path = assetPath.Replace('\\', '/');
