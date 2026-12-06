@@ -148,7 +148,8 @@ tools/build_android.sh --install   # USB로 연결한 폰(USB 디버깅 켬)에 
   (`Assets/Editor/BuildAndroid.cs`). IL2CPP + ARM64,
   세로 화면, 디버그 키 서명 APK. 앱 ID가 비어 있으면 테스트용 `dev.lovesurvival.slicetest`를 쓴다(출시 ID는 따로 정한다).
 - **USB 케이블로 내 폰에 설치** (터미널 없이): **LoveSurvival ▸ 연결된 폰에 설치: 최신 테스터용 APK / 최신 개발용 APK**
-  → `adb install -r`(세이브 유지) 후 실행. **폰 로그 저장 (Unity·크래시)** 는 `Builds/Android/phone-log-<시각>.txt`로 남긴다.
+  → `adb install -r`(세이브 유지) 후 실행. **폰 로그 저장 (Unity·크래시)** 는 이 앱의 줄만 `Builds/Android/phone-log-<시각>.txt`로,
+  **폰에서 테스트 기록 가져오기** 는 끝 화면에서 저장된 '이번 판 기록'을 `Builds/Android/test_records/`로 가져온다.
   결과는 Console과 `Builds/Android/last_device_run.txt`에 적힌다 (`Assets/Editor/AndroidDevice.cs`, adb는 Unity Android 모듈에 들어 있는 것).
   폰 쪽 1회 준비: 휴대전화 정보 ▸ 소프트웨어 정보 ▸ 빌드번호 7번 탭 → 개발자 옵션 ▸ USB 디버깅 켬 →
   갤럭시(One UI 6+)는 보안 및 개인정보 보호 ▸ **자동 차단** 끔(켜져 있으면 USB 명령이 막힌다) → 케이블 연결 후 폰의 'USB 디버깅 허용'.

@@ -15,6 +15,7 @@ namespace LoveSurvival.EditorTools
     /// Phone over USB, from the editor menu (no terminal needed — the Mac's Terminal can't be typed into remotely):
     ///   LoveSurvival ▸ 연결된 폰에 설치: 최신 테스터용 APK / 최신 개발용 APK   → adb install -r, then launch
     ///   LoveSurvival ▸ 폰 로그 저장 (Unity·크래시)                         → Builds/Android/phone-log-&lt;time&gt;.txt (this app's lines only)
+    ///   LoveSurvival ▸ 폰에서 테스트 기록 가져오기                           → Builds/Android/test_records/ (end-of-run records)
     /// Uses the adb that comes with Unity's Android module (or the SDK set in Preferences ▸ External Tools).
     ///
     /// Phone side, once: Settings ▸ About phone ▸ Software information ▸ tap Build number 7 times; Developer options ▸
@@ -55,6 +56,35 @@ namespace LoveSurvival.EditorTools
                 File.WriteAllText(path, string.Join("\n", mine) + "\n");
                 report.AppendLine("OK 로그 " + mine.Count + "줄 (폰 로그 " + all.Length + "줄 중 이 앱) → " + path);
                 if (mine.Count == 0) report.AppendLine("이 앱의 로그가 없음 — 앱을 한 번 실행한 뒤 다시 저장");
+            }
+            Finish(report);
+        }
+
+        [MenuItem("LoveSurvival/폰에서 테스트 기록 가져오기", priority = 2003)]
+        static void PullRecords()
+        {
+            var report = new StringBuilder();
+            string serial = Device(report);
+            if (serial != null)
+            {
+                // Application.persistentDataPath on Android; adb's shell user can still read Android/data.
+                string remote = "/sdcard/Android/data/" + Package + "/files/test_records";
+                Directory.CreateDirectory(BuildDir);
+                var r = Run(Adb(), "-s " + serial + " pull \"" + remote + "\" \"" + BuildDir + "\"", 120000);
+                string local = Path.Combine(BuildDir, "test_records");
+                if (r.Code != 0)
+                {
+                    report.AppendLine(r.Output.Contains("does not exist") || r.Output.Contains("No such file")
+                        ? "FAIL 폰에 기록이 아직 없음 — 한 판을 끝까지 하면 끝 화면에서 저장됨"
+                        : "FAIL 가져오기 (exit " + r.Code + ")");
+                    report.AppendLine(r.Output.Trim());
+                }
+                else
+                {
+                    var files = Directory.GetFiles(local).OrderByDescending(f => File.GetLastWriteTimeUtc(f)).ToList();
+                    report.AppendLine("OK 기록 " + files.Count + "개 → " + local);
+                    foreach (var f in files.Take(5)) report.AppendLine("  " + Path.GetFileName(f));
+                }
             }
             Finish(report);
         }
