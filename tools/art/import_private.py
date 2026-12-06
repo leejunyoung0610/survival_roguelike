@@ -5,7 +5,7 @@ Imports the private art into Unity: her illustrations (one whole image per expre
     art_private/her/her_<preset>_<expression>.png   (private repo, git-ignored here)
         → unity/Assets/Resources/ArtPrivate/her_<preset>_<expression>.png + sprites.json   (git-ignored)
     art_private/bg/bg_<place>.png                    place: default, cafe, restaurant, movie, hangang
-        → unity/Assets/Resources/ArtPrivate/bg_<place>.png  (cropped to the stage's 1.875:1 frame, 1600×853)
+        → unity/Assets/Resources/ArtPrivate/bg_<place>.png  (cropped to the stage's 1.875:1 frame, 1600×852)
 
 A private sprite replaces the placeholder with the same id (ArtAtlas), so each file can arrive on its own.
 
@@ -54,7 +54,7 @@ NAME = re.compile(r"^her_([a-z0-9]+)_([a-z_]+)\.png$")
 BG_SRC = os.path.join(ROOT, "art_private", "bg")
 BG_PLACES = ["default", "cafe", "restaurant", "movie", "hangang"]   # bg_<place>; places.json + the street default
 BG_NAME = re.compile(r"^bg_([a-z0-9_]+)\.png$")
-BG_W, BG_H = 1600, 853          # the placeholder's 1200×640 frame (1.875:1); 1600 px wide stays sharp in a phone card
+BG_W, BG_H = 1600, 852          # ~the placeholder's 1.875:1 frame; 1600 px stays sharp in a phone card; both ÷4 (ETC2)
 BG_ANCHOR_Y = 0.75              # vertical crop position for taller sources: keep the lower part
 BG_GROUND = 0.8438              # same as the placeholder (build_art.py BG_GROUND / BH)
 BG_CARD_ASPECTS = (1.30, 1.58)  # card width / height: 19.5:9–20:9 phones, 16:9 phones (DebugPlayUI layout × CardFrac)
@@ -311,11 +311,27 @@ def import_her(src, out):
             print(f"  · missing (falls back to neutral or a nearby expression): {', '.join(missing)}")
         for e, img in results.items():
             sid = f"her_{p}_{e}"
+            centre = img.width / 2.0
+            img, left = pad4(img)
             img.save(os.path.join(out, sid + ".png"), optimize=True)
-            sprites[sid] = {"w": img.width, "h": img.height, "px": img.width / 2.0, "py": 0.0,
+            sprites[sid] = {"w": img.width, "h": img.height, "px": left + centre, "py": 0.0,
                             "group": "her_preset", "tint": False}
             sheet.append((sid, img))
     return sprites, sheet, problems
+
+
+def pad4(img):
+    """Pads with transparent pixels to a multiple of 4 in both directions (half on each side, the odd one right/bottom).
+    ETC2/ASTC need 4×4 blocks: Unity keeps a 802-px-wide texture as uncompressed RGBA32 on Android, which is how presets
+    a (802) and e (870) stayed 4.5 MB each in the 2026-12-06 17:48 APK while b, c and d compressed. Returns (image, left)."""
+    w, h = img.size
+    ew, eh = (-w) % 4, (-h) % 4
+    if ew == 0 and eh == 0:
+        return img, 0
+    left, top = ew // 2, eh // 2
+    out = Image.new("RGBA", (w + ew, h + eh), (0, 0, 0, 0))
+    out.paste(img, (left, top))
+    return out, left
 
 
 # ---------------------------------------------------------------- backgrounds
@@ -519,6 +535,13 @@ def selftest():
     fails += 0 if ok else 1
     print(f"  {'PASS' if ok else 'FAIL'} white background keyed out ({agree.mean() * 100:.2f}% of pixels agree)")
     fails += _selftest_backgrounds()
+    odd = Image.new("RGBA", (802, 1399), (0, 0, 0, 0))
+    ImageDraw.Draw(odd).rectangle((400, 0, 401, 10), fill=(255, 0, 0, 255))      # marker at the centre column
+    padded, left = pad4(odd)
+    col = np.nonzero(np.asarray(padded)[..., 0][0] > 200)[0]
+    ok = padded.size[0] % 4 == 0 and padded.size[1] % 4 == 0 and left == 1 and abs(col.mean() - (left + 401)) < 0.6
+    fails += 0 if ok else 1
+    print(f"  {'PASS' if ok else 'FAIL'} 802×1399 padded to {padded.size[0]}×{padded.size[1]} (÷4 for ETC2), centre kept at px {left + 401}")
     print("import_private selftest " + ("OK" if fails == 0 else f"FAILED: {fails}"))
     return 0 if fails == 0 else 1
 

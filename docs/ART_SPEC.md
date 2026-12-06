@@ -82,7 +82,7 @@ python3 tools/art/import_private.py --preview /tmp/her_preview.png
 
 | 그룹 | 캔버스 (px) | 기준점 | 비고 |
 | --- | --- | --- | --- |
-| bg | 1200 × 640 (일러스트는 1600 × 853) | (0, 0) | 카드를 덮도록 잘라 쓴다 (세로는 85% 지점 기준) → 중요한 것은 가운데. `default cafe restaurant movie hangang` |
+| bg | 1200 × 640 (일러스트는 1600 × 852) | (0, 0) | 카드를 덮도록 잘라 쓴다 (세로는 85% 지점 기준) → 중요한 것은 가운데. `default cafe restaurant movie hangang` |
 | fx | 정사각형 | 가운데 | 하트, 깨진 하트, 반짝, 땀, 눈물, 화남, !, Z |
 | prop | 파일마다 | 손이 잡는 곳 | `phone phone_text book box bag_a bag_b glass pocket scissors` |
 
@@ -97,7 +97,7 @@ python3 tools/art/import_private.py --preview /tmp/her_preview.png
 python3 tools/art/import_private.py --only bg --preview /tmp/bg_preview.png
 ```
 
-- 가져오기 도구가 1.875:1(임시 그림 1200×640과 같은 비율)로 잘라 1600×853으로 저장한다. 원본이 더 세로로 길면(예: 1536×1024)
+- 가져오기 도구가 1.875:1(임시 그림 1200×640과 같은 비율)로 잘라 1600×852로 저장한다. 원본이 더 세로로 길면(예: 1536×1024)
   아래쪽을 남기고 위를 더 자른다(세로 75% 지점 기준). 너비가 1,200px보다 좁으면 `!` 경고(확대돼서 흐려진다).
 - 화면의 카드는 20:9·19.5:9 폰에서 1.30:1, 16:9 폰에서 1.58:1이라 **가로 가운데 69–84%만 보인다.** `--preview` 이미지에 빨간 틀(1.30:1)과
   파란 틀(1.58:1)로 표시된다. 장소를 알아보게 하는 것(간판 모양, 강, 스크린)은 빨간 틀 안에 둔다.
