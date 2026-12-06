@@ -3,7 +3,7 @@
   "mode": "vertical_slice",
   "weeks": 4,
   "actionsPerWeek": 2,
-  "cardsPerWeek": 3,
+  "cardsPerWeek": 4,
   "startStage": "some",
   "stages": [
     {
@@ -66,21 +66,23 @@
     "staminaRecovery": 15,
     "effects": {
       "stress": 9,
-      "affection": -3
+      "affection": -5
     }
   },
   "stageAffectionMultiplier": {
-    "some": 1.5,
+    "some": 0.8,
     "dating_early": 1.0,
     "stable": 1.0,
     "boredom": 1.0,
     "marriage": 1.0
   },
+  "affectionLossMultiplier": 1.9,
   "dice": {
     "sides": 20,
     "critMargin": 7,
     "critMultiplier": 2.0,
-    "critFailMultiplier": 1.5
+    "critFailMultiplier": 1.5,
+    "natCritNeedsDc": true
   },
   "stressPenalty": [
     [
@@ -118,7 +120,9 @@
       "me"
     ],
     "topicCooldownWeeks": 1,
-    "topicCooldownFactor": 0.3
+    "topicCooldownFactor": 0.3,
+    "minNegativePerWeek": 1,
+    "negativeFromWeek": 1
   },
   "weather": {
     "chances": [

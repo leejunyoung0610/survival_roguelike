@@ -15,6 +15,7 @@ namespace LoveSurvival.Core
     ///  2. required beats at the end of their window (forced)
     ///  3. a "last"-position beat when only one slot remains
     ///  4. optional early beats (one chance roll per beat per week)
+    ///  4b. setback quota: a negative-tone card when the week has had fewer than config.director.minNegativePerWeek
     ///  5. extra sources (arcs etc. — empty in the slice)
     ///  6. weighted pool, biased by tension
     ///  7. a "last"-position beat if the pool ran dry
@@ -81,6 +82,10 @@ namespace LoveSurvival.Core
                 if (IsEligible(c, session, false)) return c;
             }
 
+            // 4b. setback quota (억까): a negative card this week if none has come yet
+            var setback = DrawSetback(session);
+            if (setback != null) return setback;
+
             // 5. extra sources
             foreach (var src in ExtraSources)
             {
@@ -114,7 +119,23 @@ namespace LoveSurvival.Core
             return s.Week >= b.Weeks[0] && s.Week <= b.Weeks[1];
         }
 
-        CardDef DrawWeighted(GameSession session)
+        CardDef DrawSetback(GameSession session)
+        {
+            var d = session.Data;
+            var s = session.State;
+            var cfg = d.Config.Director;
+            if (cfg.MinNegativePerWeek <= 0 || s.Week < cfg.NegativeFromWeek) return null;
+            int shown = 0;
+            foreach (var kv in s.CardLastWeek)
+            {
+                CardDef c;
+                if (kv.Value == s.Week && d.CardMap.TryGetValue(kv.Key, out c) && c.Tone == "negative") shown++;
+            }
+            if (shown >= cfg.MinNegativePerWeek) return null;
+            return DrawWeighted(session, c => c.Tone == "negative");
+        }
+
+        CardDef DrawWeighted(GameSession session, System.Func<CardDef, bool> only = null)
         {
             var d = session.Data;
             var s = session.State;
@@ -123,6 +144,7 @@ namespace LoveSurvival.Core
             var weights = new List<double>();
             foreach (var c in d.Cards)
             {
+                if (only != null && !only(c)) continue;
                 if (!IsEligible(c, session, true)) continue;
                 double w = c.Weight;
                 if (s.Tension >= t.High && c.Tone == "positive") w *= t.HighPositiveWeight;

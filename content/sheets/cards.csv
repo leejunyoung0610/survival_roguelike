@@ -3,7 +3,7 @@ slice,c01_thanks_reply,beat,some,neutral,her,,false,,community,"{""all"": [{""we
 slice,c02_seen_no_reply,contact,some,negative,me,,,,community,"{""all"": [{""week"": [1, 3]}]}",10,,,,"보낸 카톡 옆 '1'이 사라진 지 3시간째. 답이 없다.
 …인스타 스토리는 30분 전에 올라왔다.",card.c02.text,,,,,
 slice,c03_first_date,beat,some,positive,her,,false,,original,"{""all"": [{""week"": [1, 2]}]}",,,,,(카톡) 이번 주말 시간 되세요? 어디 갈지 정하셨어요? ㅎㅎ,card.c03.text,,,,,
-slice,c04_what_to_eat,date,some,neutral,her,,,true,community,any(flag:dated_this_week; week:2-4),9,2,,,배고프다… 뭐 먹을래요?,card.c04.text,,,food|taste,core,
+slice,c04_what_to_eat,date,some,neutral,her,,,true,community,any(flag:dated_this_week; week:2-4),14,2,,,배고프다… 뭐 먹을래요?,card.c04.text,,,food|taste,core,
 slice,c06_which_outfit,daily,some,neutral,her,,,,community,"{""all"": [{""week"": [2, 4]}]}",8,,,,(사진 2장) 내일 뭐 입을지 모르겠어요ㅠ 1번? 2번?,card.c06.text,,,,,
 slice,c07_notice_change,date,some,neutral,her,,,,community,week:2-4; flag:first_date_done,10,,,,(만나자마자) 저 뭐 달라진 거 없어요?,card.c07.text,,"{""parts"": [""hair"", ""glasses"", ""lip"", ""earring""], ""onCorrect"": {""affection"": 6, ""sense"": 1, ""remember"": ""noticed_change"", ""fx"": ""sparkle"", ""reply"": ""card.c07.correct""}, ""onWrong"": {""affection"": -4, ""fx"": ""heart_crack"", ""reply"": ""card.c07.wrong""}}",,,
 slice,c08_night_call_hangup,contact,some,positive,her,,,,community,week:2-4; routine.night_call=daily|alt,9,,,,(새벽 1시 통화) 졸려요… 먼저 끊어요 ㅎㅎ,card.c08.text,,,,,
@@ -33,3 +33,18 @@ slice,c25_sudden_rain,date,some,negative,her,,,true,original,weather:rain; flag:
 {her}: 아 진짜… 일기예보 안 봤어요?",card.c25.text,"[{""if"": {""fact"": ""bought_umbrella""}, ""text"": ""card.c25.text.umbrella_home""}, {""if"": {""fact"": ""rained_on_date""}, ""text"": ""card.c25.text.again""}]",,weather|conflict,core,
 slice,c26_one_umbrella,date,some,positive,me,,,true,original,weather:rain; weather:umbrella; flag:dated_this_week,150,1,,,"데이트 끝나고 나오는데 비가 온다. 아침에 챙겨 둔 우산이 있다.
 …근데 작다. 둘이 쓰면 누군가 한쪽 어깨는 젖는다.",card.c26.text,,,weather,,
+slice,c27_coworker_photo,contact,some,negative,her,,,,original,week:2-4,5,,,,"팀 회식 사진이 회사 인스타에 올라왔다. 하필 신입이 내 어깨에 기댄 것처럼 찍혔다.
+{her}: 오 회식했어요? ㅎㅎ 옆에 분이랑 엄청 친해 보이시네요",,,,jealousy|people,,
+slice,c28_card_declined,date,some,negative,me,,,,original,flag:dated_this_week,7,,,,"데이트 마무리, 계산대 앞. 카드를 내밀었는데…
+직원: 고객님, 승인 거절이라고 뜨는데요?
+(통장에 돈은 있다. 카드사 점검 시간이다.)",,,,money,,
+slice,c29_phone_died,contact,some,negative,me,,,,original,week:1-4,5,,,,"{her}: 집 도착하면 연락해요!
+…그리고 내 폰이 꺼졌다. 보조배터리는 집에 있다.
+세 시간 뒤 폰을 켜니 부재중 4통, 카톡 12개.",,,,contact,,
+slice,c30_subway_stuck,daily,some,negative,me,,,,original,week:2-4,5,,,,"약속 20분 전. 지하철이 터널 한가운데서 멈췄다.
+안내방송: 앞차 고장으로 운행이 지연되고 있습니다…
+이대로면 40분 지각이다.",,,,time,,
+slice,c31_her_friend_verdict,daily,some,negative,her,,,,original,week:3-4,5,,,,"{her}: 아 근데 제 친구가 사진 보더니… 아니에요 ㅋㅋ
+(…뭐라고 했는데?)",,,,people,,
+slice,c32_ex_comment,contact,some,negative,me,,,,original,week:2-4,4,,,,"{her} 인스타 새 게시물. 좋아요 목록 맨 위에 낯익은 이름이 있다.
+…전남친이다. 댓글까지 달았다. '잘 지내네 ㅎㅎ'",,,,jealousy|past,,

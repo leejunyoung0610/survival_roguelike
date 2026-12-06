@@ -58,6 +58,9 @@ namespace LoveSurvival.Core
         public DiceDef Dice = new DiceDef();
         /// <summary>[[stressAtLeast, penalty], ...] — the highest matching row applies.</summary>
         public List<int[]> StressPenalty = new List<int[]>();
+        /// <summary>Extra factor on affection losses from cards (after the stage multiplier). 1 = same as gains.
+        /// Above 1: one bad moment undoes more than one good moment builds (썸 is fragile).</summary>
+        public double AffectionLossMultiplier = 1.0;
         public double LoveMultiplier = 1.5;
         public double MineMultiplier = 2.0;
         public int ObserveSenseHint = 3;
@@ -100,6 +103,9 @@ namespace LoveSurvival.Core
         public int CritMargin = 5;
         public double CritMultiplier = 2.0;
         public double CritFailMultiplier = 1.5;
+        /// <summary>When true a natural 20 is a crit only if the total also reaches the DC; below it, it is a plain success.
+        /// Stops a hopeless roll from landing the best outcome on luck alone.</summary>
+        public bool NatCritNeedsDc;
     }
 
     public sealed class MemoryDef
@@ -130,6 +136,10 @@ namespace LoveSurvival.Core
         public int TopicCooldownWeeks = 1;
         /// <summary>…with their weight multiplied by this.</summary>
         public double TopicCooldownFactor = 0.3;
+        /// <summary>Setbacks (억까): from this week on, at least this many negative-tone cards a week. The pool draws one
+        /// when the week has none yet (scheduled negative cards count). 0 = off.</summary>
+        public int MinNegativePerWeek;
+        public int NegativeFromWeek = 1;
     }
 
     // ---------------------------------------------------------------- her generation

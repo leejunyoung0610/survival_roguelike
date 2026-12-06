@@ -116,11 +116,12 @@ namespace LoveSurvival.Core
             return ch.CritMargin ?? data.Config.Dice.CritMargin;
         }
 
-        public static RollOutcome Judge(int natural, int modifier, int dc, int critMargin, int sides)
+        public static RollOutcome Judge(int natural, int modifier, int dc, int critMargin, int sides, bool natCritNeedsDc = false)
         {
             if (natural <= 1) return RollOutcome.CritFail;
             int total = natural + modifier;
-            if (natural >= sides || total >= dc + critMargin) return RollOutcome.Crit;
+            if (total >= dc + critMargin) return RollOutcome.Crit;
+            if (natural >= sides) return natCritNeedsDc && total < dc ? RollOutcome.Success : RollOutcome.Crit;
             return total >= dc ? RollOutcome.Success : RollOutcome.Fail;
         }
 
@@ -134,7 +135,7 @@ namespace LoveSurvival.Core
             int sides = data.Config.Dice.Sides;
             r.Natural = rng.Die(sides);
             r.Total = r.Natural + r.Modifier;
-            r.Outcome = Judge(r.Natural, r.Modifier, r.Dc, r.CritMargin, sides);
+            r.Outcome = Judge(r.Natural, r.Modifier, r.Dc, r.CritMargin, sides, data.Config.Dice.NatCritNeedsDc);
             return r;
         }
 
@@ -149,7 +150,7 @@ namespace LoveSurvival.Core
             int succ = 0, crit = 0, cf = 0;
             for (int n = 1; n <= sides; n++)
             {
-                var res = Judge(n, o.Modifier, o.Dc, margin, sides);
+                var res = Judge(n, o.Modifier, o.Dc, margin, sides, data.Config.Dice.NatCritNeedsDc);
                 if (res == RollOutcome.Crit) { crit++; succ++; }
                 else if (res == RollOutcome.Success) succ++;
                 else if (res == RollOutcome.CritFail) cf++;

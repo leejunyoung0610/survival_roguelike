@@ -346,6 +346,12 @@ namespace LoveSurvival.Sim
                 Console.WriteLine("  " + g.Key.PadRight(14) + Pct(rate) + "  " + Bar(rate));
             }
 
+            // Setbacks (억까): negative-tone cards a run, and the share of runs with at least one.
+            var negIds = new HashSet<string>(data.Cards.Where(c => c.Tone == "negative").Select(c => c.Id));
+            double neg = rs.Average(r => r.Cards.Count(negIds.Contains));
+            double negAny = (double)rs.Count(r => r.Cards.Any(negIds.Contains)) / n;
+            Console.WriteLine("억까(부정 카드): 런당 " + neg.ToString("0.00") + " · 1장 이상 " + Pct(negAny));
+
             double mine = rs.Average(r => r.MineHits), love = rs.Average(r => r.LoveHits), mg = rs.Average(r => r.Minigames), hp = rs.Average(r => r.Haptics);
             Console.WriteLine("런당 평균: 지뢰 " + mine.ToString("0.00") + " · 사랑의 언어 적중 " + love.ToString("0.00") + " · 미니게임 " + mg.ToString("0.00") + " · 진동 " + hp.ToString("0.0")
                               + " · 카드 " + rs.Average(r => r.Cards.Count).ToString("0.0"));
@@ -355,6 +361,7 @@ namespace LoveSurvival.Sim
                 { "runs", n }, { "endings", endings }, { "stats", statSummary }, { "cardRate", cardRate },
                 { "rolls", rollSummary }, { "datingByPersonality", byPers },
                 { "avgMineHits", mine }, { "avgLoveHits", love }, { "avgMinigames", mg }, { "avgHaptics", hp },
+                { "avgSetbacks", neg }, { "runsWithSetback", negAny },
             };
         }
 

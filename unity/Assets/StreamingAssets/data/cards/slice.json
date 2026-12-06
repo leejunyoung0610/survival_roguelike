@@ -247,7 +247,7 @@
             ]
           }
         ],
-        "weight": 9,
+        "weight": 14,
         "cooldown": 2
       },
       "speaker": "her",
@@ -1526,8 +1526,8 @@
             "ending": "dating_perfect",
             "reply": "card.c19.a.crit"
           },
-          "dc": 18,
-          "critMargin": 10,
+          "dc": 25,
+          "critMargin": 11,
           "mods": {
             "memory": {
               "noticed_change": 2,
@@ -1535,7 +1535,9 @@
               "lied_sleep": -3,
               "freeloader": -3,
               "solution_mode": -2,
-              "ghosted_3days": -3
+              "ghosted_3days": -3,
+              "photo_doubt": -2,
+              "questioned_ex": -2
             },
             "impressions": {
               "reads_me": 2,
@@ -1551,7 +1553,7 @@
             }
           },
           "statMods": {
-            "affection": 0.1,
+            "affection": 0.2,
             "looks": 0.05
           }
         },
@@ -1566,7 +1568,7 @@
             "ending": "friend_zone",
             "reply": "card.c19.b.fail"
           },
-          "dc": 15,
+          "dc": 23,
           "mods": {
             "personality": {
               "tsundere": 3,
@@ -1577,7 +1579,9 @@
               "noticed_change": 2,
               "lied_sleep": -3,
               "freeloader": -3,
-              "ghosted_3days": -3
+              "ghosted_3days": -3,
+              "photo_doubt": -2,
+              "questioned_ex": -2
             },
             "impressions": {
               "reads_me": 2,
@@ -1593,7 +1597,7 @@
             }
           },
           "statMods": {
-            "affection": 0.1
+            "affection": 0.2
           }
         },
         {
@@ -1618,8 +1622,8 @@
             "ending": "dating_perfect",
             "reply": "card.c19.c.crit"
           },
-          "dc": 16,
-          "critMargin": 9,
+          "dc": 24,
+          "critMargin": 10,
           "mods": {
             "love": {
               "words": 3,
@@ -1628,7 +1632,9 @@
             "memory": {
               "noticed_change": 2,
               "lied_sleep": -3,
-              "freeloader": -3
+              "freeloader": -3,
+              "photo_doubt": -2,
+              "questioned_ex": -2
             },
             "impressions": {
               "reads_me": 2,
@@ -1644,7 +1650,7 @@
             }
           },
           "statMods": {
-            "affection": 0.1
+            "affection": 0.2
           }
         },
         {
@@ -2791,6 +2797,427 @@
       "repeatable": true,
       "topics": [
         "weather"
+      ]
+    },
+    {
+      "id": "c27_coworker_photo",
+      "schema": 1,
+      "category": "contact",
+      "stage": [
+        "some"
+      ],
+      "tone": "negative",
+      "trigger": {
+        "week": [
+          2,
+          4
+        ],
+        "weight": 5
+      },
+      "speaker": "her",
+      "text": "card.c27_coworker_photo.text",
+      "source": "original",
+      "choices": [
+        {
+          "label": "card.c27_coworker_photo.c1",
+          "type": "safe",
+          "effects": {
+            "stress": 3,
+            "affection": -1
+          },
+          "reply": "card.c27_coworker_photo.c1.reply"
+        },
+        {
+          "label": "card.c27_coworker_photo.c2",
+          "type": "roll",
+          "onSuccess": {
+            "affection": 2,
+            "reply": "card.c27.b.ok"
+          },
+          "onFail": {
+            "affection": -5,
+            "remember": "photo_doubt",
+            "reply": "card.c27.b.fail"
+          },
+          "dc": 13,
+          "mods": {
+            "personality": {
+              "tsundere": 2,
+              "social": 1,
+              "planner": -2
+            },
+            "sensitive": {
+              "jealousy": -4,
+              "loyalty": -2
+            }
+          }
+        },
+        {
+          "label": "card.c27_coworker_photo.c3",
+          "type": "safe",
+          "effects": {
+            "affection": -3
+          },
+          "affectionBy": {
+            "sensitive": {
+              "loyalty": -3,
+              "jealousy": -3
+            }
+          },
+          "reply": "card.c27_coworker_photo.c3.reply"
+        }
+      ],
+      "topics": [
+        "jealousy",
+        "people"
+      ]
+    },
+    {
+      "id": "c28_card_declined",
+      "schema": 1,
+      "category": "date",
+      "stage": [
+        "some"
+      ],
+      "tone": "negative",
+      "trigger": {
+        "flag": "dated_this_week",
+        "weight": 7
+      },
+      "speaker": "me",
+      "text": "card.c28_card_declined.text",
+      "source": "original",
+      "choices": [
+        {
+          "label": "card.c28_card_declined.c1",
+          "type": "safe",
+          "effects": {
+            "stress": 6,
+            "affection": -2
+          },
+          "reply": "card.c28_card_declined.c1.reply"
+        },
+        {
+          "label": "card.c28_card_declined.c2",
+          "type": "safe",
+          "effects": {
+            "affection": -1,
+            "money": 30000
+          },
+          "affectionBy": {
+            "sensitive": {
+              "money": -3
+            }
+          },
+          "reply": "card.c28_card_declined.c2.reply"
+        },
+        {
+          "label": "card.c28_card_declined.c3",
+          "type": "roll",
+          "onSuccess": {
+            "affection": 3,
+            "fx": "laugh",
+            "reply": "card.c28.c.ok"
+          },
+          "onFail": {
+            "affection": -4,
+            "stress": 3,
+            "reply": "card.c28.c.fail"
+          },
+          "dc": 12,
+          "mods": {
+            "personality": {
+              "social": 2,
+              "spontaneous": 2,
+              "planner": -2
+            }
+          }
+        }
+      ],
+      "topics": [
+        "money"
+      ]
+    },
+    {
+      "id": "c29_phone_died",
+      "schema": 1,
+      "category": "contact",
+      "stage": [
+        "some"
+      ],
+      "tone": "negative",
+      "trigger": {
+        "week": [
+          1,
+          4
+        ],
+        "weight": 5
+      },
+      "speaker": "me",
+      "text": "card.c29_phone_died.text",
+      "source": "original",
+      "choices": [
+        {
+          "label": "card.c29_phone_died.c1",
+          "type": "safe",
+          "effects": {
+            "stamina": -5,
+            "affection": -2
+          },
+          "mine": "late",
+          "reply": "card.c29_phone_died.c1.reply"
+        },
+        {
+          "label": "card.c29_phone_died.c2",
+          "type": "safe",
+          "effects": {
+            "affection": -4
+          },
+          "affectionBy": {
+            "contact": {
+              "frequent": -2
+            },
+            "sensitive": {
+              "contact": -3
+            }
+          },
+          "mine": "late",
+          "reply": "card.c29_phone_died.c2.reply"
+        },
+        {
+          "label": "card.c29_phone_died.c3",
+          "type": "roll",
+          "onSuccess": {
+            "affection": 1,
+            "fx": "laugh",
+            "reply": "card.c29.c.ok"
+          },
+          "onFail": {
+            "affection": -4,
+            "reply": "card.c29.c.fail"
+          },
+          "dc": 12,
+          "mods": {
+            "contact": {
+              "frequent": -3,
+              "batch": 2
+            },
+            "personality": {
+              "social": 1
+            }
+          },
+          "mine": "late"
+        }
+      ],
+      "topics": [
+        "contact"
+      ]
+    },
+    {
+      "id": "c30_subway_stuck",
+      "schema": 1,
+      "category": "daily",
+      "stage": [
+        "some"
+      ],
+      "tone": "negative",
+      "trigger": {
+        "week": [
+          2,
+          4
+        ],
+        "weight": 5
+      },
+      "speaker": "me",
+      "text": "card.c30_subway_stuck.text",
+      "source": "original",
+      "choices": [
+        {
+          "label": "card.c30_subway_stuck.c1",
+          "type": "safe",
+          "requires": {
+            "stat": "money",
+            "gte": 8000
+          },
+          "effects": {
+            "money": -8000,
+            "affection": -1
+          },
+          "love": "care",
+          "mine": "late",
+          "reply": "card.c30_subway_stuck.c1.reply"
+        },
+        {
+          "label": "card.c30_subway_stuck.c2",
+          "type": "safe",
+          "requires": {
+            "stat": "money",
+            "gte": 25000
+          },
+          "effects": {
+            "money": -25000,
+            "affection": -2
+          },
+          "mine": "late",
+          "reply": "card.c30_subway_stuck.c2.reply"
+        },
+        {
+          "label": "card.c30_subway_stuck.c3",
+          "type": "safe",
+          "effects": {
+            "affection": -6,
+            "stress": 2
+          },
+          "mine": "late",
+          "reply": "card.c30_subway_stuck.c3.reply"
+        }
+      ],
+      "topics": [
+        "time"
+      ]
+    },
+    {
+      "id": "c31_her_friend_verdict",
+      "schema": 1,
+      "category": "daily",
+      "stage": [
+        "some"
+      ],
+      "tone": "negative",
+      "trigger": {
+        "week": [
+          3,
+          4
+        ],
+        "weight": 5
+      },
+      "speaker": "her",
+      "text": "card.c31_her_friend_verdict.text",
+      "source": "original",
+      "choices": [
+        {
+          "label": "card.c31_her_friend_verdict.c1",
+          "type": "roll",
+          "onSuccess": {
+            "affection": 1,
+            "reply": "card.c31.a.ok"
+          },
+          "onFail": {
+            "affection": -3,
+            "stress": 5,
+            "reply": "card.c31.a.fail"
+          },
+          "dc": 14,
+          "mods": {
+            "personality": {
+              "tsundere": -2,
+              "social": 2
+            }
+          }
+        },
+        {
+          "label": "card.c31_her_friend_verdict.c2",
+          "type": "safe",
+          "effects": {
+            "affection": 1,
+            "stress": 4
+          },
+          "reply": "card.c31_her_friend_verdict.c2.reply"
+        },
+        {
+          "label": "card.c31_her_friend_verdict.c3",
+          "type": "safe",
+          "requires": {
+            "stat": "money",
+            "gte": 30000
+          },
+          "effects": {
+            "money": -30000,
+            "affection": 2
+          },
+          "affectionBy": {
+            "personality": {
+              "social": 2,
+              "homebody": -2
+            }
+          },
+          "reply": "card.c31_her_friend_verdict.c3.reply"
+        }
+      ],
+      "topics": [
+        "people"
+      ]
+    },
+    {
+      "id": "c32_ex_comment",
+      "schema": 1,
+      "category": "contact",
+      "stage": [
+        "some"
+      ],
+      "tone": "negative",
+      "trigger": {
+        "week": [
+          2,
+          4
+        ],
+        "weight": 4
+      },
+      "speaker": "me",
+      "text": "card.c32_ex_comment.text",
+      "source": "original",
+      "choices": [
+        {
+          "label": "card.c32_ex_comment.c1",
+          "type": "safe",
+          "effects": {
+            "stress": 8
+          },
+          "reply": "card.c32_ex_comment.c1.reply"
+        },
+        {
+          "label": "card.c32_ex_comment.c2",
+          "type": "roll",
+          "onSuccess": {
+            "affection": 2,
+            "reply": "card.c32.b.ok"
+          },
+          "onFail": {
+            "affection": -5,
+            "remember": "questioned_ex",
+            "fx": "heart_crack",
+            "reply": "card.c32.b.fail"
+          },
+          "dc": 15,
+          "mods": {
+            "personality": {
+              "planner": 2,
+              "tsundere": -3
+            },
+            "sensitive": {
+              "jealousy": 2
+            }
+          }
+        },
+        {
+          "label": "card.c32_ex_comment.c3",
+          "type": "safe",
+          "effects": {
+            "affection": 1,
+            "stress": 3
+          },
+          "affectionBy": {
+            "personality": {
+              "tsundere": -2,
+              "social": 2
+            }
+          },
+          "reply": "card.c32_ex_comment.c3.reply"
+        }
+      ],
+      "topics": [
+        "jealousy",
+        "past"
       ]
     }
   ]

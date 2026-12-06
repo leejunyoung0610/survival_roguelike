@@ -197,6 +197,7 @@ namespace LoveSurvival.Core
                 {
                     double m;
                     if (Data.Config.StageAffectionMultiplier.TryGetValue(State.Stage ?? "", out m)) d *= m;
+                    if (d < 0) d *= Data.Config.AffectionLossMultiplier;
                 }
             }
             return d;
