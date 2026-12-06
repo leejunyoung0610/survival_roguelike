@@ -147,6 +147,12 @@ tools/build_android.sh --install   # USB로 연결한 폰(USB 디버깅 켬)에 
 - 에디터 메뉴로도 된다: **LoveSurvival ▸ Android 테스트 APK 빌드 (테스터용)** / **Android 개발 APK 빌드 (디버그 버튼)**
   (`Assets/Editor/BuildAndroid.cs`). IL2CPP + ARM64,
   세로 화면, 디버그 키 서명 APK. 앱 ID가 비어 있으면 테스트용 `dev.lovesurvival.slicetest`를 쓴다(출시 ID는 따로 정한다).
+- **USB 케이블로 내 폰에 설치** (터미널 없이): **LoveSurvival ▸ 연결된 폰에 설치: 최신 테스터용 APK / 최신 개발용 APK**
+  → `adb install -r`(세이브 유지) 후 실행. **폰 로그 저장 (Unity·크래시)** 는 `Builds/Android/phone-log-<시각>.txt`로 남긴다.
+  결과는 Console과 `Builds/Android/last_device_run.txt`에 적힌다 (`Assets/Editor/AndroidDevice.cs`, adb는 Unity Android 모듈에 들어 있는 것).
+  폰 쪽 1회 준비: 휴대전화 정보 ▸ 소프트웨어 정보 ▸ 빌드번호 7번 탭 → 개발자 옵션 ▸ USB 디버깅 켬 →
+  갤럭시(One UI 6+)는 보안 및 개인정보 보호 ▸ **자동 차단** 끔(켜져 있으면 USB 명령이 막힌다) → 케이블 연결 후 폰의 'USB 디버깅 허용'.
+  다른 테스터에게는 파일로 test APK를 준다. 갤럭시는 자동 차단이 켜져 있으면 메신저·브라우저로 받은 APK 설치도 막는다.
 - 폰 테스트 순서(기획서 현황 탭 판단 3): 자연스럽게 한 판 → 끝 화면의 **지정 장면** 버튼으로 같은 소나기 장면.
   지정 장면은 저장 슬롯을 건드리지 않고, 분석 이벤트도 `scenario_*`로 따로 남는다.
 - 판이 끝나면 **이번 판 기록 (인터뷰용)**: 카드마다 고른 답, 관점 카드의 결과 단계와 그날의 관점, 그녀의 첫 대답.
