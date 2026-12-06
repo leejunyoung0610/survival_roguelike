@@ -16,6 +16,7 @@ namespace LoveSurvival.EditorTools
     ///   LoveSurvival ▸ 연결된 폰에 설치: 최신 테스터용 APK / 최신 개발용 APK   → adb install -r, then launch
     ///   LoveSurvival ▸ 폰 로그 저장 (Unity·크래시)                         → Builds/Android/phone-log-&lt;time&gt;.txt (this app's lines only)
     ///   LoveSurvival ▸ 폰에서 테스트 기록 가져오기                           → Builds/Android/test_records/ (end-of-run records)
+    ///   LoveSurvival ▸ 폰 화면 캡처                                       → Builds/Android/screens/
     /// Uses the adb that comes with Unity's Android module (or the SDK set in Preferences ▸ External Tools).
     ///
     /// Phone side, once: Settings ▸ About phone ▸ Software information ▸ tap Build number 7 times; Developer options ▸
@@ -85,6 +86,29 @@ namespace LoveSurvival.EditorTools
                     report.AppendLine("OK 기록 " + files.Count + "개 → " + local);
                     foreach (var f in files.Take(5)) report.AppendLine("  " + Path.GetFileName(f));
                 }
+            }
+            Finish(report);
+        }
+
+        [MenuItem("LoveSurvival/폰 화면 캡처", priority = 2004)]
+        static void Screenshot()
+        {
+            var report = new StringBuilder();
+            string serial = Device(report);
+            if (serial != null)
+            {
+                // Through the phone's scratch dir (shell-writable, not the user's photos) and removed right after.
+                const string tmp = "/data/local/tmp/lovesurvival_screen.png";
+                string dir = Path.Combine(BuildDir, "screens");
+                Directory.CreateDirectory(dir);
+                string local = Path.Combine(dir, "screen-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".png");
+                var cap = Run(Adb(), "-s " + serial + " shell screencap -p " + tmp, 30000);
+                var pull = Run(Adb(), "-s " + serial + " pull " + tmp + " \"" + local + "\"", 60000);
+                Run(Adb(), "-s " + serial + " shell rm -f " + tmp, 30000);
+                if (cap.Code == 0 && pull.Code == 0 && File.Exists(local))
+                    report.AppendLine("OK 캡처 → " + local);
+                else
+                    report.AppendLine("FAIL 캡처 (exit " + cap.Code + "/" + pull.Code + ")\n" + cap.Output.Trim() + "\n" + pull.Output.Trim());
             }
             Finish(report);
         }
